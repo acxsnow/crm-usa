@@ -1,5 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
+import { formatDateWith } from "@/lib/format";
 
 import { getAttestation, getProjectChecklist, listProjectEvidencePage } from "@/features/field-ops/api";
 import {
@@ -13,11 +16,11 @@ import type { Project } from "@/types/fieldOps";
 import { CheckCircleIcon, CheckIcon, ClockIcon, DotIcon, LockIcon } from "./icons";
 import { attestationKey } from "./SignaturesPanel";
 
-const STATE_CHIP: Record<StepState, { label: string; icon: ReactNode }> = {
-  done: { label: "Completado", icon: <CheckCircleIcon size={16} /> },
-  current: { label: "En curso", icon: <DotIcon size={14} /> },
-  pending: { label: "Pendiente", icon: <ClockIcon size={16} /> },
-  locked: { label: "Bloqueado", icon: <LockIcon size={15} /> },
+const STATE_CHIP: Record<StepState, { icon: ReactNode }> = {
+  done: { icon: <CheckCircleIcon size={16} /> },
+  current: { icon: <DotIcon size={14} /> },
+  pending: { icon: <ClockIcon size={16} /> },
+  locked: { icon: <LockIcon size={15} /> },
 };
 
 export type StepState = "done" | "current" | "pending" | "locked";
@@ -46,8 +49,7 @@ function stageAtLeast(project: Project, stage: string): boolean {
 
 function shortDate(iso: string | null | undefined): string {
   if (!iso) return "";
-  const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
-  return d.toLocaleDateString("es-CO", { day: "numeric", month: "short" });
+  return formatDateWith(iso, { day: "numeric", month: "short" });
 }
 
 /**
@@ -122,79 +124,86 @@ export function deriveStates(project: Project, data: ReturnType<typeof useRecord
     done[k] ? "done" : lockedWhen ? "locked" : k === current ? "current" : "pending";
 
   const lastPermit = data.permits[data.permits.length - 1];
+  const t = i18n.getFixedT(null, "fieldOps");
   return {
     permit: {
       state: state("permit"),
       summary: permitsCleared
-        ? `Aprobado${lastPermit?.approved_on ? ` el ${shortDate(lastPermit.approved_on)}` : ""}${lastPermit?.expires_on ? `, vence el ${shortDate(lastPermit.expires_on)}` : ""}`
-        : data.permits.length ? "Radicado o en trámite, esperando aprobación" : "Sin registrar · no frena la instalación",
+        ? lastPermit?.approved_on && lastPermit?.expires_on
+          ? t("record.permit.approvedOnExpires", { date: shortDate(lastPermit.approved_on), expires: shortDate(lastPermit.expires_on) })
+          : lastPermit?.approved_on ? t("record.permit.approvedOn", { date: shortDate(lastPermit.approved_on) })
+          : lastPermit?.expires_on ? t("record.permit.approvedExpires", { expires: shortDate(lastPermit.expires_on) })
+          : t("record.permit.approved")
+        : data.permits.length ? t("record.permit.waiting") : t("record.permit.none"),
     },
     release: {
       state: state("release"),
-      summary: released ? `Agendada para el ${shortDate(project.scheduled_date)}` : "Sin técnico ni fecha",
+      summary: released ? t("record.release.scheduled", { date: shortDate(project.scheduled_date) }) : t("record.release.none"),
     },
     checklist: {
       state: state("checklist"),
-      summary: sinChecklist ? "Este trabajo no tiene checklist" : `${confirmed} de ${required.length} confirmados`,
+      summary: sinChecklist ? t("record.checklist.none") : t("record.checklist.progress", { done: confirmed, total: required.length }),
     },
     equipment: {
       state: state("equipment"),
       summary: !data.equipment.length
-        ? "Ninguno registrado"
+        ? t("record.equipment.none")
         : project.equipment_confirmed_at || closed
           ? data.equipment.map((e) => `${e.brand} ${e.model}`).join(", ")
-          : `${data.equipment.length === 1 ? "1 registrado" : `${data.equipment.length} registrados`}, falta guardar la lista`,
+          : t("record.equipment.registered", { count: data.equipment.length }),
     },
     evidence: {
       state: state("evidence"),
       summary: data.evidenceCount
-        ? `${data.evidenceCount} ${data.evidenceCount === 1 ? "archivo" : "archivos"}`
-        : "Equipo retirado, equipo nuevo y papelería firmada",
+        ? t("record.evidence.files", { count: data.evidenceCount })
+        : t("record.evidence.hint"),
     },
     signatures: {
       state: state("signatures"),
       summary: data.attestation?.is_fully_signed
-        ? "Firmada por el técnico y el cliente"
+        ? t("record.signatures.full")
         : data.attestation?.technician_signed_at
-          ? data.attestation.customer_link_sent_to ? "Falta el cliente: enlace enviado" : "Falta la firma del cliente"
-          : data.attestation?.customer_signed_at ? "Falta la firma del técnico" : "Técnico y cliente",
+          ? data.attestation.customer_link_sent_to ? t("record.signatures.waitingCustomerSent") : t("record.signatures.waitingCustomer")
+          : data.attestation?.customer_signed_at ? t("record.signatures.waitingTechnician") : t("record.signatures.both"),
     },
     close: {
       state: state("close"),
       summary: closed
-        ? `Cerrada el ${shortDate(project.completed_date)}`
-        : project.returned_reason ? `Devuelta para corregir: ${project.returned_reason}`
-        : data.gaps && !data.gaps.can_close ? `Faltan ${data.gaps.missing.length}` : "Lista para cerrar",
+        ? t("record.close.closedOn", { date: shortDate(project.completed_date) })
+        : project.returned_reason ? t("record.close.returned", { reason: project.returned_reason })
+        : data.gaps && !data.gaps.can_close ? t("record.close.missing", { count: data.gaps.missing.length }) : t("record.close.ready"),
     },
     review: {
       state: state("review", !closed),
       summary: project.technician_info_confirmed
-        ? "Información técnica confirmada por Administración"
-        : closed ? "Esperando la revisión de Administración" : "Se habilita al cerrar la instalación",
+        ? t("record.review.confirmed")
+        : closed ? t("record.review.waiting") : t("record.review.unlocksOnClose"),
     },
     inspection: {
       state: state("inspection", !closed && !lastInspection),
       summary: inspectionPassed
-        ? `Aprobada${data.inspections.length > 1 ? ` en el intento ${data.inspections.length}` : ""}`
-        : lastInspection?.result === "pending" ? `Agendada para el ${shortDate(lastInspection.scheduled_for)}`
-        : lastInspection?.result === "failed" ? "Fallida: la orden volvió a campo"
-        : "Se habilita al cerrar la instalación",
+        ? data.inspections.length > 1 ? t("record.inspection.passedAttempt", { n: data.inspections.length }) : t("record.inspection.passed")
+        : lastInspection?.result === "pending" ? t("record.inspection.scheduled", { date: shortDate(lastInspection.scheduled_for) })
+        : lastInspection?.result === "failed" ? t("record.inspection.failed")
+        : t("record.review.unlocksOnClose"),
     },
     billing: {
       state: state("billing", !project.technician_info_confirmed),
-      summary: stageAtLeast(project, "paid") ? "Pagado por el programa"
+      summary: stageAtLeast(project, "paid") ? t("record.billing.paid")
         : project.case_stage_code === "billing_in_progress"
-          ? (BILLING_SUBSTATUS[project.case_substatus_code ?? ""] ?? "En proceso de cobro")
-          : project.technician_info_confirmed ? "Listo para crear el cobro" : "Se habilita al confirmar el acta",
+          ? (billingSubstatus(project.case_substatus_code) ?? t("record.billingDefault"))
+          : project.technician_info_confirmed ? t("record.billing.ready") : t("record.billing.unlocks"),
     },
   };
 }
 
-const BILLING_SUBSTATUS: Record<string, string> = {
-  invoice_pending: "En cobro: falta radicar",
-  submitted: "En cobro: radicado, esperando pago",
-  rejected_by_program: "En cobro: rechazado, en corrección",
-};
+const BILLING_SUBSTATUSES = ["invoice_pending", "submitted", "rejected_by_program"] as const;
+
+/** El sub-estado del cobro en el idioma activo (undefined si no es de cobro). */
+function billingSubstatus(code: string | null | undefined): string | undefined {
+  const known = BILLING_SUBSTATUSES.find((c) => c === code);
+  return known ? i18n.t(`fieldOps:record.substatus.${known}`) : undefined;
+}
 
 const OPEN_STEP_EVENT = "acta:open-step";
 
@@ -209,6 +218,7 @@ export function openActaStep(key: string) {
  * todo lo que es un proceso en orden.
  */
 export function ActaSteps({ steps }: { steps: RecordStep[] }) {
+  const { t } = useTranslation("fieldOps");
   // Abierto por defecto: el paso actual. Los demás se abren a mano.
   const [open, setOpen] = useState<Set<string>>(() => new Set(steps.filter((s) => s.state === "current").map((s) => s.key)));
   // Al completarse un paso, el siguiente se abre solo: el acta guía sin que
@@ -259,7 +269,7 @@ export function ActaSteps({ steps }: { steps: RecordStep[] }) {
               </span>
               <span className={`acta-chip is-${step.state}`}>
                 {STATE_CHIP[step.state].icon}
-                {step.chip ?? STATE_CHIP[step.state].label}
+                {step.chip ?? t(`record.state.${step.state}`)}
               </span>
             </button>
             {isOpen && <div className="acta-step-body"><div className="acta-step-card">{step.body}</div></div>}
@@ -275,30 +285,29 @@ export function InstallationRecord({ project, technicianName, steps }: {
   technicianName: string | null;
   steps: RecordStep[];
 }) {
+  const { t } = useTranslation("fieldOps");
   return (
-    <article className="acta" aria-label="Acta de instalación">
+    <article className="acta" aria-label={t("record.aria")}>
       <header className="acta-header">
         <div className="acta-title-row">
-          <h1 className="acta-title">Acta de instalación</h1>
+          <h1 className="acta-title">{t("record.title")}</h1>
           {project.case_stage_label && (
             <span className="acta-stage">
               {/* El sub-estado dice más que la etapa cuando existe. */}
-              {project.case_substatus_code === "install_scheduled" ? "Orden liberada"
-                : project.case_substatus_code === "inspection_approved" ? "Inspección aprobada"
-                : project.case_substatus_code && BILLING_SUBSTATUS[project.case_substatus_code]
-                  ? BILLING_SUBSTATUS[project.case_substatus_code]
-                : project.case_stage_label}
+              {project.case_substatus_code === "install_scheduled" ? t("record.stage.install_scheduled")
+                : project.case_substatus_code === "inspection_approved" ? t("record.stage.inspection_approved")
+                : billingSubstatus(project.case_substatus_code) ?? project.case_stage_label}
             </span>
           )}
         </div>
         <dl className="acta-meta">
-          <div><dt>Expediente</dt><dd className="acta-data">{project.case_number ?? "Sin expediente"}</dd></div>
+          <div><dt>{t("record.project")}</dt><dd className="acta-data">{project.case_number ?? t("record.noProject")}</dd></div>
           <div>
-            <dt>Dirección</dt>
+            <dt>{t("record.address")}</dt>
             <dd>{[project.address_street, project.address_unit, project.address_city].filter(Boolean).join(", ")}</dd>
           </div>
-          <div><dt>Técnico</dt><dd>{technicianName ?? "Sin asignar"}</dd></div>
-          <div><dt>Fecha</dt><dd>{project.scheduled_date ? shortDate(project.scheduled_date) : "Sin agendar"}</dd></div>
+          <div><dt>{t("record.technician")}</dt><dd>{technicianName ?? t("record.unassigned")}</dd></div>
+          <div><dt>{t("record.date")}</dt><dd>{project.scheduled_date ? shortDate(project.scheduled_date) : t("record.unscheduled")}</dd></div>
         </dl>
       </header>
       <ActaSteps steps={steps} />
@@ -323,16 +332,17 @@ export function closeRequirements(project: Project, data: ReturnType<typeof useR
     .filter((i) => i.is_required && (!i.condition_code || condiciones.includes(i.condition_code)))
     .map((i) => ({ label: i.label, done: i.is_complete || i.not_applicable }));
   const equipo = data.equipment[0];
+  const t = i18n.getFixedT(null, "fieldOps");
   return [
     ...lineas,
     {
       label: equipo
-        ? `Equipo instalado registrado (${equipo.brand} ${equipo.model})`
-        : "Registrar al menos un equipo instalado (marca, modelo y serial)",
+        ? t("record.req.equipmentRecorded", { name: `${equipo.brand} ${equipo.model}` })
+        : t("record.req.recordEquipment"),
       done: data.equipment.length > 0,
     },
     ...(data.equipment.length > 0
-      ? [{ label: "Guardar la lista de equipos instalados", done: Boolean(project.equipment_confirmed_at) }]
+      ? [{ label: t("record.req.saveList"), done: Boolean(project.equipment_confirmed_at) }]
       : []),
   ];
 }

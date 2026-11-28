@@ -62,3 +62,47 @@ export function formatRelative(iso: string, justNow: string): string {
   }
   return justNow;
 }
+
+/** Fecha con las opciones que se pidan («Friday, November 28»); `timeZone` opcional. */
+export function formatDateWith(value: DateInput, options: Intl.DateTimeFormatOptions): string {
+  const d = toDate(value);
+  return d ? d.toLocaleDateString(currentLocale(), options) : "—";
+}
+
+/** Fecha y hora con las opciones que se pidan («Nov 28, 3:45 PM»). */
+export function formatDateTimeWith(value: DateInput, options: Intl.DateTimeFormatOptions): string {
+  const d = toDate(value);
+  return d ? d.toLocaleString(currentLocale(), options) : "—";
+}
+
+/** Solo la hora («3:45 PM»); `timeZone` opcional. */
+export function formatTime(value: DateInput, options: Intl.DateTimeFormatOptions = {}): string {
+  const d = toDate(value);
+  return d ? d.toLocaleTimeString(currentLocale(), { hour: "numeric", minute: "2-digit", ...options }) : "—";
+}
+
+/** «2026-11-28» en la hora local (para campos de fecha y consultas; no se muestra al usuario). */
+export function isoDay(d: Date): string {
+  return d.toLocaleDateString("en-CA");
+}
+
+/** «1 h 05 min» (con signo si es negativo); las unidades son iguales en inglés y español. */
+export function formatDuration(minutes: number | null | undefined): string {
+  if (minutes == null) return "—";
+  const signo = minutes < 0 ? "−" : "";
+  const m = Math.abs(Math.round(minutes));
+  return `${signo}${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
+}
+
+/** «29 h 50»: cabe en una línea de un indicador. */
+export function formatDurationShort(minutes: number | null | undefined): string {
+  if (minutes == null) return "—";
+  const m = Math.max(0, Math.round(minutes));
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+}
+
+/** Hora de reloj en la zona de la organización («03:45 PM»); «—» si no hay hora. */
+export function formatClock(iso: string | null | undefined, timeZone?: string): string {
+  if (!iso) return "—";
+  return formatTime(iso, { hour: "2-digit", minute: "2-digit", timeZone });
+}

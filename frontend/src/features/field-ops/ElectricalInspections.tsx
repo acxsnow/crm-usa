@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useAuth } from "@/features/auth/AuthContext";
 import { apiClient } from "@/lib/apiClient";
 import { toast } from "@/lib/toast";
+import { formatDateWith } from "@/lib/format";
 import { apiErrorMessage, localISODate, useInstallers } from "./module5Api";
 import "./dispatch.css";
 
@@ -38,30 +41,31 @@ export interface ElectricalInspection {
   cancel_reason: string | null;
 }
 
-const AMPERAJE: [string, string][] = [["50", "50 A"], ["70", "70 A"], ["100", "100 A"], ["125", "125 A"],
-  ["150", "150 A"], ["200", "200 A"], ["other", "Otro / no se sabe"]];
-const VIABILIDAD: [string, string][] = [["adequate", "Adecuada"], ["needs_upgrade", "Requiere adecuación"],
-  ["not_viable", "No viable"]];
+const amperajes = (t: TFunction<"fieldOps">): [string, string][] => [["50", "50 A"], ["70", "70 A"], ["100", "100 A"],
+  ["125", "125 A"], ["150", "150 A"], ["200", "200 A"], ["other", t("electrical.amperageOther")]];
+const VIABILIDAD = ["adequate", "needs_upgrade", "not_viable"] as const;
 
 const caseKey = (caseId: string) => ["electrical-inspections", "case", caseId];
-const dia = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" });
-const siNo = (v: boolean | null) => (v === null ? "—" : v ? "Sí" : "No");
+const dia = (iso: string) => formatDateWith(iso, { weekday: "short", day: "numeric", month: "short" });
 
 function Resultado({ ins }: { ins: ElectricalInspection }) {
+  const { t } = useTranslation("fieldOps");
+  const siNo = (v: boolean | null) => (v === null ? "—" : v ? t("electrical.yes") : t("electrical.no"));
   return (
     <dl className="electrical-result">
-      <div><dt>Viabilidad</dt><dd className={ins.viability === "not_viable" ? "is-bad" : undefined}>{ins.viability_label}</dd></div>
-      <div><dt>Panel</dt><dd>{AMPERAJE.find(([v]) => v === ins.panel_amperage)?.[1] ?? "—"}</dd></div>
-      <div><dt>Toneladas</dt><dd>{ins.tons ?? "—"}</dd></div>
-      <div><dt>Calentador de agua</dt><dd>{siNo(ins.water_heater_eligible)}</dd></div>
-      <div><dt>Cocina de inducción</dt><dd>{siNo(ins.induction_eligible)}</dd></div>
-      {ins.result_notes && <div className="is-wide"><dt>Notas</dt><dd>{ins.result_notes}</dd></div>}
+      <div><dt>{t("electrical.viabilityLabel")}</dt><dd className={ins.viability === "not_viable" ? "is-bad" : undefined}>{ins.viability_label}</dd></div>
+      <div><dt>{t("electrical.panel")}</dt><dd>{amperajes(t).find(([v]) => v === ins.panel_amperage)?.[1] ?? "—"}</dd></div>
+      <div><dt>{t("electrical.tons")}</dt><dd>{ins.tons ?? "—"}</dd></div>
+      <div><dt>{t("electrical.waterHeater")}</dt><dd>{siNo(ins.water_heater_eligible)}</dd></div>
+      <div><dt>{t("electrical.inductionRange")}</dt><dd>{siNo(ins.induction_eligible)}</dd></div>
+      {ins.result_notes && <div className="is-wide"><dt>{t("electrical.notes")}</dt><dd>{ins.result_notes}</dd></div>}
     </dl>
   );
 }
 
 /** La tarjeta del expediente (revisión): agendar, ver el resultado y cancelar. */
 export function CaseElectricalInspection({ caseId, canSchedule }: { caseId: string; canSchedule: boolean }) {
+  const { t } = useTranslation("fieldOps");
   const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: caseKey(caseId),
@@ -91,57 +95,57 @@ export function CaseElectricalInspection({ caseId, canSchedule }: { caseId: stri
 
   return (
     <article className="acta electrical-card">
-      <h2>Inspección eléctrica</h2>
-      <p className="review-hint">La visita del técnico antes de instalar: si la casa es viable, cuántas toneladas y si
-        califica para calentador de agua o cocina de inducción.</p>
+      <h2>{t("electrical.title")}</h2>
+      <p className="review-hint">{t("electrical.hint")}</p>
       {ultima && (
         <>
           {ultima.viability === "not_viable" && (
-            <p className="form-error" role="alert">El técnico dice que la casa no es viable.</p>
+            <p className="form-error" role="alert">{t("electrical.notViableAlert")}</p>
           )}
-          <p className="electrical-meta">Hecha por {ultima.technician_name} el {dia(ultima.scheduled_date)}</p>
+          <p className="electrical-meta">{t("electrical.doneBy", { name: ultima.technician_name, date: dia(ultima.scheduled_date) })}</p>
           <Resultado ins={ultima} />
         </>
       )}
       {abierta && (
         <div className="electrical-open">
-          <p><strong>Agendada</strong> para el {dia(abierta.scheduled_date)} con {abierta.technician_name}.</p>
+          <p><Trans i18nKey="electrical.scheduledFor" ns="fieldOps" values={{ date: dia(abierta.scheduled_date), name: abierta.technician_name }} components={{ strong: <strong /> }} /></p>
           {canSchedule && (
             <button type="button" className="acta-btn is-quiet" disabled={cancelar.isPending} onClick={() => {
-              const motivo = window.prompt("¿Por qué se cancela la inspección eléctrica?");
+              const motivo = window.prompt(t("electrical.cancelPrompt"));
               if (motivo) cancelar.mutate({ id: abierta.id, reason: motivo });
-            }}>Cancelar</button>
+            }}>{t("electrical.cancel")}</button>
           )}
         </div>
       )}
       {!abierta && canSchedule && (
         <form className="review-form" onSubmit={(e) => { e.preventDefault(); agendar.mutate(); }}>
           <div className="form-field">
-            <label className="form-label" htmlFor="ei-tecnico">{ultima ? "Agendar otra con" : "Técnico"}</label>
+            <label className="form-label" htmlFor="ei-tecnico">{ultima ? t("electrical.scheduleAnother") : t("electrical.technician")}</label>
             <select id="ei-tecnico" required value={tecnico} onChange={(e) => setTecnico(e.target.value)}>
-              <option value="">Elige…</option>
-              {(tecnicos ?? []).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+              <option value="">{t("electrical.choose")}</option>
+              {(tecnicos ?? []).map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}
             </select>
           </div>
           <div className="form-field">
-            <label className="form-label" htmlFor="ei-fecha">Fecha</label>
+            <label className="form-label" htmlFor="ei-fecha">{t("electrical.date")}</label>
             <input id="ei-fecha" type="date" required min={localISODate()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </div>
           <div className="form-field">
-            <label className="form-label" htmlFor="ei-notas">Notas para el técnico <span className="optional">(opcional)</span></label>
+            <label className="form-label" htmlFor="ei-notas">{t("electrical.technicianNotes")} <span className="optional">{t("electrical.optional")}</span></label>
             <input id="ei-notas" value={notas} onChange={(e) => setNotas(e.target.value)} />
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <button type="submit" className="acta-btn is-primary" disabled={agendar.isPending || !tecnico}>
-            {agendar.isPending ? "Agendando…" : "Agendar inspección eléctrica"}</button>
+            {agendar.isPending ? t("electrical.scheduling") : t("electrical.schedule")}</button>
         </form>
       )}
-      {!abierta && !ultima && !canSchedule && <p className="acta-empty">Sin inspección eléctrica.</p>}
+      {!abierta && !ultima && !canSchedule && <p className="acta-empty">{t("electrical.none")}</p>}
     </article>
   );
 }
 
 function ResultForm({ ins, onDone }: { ins: ElectricalInspection; onDone: () => void }) {
+  const { t } = useTranslation("fieldOps");
   const [viabilidad, setViabilidad] = useState(ins.viability ?? "");
   const [amperaje, setAmperaje] = useState(ins.panel_amperage ?? "");
   const [toneladas, setToneladas] = useState(ins.tons ?? "");
@@ -158,7 +162,7 @@ function ResultForm({ ins, onDone }: { ins: ElectricalInspection; onDone: () => 
   });
   const SiNo = ({ name, value, onChange }: { name: string; value: boolean | null; onChange: (v: boolean) => void }) => (
     <div className="electrical-yesno" role="radiogroup">
-      {([[true, "Sí"], [false, "No"]] as [boolean, string][]).map(([v, l]) => (
+      {([[true, t("electrical.yes")], [false, t("electrical.no")]] as [boolean, string][]).map(([v, l]) => (
         <label key={l}><input type="radio" name={name} checked={value === v} onChange={() => onChange(v)} /> {l}</label>
       ))}
     </div>
@@ -166,47 +170,48 @@ function ResultForm({ ins, onDone }: { ins: ElectricalInspection; onDone: () => 
   return (
     <form className="electrical-form" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
       <fieldset className="form-field">
-        <legend className="form-label">¿La casa es viable? *</legend>
+        <legend className="form-label">{t("electrical.isViable")}</legend>
         <div className="electrical-yesno">
-          {VIABILIDAD.map(([v, l]) => (
-            <label key={v}><input type="radio" name={`via-${ins.id}`} checked={viabilidad === v} onChange={() => setViabilidad(v)} /> {l}</label>
+          {VIABILIDAD.map((v) => (
+            <label key={v}><input type="radio" name={`via-${ins.id}`} checked={viabilidad === v} onChange={() => setViabilidad(v)} /> {t(`electrical.viability.${v}`)}</label>
           ))}
         </div>
       </fieldset>
       <div className="form-field">
-        <label className="form-label" htmlFor={`amp-${ins.id}`}>Amperaje del panel</label>
+        <label className="form-label" htmlFor={`amp-${ins.id}`}>{t("electrical.panelAmperage")}</label>
         <select id={`amp-${ins.id}`} value={amperaje} onChange={(e) => setAmperaje(e.target.value)}>
-          <option value="">Elige…</option>
-          {AMPERAJE.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          <option value="">{t("electrical.choose")}</option>
+          {amperajes(t).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
       </div>
       <div className="form-field">
-        <label className="form-label" htmlFor={`ton-${ins.id}`}>Toneladas del aire</label>
+        <label className="form-label" htmlFor={`ton-${ins.id}`}>{t("electrical.acTons")}</label>
         <input id={`ton-${ins.id}`} type="number" min="0.5" max="10" step="0.5" inputMode="decimal" value={toneladas}
           onChange={(e) => setToneladas(e.target.value)} />
       </div>
       <fieldset className="form-field">
-        <legend className="form-label">¿Califica para calentador de agua?</legend>
+        <legend className="form-label">{t("electrical.qualifiesWaterHeater")}</legend>
         <SiNo name={`cal-${ins.id}`} value={calentador} onChange={setCalentador} />
       </fieldset>
       <fieldset className="form-field">
-        <legend className="form-label">¿Califica para cocina de inducción?</legend>
+        <legend className="form-label">{t("electrical.qualifiesInduction")}</legend>
         <SiNo name={`ind-${ins.id}`} value={induccion} onChange={setInduccion} />
       </fieldset>
       <div className="form-field">
         <label className="form-label" htmlFor={`not-${ins.id}`}>
-          Notas {viabilidad === "not_viable" ? "(por qué no es viable) *" : <span className="optional">(opcional)</span>}</label>
+          {t("electrical.notes")} {viabilidad === "not_viable" ? t("electrical.notesNotViable") : <span className="optional">{t("electrical.optional")}</span>}</label>
         <textarea id={`not-${ins.id}`} rows={3} value={notas} onChange={(e) => setNotas(e.target.value)} />
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <button type="submit" className="acta-btn is-primary" disabled={!viabilidad || guardar.isPending}>
-        {guardar.isPending ? "Guardando…" : "Guardar resultado"}</button>
+        {guardar.isPending ? t("electrical.saving") : t("electrical.saveResult")}</button>
     </form>
   );
 }
 
 /** «Inspecciones eléctricas»: el técnico ve las suyas; quien despacha, todas. */
 export function ElectricalInspectionsPage() {
+  const { t } = useTranslation("fieldOps");
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const verExpediente = hasPermission("cases.review");
@@ -223,18 +228,18 @@ export function ElectricalInspectionsPage() {
   const lista = data?.items;
   return (
     <div className="electrical-page">
-      <PageHeader eyebrow="Operación de campo" title="Inspecciones eléctricas"
-        description="La visita antes de instalar: si la casa es viable y a qué beneficios aplica. Se agenda desde la revisión del expediente." />
+      <PageHeader eyebrow={t("electrical.eyebrow")} title={t("electrical.pageTitle")}
+        description={t("electrical.pageDescription")} />
       <div className="notices-toolbar">
-        <select aria-label="Estado" value={estado} onChange={(e) => setEstado(e.target.value)}>
-          <option value="scheduled">Por hacer</option><option value="done">Hechas</option>
-          <option value="cancelled">Canceladas</option><option value="">Todas</option>
+        <select aria-label={t("electrical.statusAria")} value={estado} onChange={(e) => setEstado(e.target.value)}>
+          <option value="scheduled">{t("electrical.toDo")}</option><option value="done">{t("electrical.donePlural")}</option>
+          <option value="cancelled">{t("electrical.canceledPlural")}</option><option value="">{t("electrical.allPlural")}</option>
         </select>
       </div>
-      {isLoading && <p className="acta-empty">Cargando…</p>}
-      {lista?.length === 0 && <p className="acta-empty">No hay inspecciones eléctricas con este filtro.</p>}
+      {isLoading && <p className="acta-empty">{t("electrical.loading")}</p>}
+      {lista?.length === 0 && <p className="acta-empty">{t("electrical.emptyFilter")}</p>}
       {data && data.total > data.items.length && (
-        <p className="review-hint">Se muestran las {data.items.length} más recientes de {data.total}. Filtra por estado para ver las demás.</p>
+        <p className="review-hint">{t("electrical.showingRecent", { shown: data.items.length, total: data.total })}</p>
       )}
       <ul className="electrical-list">
         {(lista ?? []).map((i) => (
@@ -249,14 +254,14 @@ export function ElectricalInspectionsPage() {
             </header>
             {i.notes && <p className="review-hint">{i.notes}</p>}
             {i.status === "done" && <Resultado ins={i} />}
-            {i.status === "cancelled" && <p className="review-hint">Cancelada: {i.cancel_reason}</p>}
+            {i.status === "cancelled" && <p className="review-hint">{t("electrical.canceledReason", { reason: i.cancel_reason })}</p>}
             {i.status !== "cancelled" && (abierta === i.id
               ? <ResultForm ins={i} onDone={() => { setAbierta(null); void qc.invalidateQueries({ queryKey: ["electrical-inspections"] }); }} />
               : (
                 <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
                   <button type="button" className="acta-btn is-primary" onClick={() => setAbierta(i.id)}>
-                    {i.status === "done" ? "Corregir resultado" : "Registrar resultado"}</button>
-                  {verExpediente && <Link className="acta-btn is-quiet" to={`/cases/${i.case_id}/review`}>Ver expediente</Link>}
+                    {i.status === "done" ? t("electrical.fixResult") : t("electrical.recordResult")}</button>
+                  {verExpediente && <Link className="acta-btn is-quiet" to={`/cases/${i.case_id}/review`}>{t("electrical.viewProject")}</Link>}
                 </div>
               ))}
           </li>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { deleteEvidence, fetchEvidenceObjectUrl, listProjectEvidencePage, uploadEvidence } from "../api";
@@ -7,6 +8,7 @@ import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { useAuth } from "@/features/auth/AuthContext";
 import { CameraIcon, ClockIcon, PinIcon, VideoIcon } from "./icons";
 import { PaginationControls } from "@/components/PaginationControls";
+import { formatDateTime, formatDateTimeWith } from "@/lib/format";
 import { type Evidence, type EvidenceCategory } from "@/types/fieldOps";
 
 const EVIDENCE_PAGE_SIZE = 12;
@@ -14,6 +16,7 @@ const EVIDENCE_PAGE_SIZE = 12;
 function EvidenceViewer({ evidence, onClose, onDeleted }: {
   evidence: Evidence; onClose: () => void; onDeleted: () => void;
 }) {
+  const { t } = useTranslation("fieldOps");
   const { data: categoryLabels } = useFieldCatalogs();
   // D-014: quitar una evidencia es de `evidence.delete` (Administrador).
   const puedeQuitar = useAuth().hasPermission("evidence.delete");
@@ -22,7 +25,7 @@ function EvidenceViewer({ evidence, onClose, onDeleted }: {
     mutationFn: () => deleteEvidence(evidence.id),
     onSuccess: onDeleted,
     onError: (err) => setErrorQuitar(apiErrorMessage(err)),
-    meta: { successMessage: "Evidencia quitada." },
+    meta: { successMessage: t("evidence.removed") },
   });
   const [url, setUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -44,28 +47,28 @@ function EvidenceViewer({ evidence, onClose, onDeleted }: {
       className="evidence-viewer-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="Vista ampliada de evidencia"
+      aria-label={t("evidence.viewerAria")}
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
     >
       <div className="evidence-viewer">
         <header className="evidence-viewer-header">
           <div>
-            <strong>{evidence.original_filename ?? "Evidencia"}</strong>
+            <strong>{evidence.original_filename ?? t("evidence.default")}</strong>
             <small>
               {categoryLabels?.evidence_categories[evidence.category] ?? evidence.category}
               {" · "}
-              {evidence.watermarked ? "Marca visible aplicada" : "Sin marca"}
+              {evidence.watermarked ? t("evidence.watermarked") : t("evidence.noWatermark")}
             </small>
           </div>
-          <button type="button" className="evidence-viewer-close" onClick={onClose} aria-label="Cerrar vista ampliada">×</button>
+          <button type="button" className="evidence-viewer-close" onClick={onClose} aria-label={t("evidence.closeViewer")}>×</button>
         </header>
         <div className="evidence-viewer-stage">
           {url ? (
             isVideo
               ? <video controls autoPlay preload="metadata" src={url} />
-              : <img src={url} alt={evidence.original_filename ?? "Evidencia ampliada"} style={{ transform: `scale(${zoom})` }} />
+              : <img src={url} alt={evidence.original_filename ?? t("evidence.zoomedAlt")} style={{ transform: `scale(${zoom})` }} />
           ) : (
-            <div className="evidence-placeholder">Cargando evidencia...</div>
+            <div className="evidence-placeholder">{t("evidence.loading")}</div>
           )}
         </div>
         <footer className="evidence-viewer-footer">
@@ -74,7 +77,7 @@ function EvidenceViewer({ evidence, onClose, onDeleted }: {
               <button type="button" onClick={() => setZoom((value) => Math.max(1, value - 0.25))}>−</button>
               <span>{Math.round(zoom * 100)}%</span>
               <button type="button" onClick={() => setZoom((value) => Math.min(3, value + 0.25))}>+</button>
-              <button type="button" onClick={() => setZoom(1)}>Restablecer</button>
+              <button type="button" onClick={() => setZoom(1)}>{t("evidence.reset")}</button>
             </div>
           )}
           {puedeQuitar && (
@@ -82,19 +85,18 @@ function EvidenceViewer({ evidence, onClose, onDeleted }: {
               onClick={async () => {
                 setErrorQuitar(null);
                 const ok = await confirmAction({
-                  title: "¿Quitar esta evidencia?",
-                  message: "Deja de verse en la obra y en el acta. Si era la única foto de un renglón del checklist que "
-                    + "la exige, el renglón vuelve a pendiente.",
-                  confirmLabel: "Quitar", cancelLabel: "Dejarla",
+                  title: t("evidence.removeTitle"),
+                  message: t("evidence.removeMessage"),
+                  confirmLabel: t("evidence.remove"), cancelLabel: t("evidence.keep"),
                 });
                 if (ok) quitar.mutate();
-              }}>Quitar evidencia</button>
+              }}>{t("evidence.removeButton")}</button>
           )}
           {errorQuitar && <p className="form-error" role="alert">{errorQuitar}</p>}
           <div className="evidence-watermark-detail">
-            <strong>Marca de evidencia</strong>
-            <span>{evidence.latitude != null && evidence.longitude != null ? `GPS: ${evidence.latitude.toFixed(6)}, ${evidence.longitude.toFixed(6)}` : "GPS: no disponible"}</span>
-            <span>{evidence.captured_at ? `Fecha: ${new Date(evidence.captured_at).toLocaleString("es-CO")}` : "Fecha: no disponible"}</span>
+            <strong>{t("evidence.stampTitle")}</strong>
+            <span>{evidence.latitude != null && evidence.longitude != null ? t("evidence.gps", { coords: `${evidence.latitude.toFixed(6)}, ${evidence.longitude.toFixed(6)}` }) : t("evidence.gpsNA")}</span>
+            <span>{evidence.captured_at ? t("evidence.dateLine", { date: formatDateTime(evidence.captured_at) }) : t("evidence.dateNA")}</span>
           </div>
         </footer>
       </div>
@@ -103,6 +105,7 @@ function EvidenceViewer({ evidence, onClose, onDeleted }: {
 }
 
 function EvidenceCard({ evidence, onOpen }: { evidence: Evidence; onOpen: (evidence: Evidence) => void }) {
+  const { t } = useTranslation("fieldOps");
   const { data: categoryLabels } = useFieldCatalogs();
   const [url, setUrl] = useState<string | null>(null);
   const isVideo = evidence.mime_type?.startsWith("video/");
@@ -118,14 +121,14 @@ function EvidenceCard({ evidence, onOpen }: { evidence: Evidence; onOpen: (evide
 
   return (
     <figure className="annex-thumb">
-      <button type="button" className="annex-thumb-img" onClick={() => onOpen(evidence)} aria-label={`Ver ${categoria} en detalle`}>
-        {url ? (isVideo ? <video muted preload="metadata" src={url} /> : <img src={url} alt={categoria} />) : <span className="annex-thumb-loading">Cargando…</span>}
+      <button type="button" className="annex-thumb-img" onClick={() => onOpen(evidence)} aria-label={t("evidence.viewAria", { label: categoria })}>
+        {url ? (isVideo ? <video muted preload="metadata" src={url} /> : <img src={url} alt={categoria} />) : <span className="annex-thumb-loading">{t("evidence.thumbLoading")}</span>}
         {isVideo && <span className="annex-thumb-play" aria-hidden="true">▶</span>}
       </button>
       <figcaption>
         <strong>{categoria}</strong>
-        <span><ClockIcon size={11} /> {new Date(cuando).toLocaleString("es-CO", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
-        <span><PinIcon size={11} /> {evidence.latitude != null && evidence.longitude != null ? `${evidence.latitude.toFixed(4)}, ${evidence.longitude.toFixed(4)}` : "Sin GPS"}</span>
+        <span><ClockIcon size={11} /> {formatDateTimeWith(cuando, { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
+        <span><PinIcon size={11} /> {evidence.latitude != null && evidence.longitude != null ? `${evidence.latitude.toFixed(4)}, ${evidence.longitude.toFixed(4)}` : t("evidence.noGps")}</span>
       </figcaption>
     </figure>
   );
@@ -139,6 +142,7 @@ interface ProjectEvidencePanelProps {
 }
 
 export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }: ProjectEvidencePanelProps) {
+  const { t } = useTranslation("fieldOps");
   const queryClient = useQueryClient();
   const { data: catalogs } = useFieldCatalogs();
   const [evidencePage, setEvidencePage] = useState(1);
@@ -164,10 +168,10 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
   return (
     <section className="annex-section" aria-labelledby="anexo-evidencias">
       <div className="annex-section-head">
-        <h3 id="anexo-evidencias">Evidencias</h3>
-        <span className="annex-count">{evidenceData?.total ?? 0} archivos</span>
+        <h3 id="anexo-evidencias">{t("evidence.title")}</h3>
+        <span className="annex-count">{t("evidence.count", { count: evidenceData?.total ?? 0 })}</span>
       </div>
-      <p className="acta-lead">Las fotos del checklist se toman desde su línea; aquí va todo lo demás de la instalación: el equipo que se retiró, el nuevo, la papelería firmada a mano de las utilidades y lo que haga falta. Elige la categoría antes de subir.</p>
+      <p className="acta-lead">{t("evidence.lead")}</p>
 
       {canUpload && (
         <form
@@ -195,19 +199,19 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
               capture="environment"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
-            <strong>{file ? file.name : "Arrastra y suelta o toca para subir"}</strong>
-            <span className="annex-drop-icons"><CameraIcon size={26} /> <span>o</span> <VideoIcon size={26} /></span>
+            <strong>{file ? file.name : t("evidence.drop")}</strong>
+            <span className="annex-drop-icons"><CameraIcon size={26} /> <span>{t("evidence.or")}</span> <VideoIcon size={26} /></span>
           </label>
 
           <div className="annex-evidence-controls">
-            <label htmlFor="evidencia-categoria" className="visually-hidden">Categoría</label>
+            <label htmlFor="evidencia-categoria" className="visually-hidden">{t("evidence.category")}</label>
             <select id="evidencia-categoria" value={category} onChange={(e) => setCategory(e.target.value)}>
               {Object.entries(catalogs?.evidence_categories ?? {}).map(([code, label]) => (
                 <option key={code} value={code}>{label}</option>
               ))}
             </select>
             <button type="submit" className="acta-btn is-primary" disabled={!file || uploadMutation.isPending}>
-              {uploadMutation.isPending ? "Subiendo…" : "Subir evidencia"}
+              {uploadMutation.isPending ? t("evidence.uploading") : t("evidence.upload")}
             </button>
           </div>
         </form>
@@ -216,14 +220,14 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
       <p className="annex-note">
         <PinIcon size={14} />{" "}
         {geoStatus === "denied"
-          ? "Ubicación no concedida: los archivos quedarán marcados «sin GPS»."
-          : "Ubicación GPS y hora grabadas automáticamente en cada archivo."}
+          ? t("evidence.gpsDenied")
+          : t("evidence.gpsAuto")}
       </p>
 
       <div className="annex-thumbs">
         {evidence.length > 0
           ? evidence.map((ev) => <EvidenceCard key={ev.id} evidence={ev} onOpen={setSelectedEvidence} />)
-          : <p className="acta-empty">Todavía no hay evidencias.</p>}
+          : <p className="acta-empty">{t("evidence.none")}</p>}
       </div>
 
       {selectedEvidence && (

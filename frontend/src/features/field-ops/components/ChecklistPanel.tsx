@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { uploadEvidence, updateChecklistItem } from "@/features/field-ops/api";
 import { apiErrorMessage, useFieldCatalogs, useRefreshProject } from "@/features/field-ops/module5Api";
+import { formatDateTimeWith } from "@/lib/format";
 import type { Project, ProjectChecklistItem } from "@/types/fieldOps";
 
 interface Props {
@@ -14,7 +16,7 @@ interface Props {
 
 function stampTime(iso: string | null | undefined): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return formatDateTimeWith(iso, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
 /**
@@ -24,6 +26,7 @@ function stampTime(iso: string | null | undefined): string {
  * Administración usa al hablar con el técnico ("la línea 9").
  */
 export function ChecklistPanel({ project, items, canEdit, coords }: Props) {
+  const { t } = useTranslation("fieldOps");
   const { data: catalogs } = useFieldCatalogs();
   const refresh = useRefreshProject(project.id);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +35,7 @@ export function ChecklistPanel({ project, items, canEdit, coords }: Props) {
 
   const secciones: [string, ProjectChecklistItem[]][] = [];
   for (const item of items) {
-    const nombre = item.section ?? "Checklist";
+    const nombre = item.section ?? t("checklist.defaultSection");
     const ultima = secciones[secciones.length - 1];
     if (ultima && ultima[0] === nombre) ultima[1].push(item);
     else secciones.push([nombre, [item]]);
@@ -42,7 +45,7 @@ export function ChecklistPanel({ project, items, canEdit, coords }: Props) {
   return (
     <div className="acta-body">
       {error && <p className="form-error" role="alert">{error}</p>}
-      {items.length === 0 && <p className="acta-empty">Este proyecto no tiene checklist.</p>}
+      {items.length === 0 && <p className="acta-empty">{t("checklist.none")}</p>}
       {secciones.map(([seccion, lista]) => (
         <section key={seccion} className="acta-section">
           <h4 className="acta-section-title">{seccion}</h4>
@@ -89,6 +92,7 @@ interface LineProps {
 }
 
 function ChecklistLine({ number, item, applies, conditionLabel, categoryLabel, disabled, projectId, coords, onError, onChanged }: LineProps) {
+  const { t } = useTranslation("fieldOps");
   const [askingReason, setAskingReason] = useState(false);
   const [reason, setReason] = useState("");
 
@@ -100,7 +104,7 @@ function ChecklistLine({ number, item, applies, conditionLabel, categoryLabel, d
       setReason("");
       return onChanged();
     },
-    onError: (err) => onError(apiErrorMessage(err, "No se pudo actualizar la línea.")),
+    onError: (err) => onError(apiErrorMessage(err, t("checklist.updateFailed"))),
   });
 
   const upload = useMutation({
@@ -108,7 +112,7 @@ function ChecklistLine({ number, item, applies, conditionLabel, categoryLabel, d
       uploadEvidence(projectId, file, { checklistItemId: item.id, latitude: coords?.latitude, longitude: coords?.longitude }),
     // Con la foto arriba, la línea se confirma sola: un toque para el técnico.
     onSuccess: () => update.mutate({ is_complete: true }),
-    onError: (err) => onError(apiErrorMessage(err, "No se pudo subir la foto.")),
+    onError: (err) => onError(apiErrorMessage(err, t("checklist.uploadFailed"))),
   });
 
   const resolved = item.is_complete || item.not_applicable;
@@ -120,9 +124,9 @@ function ChecklistLine({ number, item, applies, conditionLabel, categoryLabel, d
   // ancho en todas las líneas, para que el ojo la encuentre en el mismo lugar.
   const links: { label: string; onClick: () => void }[] = [];
   if (actionable && !askingReason) {
-    if (!resolved && item.allows_not_applicable) links.push({ label: "No aplica en esta casa", onClick: () => setAskingReason(true) });
-    if (!resolved && item.requires_evidence) links.push({ label: "Confirmar sin tomar foto", onClick: () => update.mutate({ is_complete: true }) });
-    if (resolved) links.push({ label: "Deshacer", onClick: () => update.mutate({ is_complete: false }) });
+    if (!resolved && item.allows_not_applicable) links.push({ label: t("checklist.notApplicableHere"), onClick: () => setAskingReason(true) });
+    if (!resolved && item.requires_evidence) links.push({ label: t("checklist.confirmNoPhoto"), onClick: () => update.mutate({ is_complete: true }) });
+    if (resolved) links.push({ label: t("checklist.undo"), onClick: () => update.mutate({ is_complete: false }) });
   }
 
   return (
@@ -130,12 +134,12 @@ function ChecklistLine({ number, item, applies, conditionLabel, categoryLabel, d
       <span className="acta-item-num">{number}</span>
       <div className="acta-item-main">
         <p className="acta-item-label">{item.label}</p>
-        {!applies && conditionLabel && <p className="acta-item-note">No se exige: solo aplica si «{conditionLabel.toLowerCase()}».</p>}
+        {!applies && conditionLabel && <p className="acta-item-note">{t("checklist.notRequired", { label: conditionLabel.toLowerCase() })}</p>}
         {applies && !resolved && item.requires_evidence && categoryLabel && (
-          <p className="acta-item-note">Requiere foto: {categoryLabel.toLowerCase()}.</p>
+          <p className="acta-item-note">{t("checklist.requiresPhoto", { label: categoryLabel.toLowerCase() })}</p>
         )}
-        {item.is_complete && <p className="acta-stamp">Confirmado el {stampTime(item.completed_at)}</p>}
-        {item.not_applicable && <p className="acta-stamp is-na">No aplica: {item.not_applicable_reason}</p>}
+        {item.is_complete && <p className="acta-stamp">{t("checklist.confirmedOn", { time: stampTime(item.completed_at) })}</p>}
+        {item.not_applicable && <p className="acta-stamp is-na">{t("checklist.naStamp", { reason: item.not_applicable_reason })}</p>}
         {links.length > 0 && (
           <p className="acta-item-links">
             {links.map((l) => (
@@ -148,23 +152,23 @@ function ChecklistLine({ number, item, applies, conditionLabel, categoryLabel, d
 
         {askingReason && (
           <form className="acta-reason" onSubmit={(e) => { e.preventDefault(); update.mutate({ not_applicable: true, reason }); }}>
-            <label htmlFor={`motivo-${item.id}`}>Por qué no aplica</label>
+            <label htmlFor={`motivo-${item.id}`}>{t("checklist.whyNa")}</label>
             <input id={`motivo-${item.id}`} value={reason} onChange={(e) => setReason(e.target.value)}
-              placeholder="La casa no tiene panel propio" autoFocus />
+              placeholder={t("checklist.naPlaceholder")} autoFocus />
             <div className="acta-actions">
-              <button type="submit" className="acta-btn is-primary" disabled={update.isPending}>Guardar motivo</button>
-              <button type="button" className="acta-btn is-quiet" onClick={() => setAskingReason(false)}>Cancelar</button>
+              <button type="submit" className="acta-btn is-primary" disabled={update.isPending}>{t("checklist.saveReason")}</button>
+              <button type="button" className="acta-btn is-quiet" onClick={() => setAskingReason(false)}>{t("checklist.cancel")}</button>
             </div>
           </form>
         )}
       </div>
 
       <div className="acta-item-action">
-        {resolved && applies && <span className="acta-check" aria-label="Línea confirmada">✓</span>}
+        {resolved && applies && <span className="acta-check" aria-label={t("checklist.lineConfirmed")}>✓</span>}
         {actionable && !resolved && !askingReason && (
           item.requires_evidence ? (
             <label className="acta-btn is-line">
-              <span aria-hidden="true">📷</span> {upload.isPending ? "Subiendo…" : "Tomar foto"}
+              <span aria-hidden="true">📷</span> {upload.isPending ? t("checklist.uploading") : t("checklist.takePhoto")}
               <input type="file" accept="image/*,video/mp4,video/quicktime,video/webm" capture="environment" hidden
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -175,7 +179,7 @@ function ChecklistLine({ number, item, applies, conditionLabel, categoryLabel, d
           ) : (
             <button type="button" className="acta-btn is-line" disabled={update.isPending}
               onClick={() => update.mutate({ is_complete: true })}>
-              Confirmar
+              {t("checklist.confirm")}
             </button>
           )
         )}

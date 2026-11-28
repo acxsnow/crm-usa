@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { createTask, createTaskComment, getProjectAssignments, listProjectTasks, listTaskComments, updateTask } from "../api";
@@ -6,6 +7,7 @@ import { useInstallers } from "../module5Api";
 import { CheckCircleIcon, CheckIcon, ClockIcon, GearIcon } from "./icons";
 import { type FieldTask, type TaskStatus } from "@/types/fieldOps";
 import { useAuth } from "@/features/auth/AuthContext";
+import { formatDateTime, formatDateWith } from "@/lib/format";
 
 const COLUMN_ICON: Record<TaskStatus, JSX.Element> = {
   pending: <ClockIcon size={17} />,
@@ -13,13 +15,10 @@ const COLUMN_ICON: Record<TaskStatus, JSX.Element> = {
   done: <CheckCircleIcon size={17} />,
 };
 
-const TASK_COLUMNS: { status: TaskStatus; label: string }[] = [
-  { status: "pending", label: "Pendiente" },
-  { status: "in_progress", label: "En progreso" },
-  { status: "done", label: "Completada" },
-];
+const TASK_COLUMNS: TaskStatus[] = ["pending", "in_progress", "done"];
 
 function TaskComments({ taskId }: { taskId: string }) {
+  const { t } = useTranslation("fieldOps");
   const queryClient = useQueryClient();
   const { data: comments } = useQuery({ queryKey: ["task-comments", taskId], queryFn: () => listTaskComments(taskId) });
   const [body, setBody] = useState("");
@@ -38,10 +37,10 @@ function TaskComments({ taskId }: { taskId: string }) {
         {(comments ?? []).map((c) => (
           <li key={c.id} style={{ fontSize: "0.78rem" }}>
             {c.body}
-            <div className="pipeline-card-meta">{new Date(c.created_at).toLocaleString()}</div>
+            <div className="pipeline-card-meta">{formatDateTime(c.created_at)}</div>
           </li>
         ))}
-        {(comments ?? []).length === 0 && <li className="page-subtitle">Sin comentarios.</li>}
+        {(comments ?? []).length === 0 && <li className="page-subtitle">{t("tasks.noComments")}</li>}
       </ul>
       <form
         className="inline-form"
@@ -52,13 +51,13 @@ function TaskComments({ taskId }: { taskId: string }) {
         }}
       >
         <input
-          placeholder="Agregar comentario"
+          placeholder={t("tasks.commentPlaceholder")}
           value={body}
           onChange={(e) => setBody(e.target.value)}
           style={{ fontSize: "0.8rem" }}
         />
         <button type="submit" disabled={addMutation.isPending}>
-          Comentar
+          {t("tasks.comment")}
         </button>
       </form>
     </div>
@@ -66,6 +65,7 @@ function TaskComments({ taskId }: { taskId: string }) {
 }
 
 export function ProjectTaskBoard({ projectId }: { projectId: string }) {
+  const { t } = useTranslation("fieldOps");
   const queryClient = useQueryClient();
   const { data: tasks } = useQuery({ queryKey: ["project-tasks", projectId], queryFn: () => listProjectTasks(projectId) });
   const { hasPermission } = useAuth();
@@ -101,18 +101,18 @@ export function ProjectTaskBoard({ projectId }: { projectId: string }) {
   });
 
   const assigneeName = (userId?: string | null) => {
-    if (!userId) return "Sin asignar";
+    if (!userId) return t("tasks.unassigned");
     const installer = installers?.find((u) => u.id === userId);
     if (installer) return installer.full_name;
-    const turno = turnos?.find((t) => t.technician_user_id === userId);
-    return turno?.technician_name ?? "Asignado";
+    const turno = turnos?.find((x) => x.technician_user_id === userId);
+    return turno?.technician_name ?? t("tasks.assigned");
   };
 
   return (
     <section className="annex-section" aria-labelledby="anexo-tareas">
       <div className="annex-section-head">
-        <h3 id="anexo-tareas">Tareas internas</h3>
-        <span className="annex-count">{(tasks ?? []).length} en total</span>
+        <h3 id="anexo-tareas">{t("tasks.title")}</h3>
+        <span className="annex-count">{t("tasks.total", { count: (tasks ?? []).length })}</span>
       </div>
       <form
         className="panel-form annex-task-form"
@@ -122,40 +122,40 @@ export function ProjectTaskBoard({ projectId }: { projectId: string }) {
         }}
       >
         <div className="field annex-task-title">
-          <label htmlFor="tarea-titulo">Tarea</label>
+          <label htmlFor="tarea-titulo">{t("tasks.task")}</label>
           <input
             id="tarea-titulo"
-            placeholder="Llevar soporte antivibración"
+            placeholder={t("tasks.taskPlaceholder")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             required
           />
         </div>
         <div className="field">
-          <label htmlFor="tarea-responsable">Responsable</label>
+          <label htmlFor="tarea-responsable">{t("tasks.responsible")}</label>
           <select id="tarea-responsable" value={assignedUserId} onChange={(e) => setAssignedUserId(e.target.value)}>
-            <option value="">Sin asignar</option>
+            <option value="">{t("tasks.unassigned")}</option>
             {(installers ?? []).map((u) => (
               <option key={u.id} value={u.id}>{u.full_name}</option>
             ))}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="tarea-vence">Vence</label>
+          <label htmlFor="tarea-vence">{t("tasks.due")}</label>
           <input id="tarea-vence" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
         </div>
         <button type="submit" className="acta-btn is-primary" disabled={createMutation.isPending}>
-          Agregar tarea
+          {t("tasks.add")}
         </button>
       </form>
 
       <div className="annex-board">
         {TASK_COLUMNS.map((column) => {
-          const enColumna = (tasks ?? []).filter((t) => t.status === column.status);
+          const enColumna = (tasks ?? []).filter((x) => x.status === column);
           return (
-            <div key={column.status} className={`annex-column is-${column.status}`}>
+            <div key={column} className={`annex-column is-${column}`}>
               <h4>
-                <span className="annex-column-title">{COLUMN_ICON[column.status]} {column.label}</span>
+                <span className="annex-column-title">{COLUMN_ICON[column]} {t(`tasks.col.${column}`)}</span>
                 <span className="annex-count">{enColumna.length}</span>
               </h4>
               <ul className="annex-task-list">
@@ -170,30 +170,30 @@ export function ProjectTaskBoard({ projectId }: { projectId: string }) {
                           <input
                             type="checkbox"
                             className="annex-task-check"
-                            aria-label={`Marcar «${task.title}» como completada`}
+                            aria-label={t("tasks.markDone", { title: task.title })}
                             onChange={() => moveMutation.mutate({ taskId: task.id, status: "done" })}
                           />
                         )}
                         <div className="annex-task-text">
                           <span className="annex-task-name">
                             {task.title}
-                            {task.is_overdue && <span className="annex-overdue">Vencida</span>}
+                            {task.is_overdue && <span className="annex-overdue">{t("tasks.overdue")}</span>}
                           </span>
                           <span className="annex-task-meta">
                             {assigneeName(task.assigned_user_id)}
                             {task.due_date
-                              ? `, vence el ${new Date(task.due_date).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}`
+                              ? t("tasks.dueOn", { date: formatDateWith(task.due_date, { day: "numeric", month: "short" }) })
                               : ""}
                           </span>
                           <span className="annex-task-links">
                             {task.status === "pending" && (
                               <button type="button" className="acta-link" onClick={() => moveMutation.mutate({ taskId: task.id, status: "in_progress" })}>
-                                Empezar
+                                {t("tasks.start")}
                               </button>
                             )}
                             {hecha && (
                               <button type="button" className="acta-link" onClick={() => moveMutation.mutate({ taskId: task.id, status: "pending" })}>
-                                Reabrir
+                                {t("tasks.reopen")}
                               </button>
                             )}
                             <button
@@ -201,7 +201,7 @@ export function ProjectTaskBoard({ projectId }: { projectId: string }) {
                               className="acta-link"
                               onClick={() => setExpandedTaskId(expandedTaskId === task.id ? null : task.id)}
                             >
-                              {expandedTaskId === task.id ? "Ocultar comentarios" : "Comentarios"}
+                              {expandedTaskId === task.id ? t("tasks.hideComments") : t("tasks.comments")}
                             </button>
                           </span>
                         </div>
@@ -211,7 +211,7 @@ export function ProjectTaskBoard({ projectId }: { projectId: string }) {
                   );
                 })}
               </ul>
-              {enColumna.length === 0 && <p className="acta-empty">Sin tareas.</p>}
+              {enColumna.length === 0 && <p className="acta-empty">{t("tasks.empty")}</p>}
             </div>
           );
         })}

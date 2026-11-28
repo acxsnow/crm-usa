@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Trans, useTranslation } from "react-i18next";
 
 import {
   apiErrorMessage,
@@ -15,10 +16,10 @@ import {
   useRefreshProject,
   visitKeys,
 } from "@/features/field-ops/module5Api";
+import { formatDateWith } from "@/lib/format";
 import type { Project } from "@/types/fieldOps";
 
-const fechaCorta = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString("es-CO", { day: "numeric", month: "short" });
+const fechaCorta = (iso: string) => formatDateWith(iso, { day: "numeric", month: "short" });
 
 /**
  * Visitas fallidas y límite de reagendamiento (D-001), dentro de «Orden liberada».
@@ -34,6 +35,7 @@ export function FailedVisitsStep({ project, canReport, canSchedule, coords }: {
   canSchedule: boolean;
   coords: { latitude: number; longitude: number } | null;
 }) {
+  const { t } = useTranslation("fieldOps");
   const refresh = useRefreshProject(project.id);
   const { data: catalogos } = useFieldCatalogs();
   const motivos = catalogos?.visit_failure_reasons ?? {};
@@ -69,20 +71,20 @@ export function FailedVisitsStep({ project, canReport, canSchedule, coords }: {
       {error && <p className="form-error" role="alert">{error}</p>}
       {estado && intentos > 0 && (estado.limit_reached || !(historial ?? []).length) && (
         <p className={`acta-lead${estado.limit_reached ? " is-warning" : ""}`}>
-          {intentos} de {estado.limit} permitidas
-          {estado.extra_visits_authorized > 0 && ` (incluye ${estado.extra_visits_authorized} autorizada${estado.extra_visits_authorized > 1 ? "s" : ""} de más)`}.
-          {estado.limit_reached && abierta && " Llegó al límite: para agendarla otra vez hay que autorizar otro intento o cancelar la obra."}
+          {t("visits.attempts", { count: intentos, limit: estado.limit })}
+          {estado.extra_visits_authorized > 0 && t("visits.includesExtra", { count: estado.extra_visits_authorized })}.
+          {estado.limit_reached && abierta && t("visits.limitReached")}
         </p>
       )}
 
       {abierta && estado?.limit_reached && canSchedule && (
         <form className="acta-reason" onSubmit={(e) => { e.preventDefault(); extra.mutate(); }}>
-          <label htmlFor="visita-extra">Por qué se autoriza otro intento</label>
+          <label htmlFor="visita-extra">{t("visits.whyExtra")}</label>
           <input id="visita-extra" required minLength={5} value={motivoExtra}
-            onChange={(e) => setMotivoExtra(e.target.value)} placeholder="El cliente llamó y confirmó que estará el jueves" />
+            onChange={(e) => setMotivoExtra(e.target.value)} placeholder={t("visits.extraPlaceholder")} />
           <div className="acta-actions">
             <button type="submit" className="acta-btn is-primary" disabled={extra.isPending}>
-              {extra.isPending ? "Autorizando…" : "Autorizar otro intento"}
+              {extra.isPending ? t("visits.authorizing") : t("visits.authorize")}
             </button>
           </div>
         </form>
@@ -92,38 +94,37 @@ export function FailedVisitsStep({ project, canReport, canSchedule, coords }: {
         !abierto ? (
           <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
             <button type="button" className="acta-btn is-small" onClick={() => setAbierto(true)}>
-              No se pudo hacer la visita
+              {t("visits.couldntMake")}
             </button>
           </div>
         ) : (
           <form className="panel-form" onSubmit={(e) => { e.preventDefault(); fallida.mutate(); }}>
             <p className="acta-lead" style={{ gridColumn: "1 / -1" }}>
-              La visita del {fechaCorta(project.scheduled_date)} queda como fallida y la obra vuelve a por agendar.
-              El material se queda en la camioneta hasta que Administración decida.
+              {t("visits.willBeFailed", { date: fechaCorta(project.scheduled_date) })}
             </p>
             <div className="field">
-              <label htmlFor="visita-motivo">Qué pasó</label>
+              <label htmlFor="visita-motivo">{t("visits.whatHappened")}</label>
               <select id="visita-motivo" required value={motivo} onChange={(e) => setMotivo(e.target.value)}>
-                <option value="">Elige el motivo</option>
+                <option value="">{t("visits.chooseReason")}</option>
                 {Object.entries(motivos).map(([codigo, etiqueta]) => (
                   <option key={codigo} value={codigo}>{etiqueta}</option>
                 ))}
               </select>
             </div>
             <div className="field" style={{ gridColumn: "1 / -1" }}>
-              <label htmlFor="visita-nota">Cuéntalo</label>
+              <label htmlFor="visita-nota">{t("visits.tellUs")}</label>
               <textarea id="visita-nota" required minLength={5} rows={3} value={nota}
                 onChange={(e) => setNota(e.target.value)}
-                placeholder="Toqué tres veces, llamé al cliente y no contestó. El vecino dice que salió de viaje." />
+                placeholder={t("visits.notePlaceholder")} />
             </div>
             <p className="acta-lead" style={{ gridColumn: "1 / -1" }}>
-              {coords ? "Se guarda con tu ubicación actual." : "Sin GPS: se guarda sin ubicación."}
+              {coords ? t("visits.withLocation") : t("visits.withoutLocation")}
             </p>
             <div className="acta-actions" style={{ gridColumn: "1 / -1" }}>
               <button type="submit" className="acta-btn is-primary" disabled={fallida.isPending}>
-                {fallida.isPending ? "Guardando…" : "Registrar visita fallida"}
+                {fallida.isPending ? t("visits.saving") : t("visits.record")}
               </button>
-              <button type="button" className="acta-btn is-quiet" onClick={() => setAbierto(false)}>Cancelar</button>
+              <button type="button" className="acta-btn is-quiet" onClick={() => setAbierto(false)}>{t("visits.cancel")}</button>
             </div>
           </form>
         )
@@ -131,16 +132,16 @@ export function FailedVisitsStep({ project, canReport, canSchedule, coords }: {
 
       {(historial ?? []).length > 0 && (
         <div className="visit-history">
-          <h5>Visitas fallidas{estado ? ` · ${intentos} de ${estado.limit}` : ""}</h5>
+          <h5>{t("visits.historyTitle")}{estado ? t("visits.historyCount", { count: intentos, limit: estado.limit }) : ""}</h5>
           <ul>
             {(historial ?? []).map((v) => (
               <li key={v.id}>
                 <div className="visit-history-head">
                   <strong>{v.reason_label}</strong>
                   <span>
-                    {v.scheduled_date ? fechaCorta(v.scheduled_date) : "Sin fecha"}
+                    {v.scheduled_date ? fechaCorta(v.scheduled_date) : t("visits.noDate")}
                     {v.recorded_by_name ? ` · ${v.recorded_by_name}` : ""}
-                    {v.latitude != null && v.longitude != null ? " · con GPS" : " · sin GPS"}
+                    {v.latitude != null && v.longitude != null ? t("visits.withGps") : t("visits.withoutGps")}
                   </span>
                 </div>
                 <p>{v.notes}</p>
@@ -158,6 +159,7 @@ export function FailedVisitsStep({ project, canReport, canSchedule, coords }: {
  * material entregado reintegrado o explicado. Solo `projects.close`.
  */
 export function CancelProjectStep({ project, canCancel }: { project: Project; canCancel: boolean }) {
+  const { t } = useTranslation("fieldOps");
   const refresh = useRefreshProject(project.id);
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
@@ -178,8 +180,8 @@ export function CancelProjectStep({ project, canCancel }: { project: Project; ca
   if (project.status === "cancelled") {
     return (
       <p className="acta-empty">
-        Obra cancelada{project.cancelled_at
-          ? ` el ${new Date(project.cancelled_at).toLocaleDateString("es-CO", { dateStyle: "medium" })}` : ""}
+        {t("cancel.canceled")}{project.cancelled_at
+          ? t("cancel.canceledOn", { date: formatDateWith(project.cancelled_at, { dateStyle: "medium" }) }) : ""}
         {project.cancel_reason ? `: ${project.cancel_reason}` : "."}
       </p>
     );
@@ -193,54 +195,54 @@ export function CancelProjectStep({ project, canCancel }: { project: Project; ca
       {error && <p className="form-error" role="alert">{error}</p>}
       {!abierto ? (
         <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
-          <button type="button" className="acta-btn is-small is-danger-quiet" onClick={() => setAbierto(true)}>Cancelar la obra…</button>
+          <button type="button" className="acta-btn is-small is-danger-quiet" onClick={() => setAbierto(true)}>{t("cancel.button")}</button>
         </div>
       ) : (
         <form className="acta-reason" onSubmit={(e) => { e.preventDefault(); cancelar.mutate(); }}>
           <p className="acta-lead">
-            La obra queda en solo lectura y el expediente se cierra. No se puede deshacer.
+            {t("cancel.warning")}
           </p>
           {presencia ? (
             <div className="form-error" role="alert">
-              <strong>{presencia.technician_name} marcó «{presencia.label}» a las {presencia.at} en esta obra.</strong>
-              <span> Si el cliente no estaba o desistió en la puerta, usa «No se pudo hacer la visita».</span>
+              <Trans i18nKey="cancel.presence" ns="fieldOps" components={{ strong: <strong /> }}
+                values={{ name: presencia.technician_name, label: presencia.label, at: presencia.at }} />
+              <span>{t("cancel.presenceHint")}</span>
               <label className="checkbox-row" style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "flex-start" }}>
                 <input type="checkbox" checked={hableConTecnico} onChange={(e) => setHableConTecnico(e.target.checked)} />
-                <span>Ya hablé con el técnico y sabe que no instala.</span>
+                <span>{t("cancel.talked")}</span>
               </label>
             </div>
           ) : chequeo?.install_today && (
             <p className="acta-note" role="status">
-              La instalación es hoy: confirma con el técnico antes de cancelar.
+              {t("cancel.installToday")}
             </p>
           )}
           {salidas.length > 0 && (
             <p className="acta-note" role="status">
-              Se anulan solas, porque no han salido de bodega: {salidas.map((s) => `${s.number ?? "sin número"} (${s.status_label})`).join(", ")}.
+              {t("cancel.autoVoided", { list: salidas.map((s) => `${s.number ?? t("cancel.noNumber")} (${s.status_label})`).join(", ") })}
             </p>
           )}
           {material.length > 0 && (
             <>
               <p className="acta-lead">
-                Material entregado a la obra que no ha vuelto a bodega. Regístralo como devolución en
-                Bodega › Movimientos, o explica qué pasó con él:
+                {t("cancel.materialLead")}
               </p>
               <ul>
                 {material.map((m) => <li key={m.item_id}>{m.quantity} × {m.item_name}{m.sku ? ` (${m.sku})` : ""}</li>)}
               </ul>
-              <label htmlFor="cancelar-material">Qué pasó con ese material</label>
+              <label htmlFor="cancelar-material">{t("cancel.whatHappenedMaterial")}</label>
               <input id="cancelar-material" minLength={5} value={notaMaterial}
-                onChange={(e) => setNotaMaterial(e.target.value)} placeholder="Se quedó cortado en la casa" />
+                onChange={(e) => setNotaMaterial(e.target.value)} placeholder={t("cancel.materialPlaceholder")} />
             </>
           )}
-          <label htmlFor="cancelar-motivo">Por qué se cancela</label>
+          <label htmlFor="cancelar-motivo">{t("cancel.why")}</label>
           <input id="cancelar-motivo" required minLength={5} value={motivo} autoFocus
-            onChange={(e) => setMotivo(e.target.value)} placeholder="El cliente desistió del programa" />
+            onChange={(e) => setMotivo(e.target.value)} placeholder={t("cancel.whyPlaceholder")} />
           <div className="acta-actions">
             <button type="submit" className="acta-btn is-primary" disabled={cancelar.isPending || (Boolean(presencia) && !hableConTecnico)}>
-              {cancelar.isPending ? "Cancelando…" : "Cancelar la obra"}
+              {cancelar.isPending ? t("cancel.canceling") : t("cancel.confirm")}
             </button>
-            <button type="button" className="acta-btn is-quiet" onClick={() => setAbierto(false)}>Volver</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => setAbierto(false)}>{t("cancel.back")}</button>
           </div>
         </form>
       )}
@@ -261,15 +263,15 @@ export function VisitOutcomeCard({ project, coords, canReport, canSchedule, canC
   canSchedule: boolean;
   canCancel: boolean;
 }) {
+  const { t } = useTranslation("fieldOps");
   const cerrada = project.status === "completed" || project.status === "cancelled";
   return (
-    <section className="visit-box" aria-label="Si la visita no se puede hacer">
+    <section className="visit-box" aria-label={t("outcome.aria")}>
       <div className="visit-box-head">
         <div>
-          <h4>Si la visita no se puede hacer</h4>
+          <h4>{t("outcome.title")}</h4>
           {!cerrada && (
-            <p>El técnico lo marca desde su celular en la obra (la oficina también puede). Si el cliente ya no
-              quiere el programa, se cancela la obra.</p>
+            <p>{t("outcome.body")}</p>
           )}
         </div>
         {canCancel && !cerrada && <VisitLimitSetting />}
@@ -284,6 +286,7 @@ export function VisitOutcomeCard({ project, coords, canReport, canSchedule, canC
 
 /** El límite de visitas fallidas de la organización (aplica a todas las obras). */
 function VisitLimitSetting() {
+  const { t } = useTranslation("fieldOps");
   const queryClient = useQueryClient();
   const { data } = useQuery({ queryKey: visitKeys.settings, queryFn: getFieldOpsSettings });
   const [valor, setValor] = useState<string>("");
@@ -302,20 +305,20 @@ function VisitLimitSetting() {
   if (!data) return null;
   if (!editando) {
     return (
-      <p className="visit-limit" title="Aplica a todas las obras">
-        Límite: {data.max_failed_visits} visitas fallidas{guardado ? " · guardado" : ""} ·{" "}
-        <button type="button" className="acta-link" onClick={() => setEditando(true)}>Cambiar</button>
+      <p className="visit-limit" title={t("limit.title")}>
+        {t("limit.text", { count: data.max_failed_visits })}{guardado ? t("limit.saved") : ""} ·{" "}
+        <button type="button" className="acta-link" onClick={() => setEditando(true)}>{t("limit.change")}</button>
       </p>
     );
   }
   return (
     <form className="visit-limit is-editing" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
-      <label htmlFor="limite-visitas">Límite (todas las obras)</label>
+      <label htmlFor="limite-visitas">{t("limit.label")}</label>
       <input id="limite-visitas" type="number" inputMode="numeric" required min={data.min_failed_visits}
         max={data.max_allowed} value={valor} placeholder={String(data.max_failed_visits)} autoFocus
         onChange={(e) => { setValor(e.target.value); setGuardado(false); }} />
-      <button type="submit" className="acta-btn is-small" disabled={guardar.isPending || !valor}>Guardar</button>
-      <button type="button" className="acta-link" onClick={() => { setEditando(false); setValor(""); }}>Cancelar</button>
+      <button type="submit" className="acta-btn is-small" disabled={guardar.isPending || !valor}>{t("limit.save")}</button>
+      <button type="button" className="acta-link" onClick={() => { setEditando(false); setValor(""); }}>{t("limit.cancel")}</button>
       {error && <p className="form-error" role="alert">{error}</p>}
     </form>
   );

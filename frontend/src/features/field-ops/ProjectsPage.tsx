@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { listProjectsPage } from "./api";
 import { listUsers } from "@/features/users/api";
@@ -6,11 +7,13 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { FilterBar, type FilterFieldDef } from "@/components/FilterBar";
 import { PaginatedTable, type Column } from "@/components/DataTable";
 import { useTableFilters } from "@/lib/useTableFilters";
-import { PROJECT_STATUS_LABELS, type Project } from "@/types/fieldOps";
+import type { Project, ProjectStatus } from "@/types/fieldOps";
 
 const PAGE_SIZE = 20;
+const PROJECT_STATUSES: ProjectStatus[] = ["planning", "scheduled", "in_progress", "completed", "cancelled"];
 
 export function ProjectsPage() {
+  const { t } = useTranslation("fieldOps");
   const { filters, page, setFilters, clearFilters, setPage, extraParams } = useTableFilters();
   const { data, isLoading } = useQuery({
     queryKey: ["projects", page, extraParams],
@@ -26,19 +29,19 @@ export function ProjectsPage() {
                                         retry: false, throwOnError: false });
 
   const filterFields: FilterFieldDef[] = [
-    { key: "q", label: "Buscar", type: "text", placeholder: "Título o dirección" },
+    { key: "q", label: t("projects.search"), type: "text", placeholder: t("projects.searchPlaceholder") },
     {
       key: "status",
-      label: "Estado",
+      label: t("projects.status"),
       type: "select",
       // Los mismos nombres que la etiqueta de la tabla.
-      options: Object.entries(PROJECT_STATUS_LABELS).map(([value, label]) => ({ value, label })),
+      options: PROJECT_STATUSES.map((value) => ({ value, label: t(`status.${value}`) })),
     },
     ...(allUsers && allUsers.items.length > 0
       ? [
           {
             key: "technician_id",
-            label: "Técnico",
+            label: t("projects.technician"),
             type: "select" as const,
             options: allUsers.items.map((u) => ({ value: u.id, label: u.full_name })),
           },
@@ -47,18 +50,18 @@ export function ProjectsPage() {
   ];
 
   const columns: Column<Project>[] = [
-    { key: "title", header: "Proyecto", render: (p) => (
-      <>{p.title}{p.my_access === "read_only" && <span className="billing-chip read-only-chip">Solo lectura</span>}</>
+    { key: "title", header: t("projects.colJob"), render: (p) => (
+      <>{p.title}{p.my_access === "read_only" && <span className="billing-chip read-only-chip">{t("projects.readOnly")}</span>}</>
     ) },
-    { key: "address", header: "Dirección", render: (p) => [p.address_street, p.address_unit].filter(Boolean).join(", ") || "—" },
-    { key: "status", header: "Estado", render: (p) => <span className={`status-pill status-${p.status}`}>{PROJECT_STATUS_LABELS[p.status]}</span> },
-    { key: "scheduled_date", header: "Programado", render: (p) => p.scheduled_date ?? "—" },
+    { key: "address", header: t("projects.colAddress"), render: (p) => [p.address_street, p.address_unit].filter(Boolean).join(", ") || "—" },
+    { key: "status", header: t("projects.colStatus"), render: (p) => <span className={`status-pill status-${p.status}`}>{t(`status.${p.status}`)}</span> },
+    { key: "scheduled_date", header: t("projects.colScheduled"), render: (p) => p.scheduled_date ?? "—" },
     {
       key: "actions",
       header: "",
       render: (p) => (
-        <Link className="link-button" to={`/projects/${p.id}`} state={{ backTo: "/projects", backLabel: "Proyectos" }}>
-          Ver
+        <Link className="link-button" to={`/projects/${p.id}`} state={{ backTo: "/projects", backLabel: t("projects.backLabel") }}>
+          {t("projects.view")}
         </Link>
       ),
     },
@@ -66,14 +69,14 @@ export function ProjectsPage() {
 
   return (
     <div>
-      <h1>Proyectos</h1>
+      <h1>{t("projects.title")}</h1>
       {/* Sin «Crear proyecto»: el proyecto nace solo cuando el expediente pasa a
           «Aprobado» (field_ops/case_hooks.py). Uno creado a mano quedaba sin
           expediente, programa ni etapas (revisión del 19 oct). */}
-      <p className="page-subtitle">Cada expediente aprobado crea su proyecto de instalación: permiso, instalación, acta y cobro.</p>
+      <p className="page-subtitle">{t("projects.subtitle")}</p>
 
       <FilterBar fields={filterFields} values={filters} onApply={setFilters} onClear={clearFilters} />
-      <PaginatedTable columns={columns} getRowKey={(p) => p.id} emptyMessage="Sin proyectos para mostrar."
+      <PaginatedTable columns={columns} getRowKey={(p) => p.id} emptyMessage={t("projects.empty")}
         list={{ items: projects ?? [], isLoading, controls: { page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage } }} />
     </div>
   );

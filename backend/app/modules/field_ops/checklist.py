@@ -71,8 +71,8 @@ async def set_installation_conditions(
     desconocidas = sorted(set(conditions) - INSTALLATION_CONDITIONS.keys())
     if desconocidas:
         raise InvalidInputError(
-            f"Condiciones desconocidas: {', '.join(desconocidas)}.",
-            code="unknown_installation_condition",
+            "Condiciones desconocidas: {condiciones}.",
+            code="unknown_installation_condition", params={"condiciones": ", ".join(desconocidas)},
         )
 
     antes = list(project.installation_conditions or [])
@@ -119,7 +119,8 @@ async def update_checklist_item(
     if not_applicable:
         if not item.allows_not_applicable:
             raise InvalidInputError(
-                f"«{item.label}» no admite «No aplica».", code="not_applicable_not_allowed"
+                "«{label}» no admite «No aplica».", code="not_applicable_not_allowed",
+                params={"label": item.label},
             )
         motivo = (reason or "").strip()
         if len(motivo) < MIN_REASON_LENGTH:
@@ -135,8 +136,8 @@ async def update_checklist_item(
     elif is_complete:
         if item.requires_evidence and not await _has_evidence(db, item.id):
             raise InvalidInputError(
-                f"«{item.label}» necesita al menos una foto o video antes de marcarse como completo.",
-                code="checklist_item_requires_evidence",
+                "«{label}» necesita al menos una foto o video antes de marcarse como completo.",
+                code="checklist_item_requires_evidence", params={"label": item.label},
             )
         item.is_complete = True
         item.not_applicable = False

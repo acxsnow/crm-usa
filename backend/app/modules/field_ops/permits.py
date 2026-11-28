@@ -138,7 +138,8 @@ async def _finish(db: AsyncSession, *, project: Project, permit: Permit, user) -
 
 def _validate(permit: Permit, today: date) -> None:
     if permit.status not in PERMIT_STATUS_LABELS:
-        raise InvalidInputError(f"El estado «{permit.status}» no existe.", code="unknown_permit_status")
+        raise InvalidInputError("El estado «{estado}» no existe.", code="unknown_permit_status",
+                                params={"estado": str(permit.status)})
     if not (permit.jurisdiction or "").strip():
         raise InvalidInputError("Indica la ciudad o el condado que emite el permiso.", code="permit_jurisdiction_required")
     if permit.status == PermitStatus.approved and permit.approved_on is None:
