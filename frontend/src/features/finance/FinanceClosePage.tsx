@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { PaginatedTable } from "@/components/DataTable";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,18 +31,19 @@ type Tab = "profit" | "recon";
 
 /** Rentabilidad por proyecto y conciliación bancaria (Flujo Operativo §4.5). */
 export function FinanceClosePage() {
+  const { t } = useTranslation("finance");
   const { hasPermission } = useAuth();
   const tabs: [Tab, string][] = [
-    ...(hasPermission("profitability.read") ? [["profit", "Rentabilidad por proyecto"] as [Tab, string]] : []),
-    ...(hasPermission("reconciliation.manage") ? [["recon", "Conciliación bancaria"] as [Tab, string]] : []),
+    ...(hasPermission("profitability.read") ? [["profit", t("close.tab.profit")] as [Tab, string]] : []),
+    ...(hasPermission("reconciliation.manage") ? [["recon", t("close.tab.recon")] as [Tab, string]] : []),
   ];
   const [tab, setTab] = useState<Tab>(tabs[0]?.[0] ?? "profit");
   return (
     <div className="billing-page notices-page fin-page">
       <header className="billing-head">
         <div>
-          <h1>Conciliación y rentabilidad</h1>
-          <p>Cuánto dejó cada instalación y si lo registrado cuadra con el banco.</p>
+          <h1>{t("close.title")}</h1>
+          <p>{t("close.lead")}</p>
         </div>
       </header>
       {tabs.length > 1 && <Tabs tabs={tabs} value={tab} onChange={setTab} />}
@@ -51,6 +53,7 @@ export function FinanceClosePage() {
 }
 
 function Profit() {
+  const { t } = useTranslation("finance");
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [programa, setPrograma] = useState("");
@@ -59,103 +62,104 @@ function Profit() {
     queryKey: ["profitability", desde, hasta, programa],
     queryFn: () => profitabilityReport({ date_from: desde || undefined, date_to: hasta || undefined, program_id: programa || undefined }),
   });
-  const t = data?.totals;
+  const tot = data?.totals;
   // Reporte calculado completo: se pagina aquí y los totales de arriba suman todo.
   const proyectos = useClientPagination(data?.rows, isLoading);
   return (
     <article className="acta">
       <div className="notices-toolbar fin-filters">
-        <label className="notices-hint">Instalación cerrada desde <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
-        <label className="notices-hint">hasta <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} /></label>
-        <select aria-label="Programa" value={programa} onChange={(e) => setPrograma(e.target.value)}>
-          <option value="">Todos los programas</option>
+        <label className="notices-hint">{t("close.closedFrom")} <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
+        <label className="notices-hint">{t("close.to")} <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} /></label>
+        <select aria-label={t("close.program")} value={programa} onChange={(e) => setPrograma(e.target.value)}>
+          <option value="">{t("close.allPrograms")}</option>
           {(programas ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </div>
-      {t && (
+      {tot && (
         <div className="fin-kpis">
-          <div className="fin-kpi"><small>Esperado</small><strong>{money(t.expected as string)}</strong></div>
-          <div className="fin-kpi"><small>Cobrado</small><strong>{money(t.collected as string)}</strong></div>
-          <div className="fin-kpi"><small>Costos</small><strong>{money(t.costs as string)}</strong></div>
-          <div className={`fin-kpi is-total${Number(t.margin) < 0 ? " is-alert" : ""}`}><small>Margen</small>
-            <strong>{money(t.margin as string)}</strong>{t.margin_pct !== null && <small>{t.margin_pct}%</small>}</div>
+          <div className="fin-kpi"><small>{t("close.expected")}</small><strong>{money(tot.expected as string)}</strong></div>
+          <div className="fin-kpi"><small>{t("close.collected")}</small><strong>{money(tot.collected as string)}</strong></div>
+          <div className="fin-kpi"><small>{t("close.costs")}</small><strong>{money(tot.costs as string)}</strong></div>
+          <div className={`fin-kpi is-total${Number(tot.margin) < 0 ? " is-alert" : ""}`}><small>{t("close.margin")}</small>
+            <strong>{money(tot.margin as string)}</strong>{tot.margin_pct !== null && <small>{tot.margin_pct}%</small>}</div>
         </div>
       )}
-      <PaginatedTable list={proyectos} getRowKey={(r) => r.project_id} emptyMessage="Sin proyectos en el periodo."
+      <PaginatedTable list={proyectos} getRowKey={(r) => r.project_id} emptyMessage={t("close.noProjects")}
         rowClassName={(r) => (Number(r.margin) < 0 ? "fin-overdue" : undefined)}
         columns={[
-          { key: "proyecto", header: "Proyecto", render: (r) => (
+          { key: "proyecto", header: t("close.project"), render: (r) => (
             <>
               <Link to={`/projects/${r.project_id}`} className="acta-link"><strong>{r.title}</strong></Link>
-              <small>{[r.case_number, r.program, r.completed_date ? `cerrada ${fecha(r.completed_date)}` : "sin cerrar"].filter(Boolean).join(" · ")}</small>
+              <small>{[r.case_number, r.program, r.completed_date ? t("close.closedOn", { date: fecha(r.completed_date) }) : t("close.notClosed")].filter(Boolean).join(" · ")}</small>
             </>
           ) },
-          { key: "esperado", header: "Esperado", className: "mono", render: (r) => money(r.expected) },
-          { key: "cobrado", header: "Cobrado", className: "mono", render: (r) => money(r.collected) },
-          { key: "costos", header: "Costos", className: "mono", render: (r) => (
+          { key: "esperado", header: t("close.expected"), className: "mono", render: (r) => money(r.expected) },
+          { key: "cobrado", header: t("close.collected"), className: "mono", render: (r) => money(r.collected) },
+          { key: "costos", header: t("close.costs"), className: "mono", render: (r) => (
             <>
               {money(r.costs)}
               <small>{Object.entries(r.cost_breakdown).filter(([, v]) => Number(v) > 0).map(([k, v]) => `${data!.cost_labels[k]} ${money(v)}`).join(" · ")}</small>
             </>
           ) },
-          { key: "margen", header: "Margen cobrado", className: "mono", render: (r) => (
+          { key: "margen", header: t("close.collectedMargin"), className: "mono", render: (r) => (
             <><strong>{money(r.margin)}</strong>{r.margin_pct !== null && <small>{r.margin_pct}%</small>}</>
           ) },
-          { key: "estimado", header: "Margen estimado", className: "mono", render: (r) => {
+          { key: "estimado", header: t("close.estimatedMargin"), className: "mono", render: (r) => {
             const debajo = r.estimated_margin_pct !== null && r.margin_pct !== null && r.margin_pct < r.estimated_margin_pct;
             return (
               <span className={debajo ? "fin-danger" : undefined}>
                 {r.estimated_margin_pct !== null ? `${r.estimated_margin_pct}%` : "—"}
-                {debajo && <small>por debajo</small>}
+                {debajo && <small>{t("close.below")}</small>}
               </span>
             );
           } },
         ]} />
-      <p className="notices-hint">Margen cobrado = lo que ya entró a caja − (facturas de proveedor asignadas al proyecto, con su parte de impuestos y envío, + gastos de campo aprobados). La comisión del vendedor no está incluida. Margen estimado = el del estimado de la obra (Costo del trabajo); en rojo si el real quedó por debajo.</p>
+      <p className="notices-hint">{t("close.marginNote")}</p>
     </article>
   );
 }
 
 function Recon() {
+  const { t } = useTranslation("finance");
   const qc = useQueryClient();
   const { data: resumen } = useQuery({ queryKey: ["recon-summary"], queryFn: reconSummary });
   const [estado, setEstado] = useState("unmatched");
   const lineas = usePaginatedQuery<BankLine>({ key: ["recon-lines"], path: "/reconciliation/lines", pageSize: 25, params: { status: estado || undefined } });
-  const [cuenta, setCuenta] = useState("Cuenta principal");
+  const [cuenta, setCuenta] = useState(t("close.mainAccount"));
   const [archivo, setArchivo] = useState<File | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const refrescar = () => { qc.invalidateQueries({ queryKey: ["recon-lines"] }); qc.invalidateQueries({ queryKey: ["recon-summary"] }); };
   const importar = useMutation({ mutationFn: () => importStatement(cuenta, archivo!),
-    onSuccess: (r) => { setError(null); setArchivo(null); setMsg(`${r.lines} movimientos importados; ${r.auto_matched} se conciliaron solos.${r.invalid.length ? ` Filas no leídas: ${r.invalid.join(", ")}` : ""}`); refrescar(); },
+    onSuccess: (r) => { setError(null); setArchivo(null); setMsg(`${t("close.imported", { lines: r.lines, auto: r.auto_matched })}${r.invalid.length ? ` ${t("close.unreadRows", { rows: r.invalid.join(", ") })}` : ""}`); refrescar(); },
     onError: (e) => { setMsg(null); setError(apiErrorMessage(e)); }, meta: { silent: true } });
   return (
     <>
       <article className="acta">
         <form className="fin-inline fin-import" onSubmit={(e) => { e.preventDefault(); importar.mutate(); }}>
-          <input aria-label="Cuenta" value={cuenta} onChange={(e) => setCuenta(e.target.value)} placeholder="Cuenta" />
-          <input aria-label="Extracto CSV" type="file" accept=".csv,text/csv" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
-          <button type="submit" className="acta-btn is-primary" disabled={!archivo || importar.isPending}>{importar.isPending ? "Importando…" : "Importar extracto"}</button>
+          <input aria-label={t("close.account")} value={cuenta} onChange={(e) => setCuenta(e.target.value)} placeholder={t("close.account")} />
+          <input aria-label={t("close.statementCsv")} type="file" accept=".csv,text/csv" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+          <button type="submit" className="acta-btn is-primary" disabled={!archivo || importar.isPending}>{importar.isPending ? t("close.importing") : t("close.import")}</button>
         </form>
-        <p className="notices-hint">CSV del banco con fecha, descripción y monto (o débito y crédito). Cada movimiento se cruza con los pagos registrados del mismo monto y fecha cercana (±5 días).</p>
+        <p className="notices-hint">{t("close.csvHelp")}</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         {msg && <p className="info-banner" role="status">{msg}</p>}
         {resumen && (
           <div className="fin-kpis">
-            <div className={`fin-kpi${resumen.unmatched ? " is-alert" : ""}`}><small>Por conciliar</small><strong>{resumen.unmatched}</strong></div>
-            <div className="fin-kpi"><small>Conciliados</small><strong>{resumen.matched}</strong></div>
-            <div className="fin-kpi"><small>Otros (comisiones, traspasos)</small><strong>{resumen.ignored}</strong></div>
+            <div className={`fin-kpi${resumen.unmatched ? " is-alert" : ""}`}><small>{t("close.toReconcile")}</small><strong>{resumen.unmatched}</strong></div>
+            <div className="fin-kpi"><small>{t("close.reconciled")}</small><strong>{resumen.matched}</strong></div>
+            <div className="fin-kpi"><small>{t("close.others")}</small><strong>{resumen.ignored}</strong></div>
           </div>
         )}
       </article>
       <article className="acta">
         <div className="notices-toolbar">
-          <select aria-label="Estado" value={estado} onChange={(e) => setEstado(e.target.value)}>
-            <option value="unmatched">Por conciliar</option><option value="matched">Conciliados</option>
-            <option value="ignored">Otros</option><option value="">Todos</option>
+          <select aria-label={t("close.status")} value={estado} onChange={(e) => setEstado(e.target.value)}>
+            <option value="unmatched">{t("close.toReconcile")}</option><option value="matched">{t("close.reconciled")}</option>
+            <option value="ignored">{t("close.other")}</option><option value="">{t("close.all")}</option>
           </select>
         </div>
-        {lineas.items.length === 0 ? <p className="acta-empty">Nada aquí.</p> : (
+        {lineas.items.length === 0 ? <p className="acta-empty">{t("close.nothingHere")}</p> : (
           <ul className="fin-bank">{lineas.items.map((l) => <BankLineItem key={l.id} l={l} onDone={refrescar} />)}</ul>
         )}
         <PaginationControls {...lineas.controls} />
@@ -165,6 +169,7 @@ function Recon() {
 }
 
 function BankLineItem({ l, onDone }: { l: BankLine; onDone: () => void }) {
+  const { t } = useTranslation("finance");
   const [abierta, setAbierta] = useState(false);
   const [nota, setNota] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -180,22 +185,22 @@ function BankLineItem({ l, onDone }: { l: BankLine; onDone: () => void }) {
         <span><strong>{l.description}</strong><small>{fecha(l.date)}{l.reference ? ` · ${l.reference}` : ""}</small></span>
         <span className={`mono ${entra ? "fin-in" : "fin-out"}`}>{entra ? "+" : "−"}{money(Math.abs(Number(l.amount)))}</span>
       </div>
-      {l.status === "matched" && <small>✓ {l.matched_label}{l.auto_matched ? " (automático)" : ""} · <button type="button" className="acta-link" onClick={() => deshacer.mutate()}>Deshacer</button></small>}
-      {l.status === "ignored" && <small>Otro: {l.notes} · <button type="button" className="acta-link" onClick={() => deshacer.mutate()}>Deshacer</button></small>}
+      {l.status === "matched" && <small>✓ {l.matched_label}{l.auto_matched ? ` ${t("close.automatic")}` : ""} · <button type="button" className="acta-link" onClick={() => deshacer.mutate()}>{t("close.undo")}</button></small>}
+      {l.status === "ignored" && <small>{t("close.otherNote", { notes: l.notes })} · <button type="button" className="acta-link" onClick={() => deshacer.mutate()}>{t("close.undo")}</button></small>}
       {l.status === "unmatched" && (abierta ? (
         <div className="fin-cands">
-          {cands === undefined ? <small>Buscando…</small> : cands.length === 0 ? <small>No hay un pago registrado de {money(Math.abs(Number(l.amount)))} cerca de esa fecha. Si debe estar, regístralo; si no, márcalo como otro.</small> : (
+          {cands === undefined ? <small>{t("close.searching")}</small> : cands.length === 0 ? <small>{t("close.noCandidate", { amount: money(Math.abs(Number(l.amount))) })}</small> : (
             <ul>{cands.map((c) => (
               <li key={c.id}><span>{c.label} · {fecha(c.date)} · {money(c.amount)}</span>
-                <button type="button" className="acta-btn is-line" onClick={() => casar.mutate(c)}>Conciliar</button></li>))}</ul>
+                <button type="button" className="acta-btn is-line" onClick={() => casar.mutate(c)}>{t("close.reconcile")}</button></li>))}</ul>
           )}
           <form className="fin-inline" onSubmit={(e) => { e.preventDefault(); ignorar.mutate(); }}>
-            <input aria-label="Qué es" placeholder="Es otra cosa (comisión, traspaso…)" value={nota} onChange={(e) => setNota(e.target.value)} />
-            <button type="submit" className="acta-link" disabled={!nota.trim()}>Marcar como otro</button>
-            <button type="button" className="acta-link" onClick={() => setAbierta(false)}>Cerrar</button>
+            <input aria-label={t("close.whatIsIt")} placeholder={t("close.otherPlaceholder")} value={nota} onChange={(e) => setNota(e.target.value)} />
+            <button type="submit" className="acta-link" disabled={!nota.trim()}>{t("close.markOther")}</button>
+            <button type="button" className="acta-link" onClick={() => setAbierta(false)}>{t("close.closeButton")}</button>
           </form>
         </div>
-      ) : <button type="button" className="acta-link" onClick={() => setAbierta(true)}>Conciliar…</button>)}
+      ) : <button type="button" className="acta-link" onClick={() => setAbierta(true)}>{t("close.reconcileDots")}</button>)}
       {error && <p className="form-error" role="alert">{error}</p>}
     </li>
   );

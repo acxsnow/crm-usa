@@ -22,10 +22,11 @@ from app.modules.billing.money import to_money
 from app.modules.finance.models import BankStatement, BankStatementLine, Expense, SupplierPayment
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
+from app.shared.i18n import N_, t
 
 WINDOW_DAYS = 5
-MATCH_TYPES = {"invoice_payment": "Pago recibido", "supplier_payment": "Pago a proveedor",
-               "expense": "Reembolso de gasto"}
+MATCH_TYPES = {"invoice_payment": N_("Pago recibido"), "supplier_payment": N_("Pago a proveedor"),
+               "expense": N_("Reembolso de gasto")}
 
 
 def _now() -> datetime:
@@ -85,7 +86,7 @@ def parse_statement(text: str) -> tuple[list[dict], list[str]]:
             if monto is None or monto == 0:
                 raise ValueError("sin monto")
         except ValueError:
-            malas.append(f"fila {n}")
+            malas.append(t("fila {n}", n=n))
             continue
         filas.append({"date": fecha, "amount": monto,
                       "description": ((f.get(c_desc) or "") if c_desc else "").strip()[:500] or "(sin descripción)",
@@ -117,7 +118,7 @@ async def candidates(db, organization_id, line: BankStatementLine) -> list[dict]
             if p.id not in usados:
                 salida.append({"type": "invoice_payment", "id": str(p.id), "date": p.paid_at.isoformat(),
                                "amount": str(to_money(p.amount)),
-                               "label": f"Pago de la factura {inv.invoice_number or ''}".strip()})
+                               "label": t("Pago de la factura {numero}", numero=inv.invoice_number or "").strip()})
     else:
         usados = await _matched_ids(db, organization_id, "supplier_payment")
         from app.modules.finance.models import Supplier
@@ -262,6 +263,6 @@ def line_out(l: BankStatementLine) -> dict:
     return {"id": str(l.id), "statement_id": str(l.statement_id), "date": l.line_date.isoformat(),
             "description": l.description, "reference": l.reference, "amount": str(to_money(l.amount)),
             "status": l.status, "matched_type": l.matched_type,
-            "matched_label": MATCH_TYPES.get(l.matched_type) if l.matched_type else None,
+            "matched_label": t(MATCH_TYPES[l.matched_type]) if l.matched_type in MATCH_TYPES else None,
             "matched_id": str(l.matched_id) if l.matched_id else None, "auto_matched": l.auto_matched,
             "notes": l.notes}

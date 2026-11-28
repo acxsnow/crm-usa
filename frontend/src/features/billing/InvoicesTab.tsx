@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -22,20 +23,8 @@ import { CollectPayment } from "@/features/payments/CollectPayment";
 
 const PAGE_SIZE = 20;
 
-const TIPOS = [
-  { key: "", label: "Todas" },
-  { key: "rebate", label: "A programas" },
-  { key: "particular", label: "A clientes" },
-];
-const ESTADOS = [
-  { key: "", label: "Cualquier estado" },
-  { key: "unpaid", label: "Sin pagar" },
-  { key: "partial", label: "Pago parcial" },
-  { key: "overdue", label: "Vencidas" },
-  { key: "paid", label: "Pagadas" },
-  { key: "draft", label: "Borradores" },
-  { key: "void", label: "Anuladas" },
-];
+const TIPOS = ["", "rebate", "particular"] as const;
+const ESTADOS = ["", "unpaid", "partial", "overdue", "paid", "draft", "void"] as const;
 
 /**
  * Todas las facturas, las de programas y las de clientes. Una sola hoja: los
@@ -44,6 +33,7 @@ const ESTADOS = [
  * desde su cotización o aquí mismo.
  */
 export function InvoicesTab() {
+  const { t } = useTranslation("billing");
   const [tipo, setTipo] = useState("");
   const [estado, setEstado] = useState("");
   const [page, setPage] = useState(1);
@@ -54,8 +44,8 @@ export function InvoicesTab() {
   const [abrirSiEsUna, setAbrirSiEsUna] = useState(false);
   useSearchTextFromUrl((texto) => { setBuscar(texto); setQ(texto); setPage(1); setAbrirSiEsUna(true); });
   useEffect(() => {
-    const t = setTimeout(() => { setQ((antes) => (antes === buscar.trim() ? antes : buscar.trim())); setPage(1); }, 350);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => { setQ((antes) => (antes === buscar.trim() ? antes : buscar.trim())); setPage(1); }, 350);
+    return () => clearTimeout(timer);
   }, [buscar]);
   const params: Record<string, string> = {};
   if (tipo) params.kind = tipo;
@@ -78,43 +68,43 @@ export function InvoicesTab() {
     queryKey: ["finance-dashboard"], queryFn: getFinanceDashboard, enabled: hasPermission("dashboards.finance"),
   });
   const { data: customers } = useQuery({ queryKey: ["customers-all"], queryFn: listCustomers });
-  const cliente = (id: string) => customers?.find((c) => c.id === id)?.legal_name ?? "Cliente";
+  const cliente = (id: string) => customers?.find((c) => c.id === id)?.legal_name ?? t("inbox.row.customer");
   const filtrar = (fn: () => void) => { fn(); setPage(1); setAbierta(null); };
 
   return (
-    <section className="acta billing-list" aria-label="Facturas">
+    <section className="acta billing-list" aria-label={t("invoices.title")}>
       <header className="acta-header">
         <div className="acta-title-row">
-          <h2 className="acta-title">Facturas</h2>
-          <button type="button" className="acta-btn is-line" onClick={() => downloadInvoicesCsv()}>Exportar CSV</button>
+          <h2 className="acta-title">{t("invoices.title")}</h2>
+          <button type="button" className="acta-btn is-line" onClick={() => downloadInvoicesCsv()}>{t("invoices.exportCsv")}</button>
         </div>
         {resumen && (
           <dl className="billing-totals">
-            <div><dt>Facturado</dt><dd className="money">{money(resumen.total_invoiced)}</dd><small>{resumen.invoice_count} facturas emitidas</small></div>
-            <div><dt>Pagado</dt><dd className="money is-ok">{money(resumen.total_paid)}</dd></div>
-            <div><dt>Saldo por cobrar</dt><dd className="money">{money(resumen.total_outstanding)}</dd><small>{resumen.due_soon_count} vencen en 7 días</small></div>
-            <div><dt>Vencido</dt><dd className={`money${resumen.overdue_count ? " is-late" : ""}`}>{money(resumen.total_overdue)}</dd>
-              <small>{resumen.overdue_count} {resumen.overdue_count === 1 ? "factura" : "facturas"}</small></div>
+            <div><dt>{t("invoices.invoiced")}</dt><dd className="money">{money(resumen.total_invoiced)}</dd><small>{t("invoices.issuedCount", { count: resumen.invoice_count })}</small></div>
+            <div><dt>{t("invoices.paid")}</dt><dd className="money is-ok">{money(resumen.total_paid)}</dd></div>
+            <div><dt>{t("invoices.receivable")}</dt><dd className="money">{money(resumen.total_outstanding)}</dd><small>{t("invoices.dueSoon", { count: resumen.due_soon_count })}</small></div>
+            <div><dt>{t("invoices.overdue")}</dt><dd className={`money${resumen.overdue_count ? " is-late" : ""}`}>{money(resumen.total_overdue)}</dd>
+              <small>{t("invoices.overdueCount", { count: resumen.overdue_count })}</small></div>
           </dl>
         )}
       </header>
 
       <div className="billing-filters">
-        <div className="billing-pills" role="group" aria-label="A quién se factura">
-          {TIPOS.map((t) => (
-            <button key={t.key} type="button" aria-pressed={tipo === t.key} className={`billing-pill${tipo === t.key ? " is-on" : ""}`}
-              onClick={() => filtrar(() => setTipo(t.key))}>{t.label}</button>
+        <div className="billing-pills" role="group" aria-label={t("invoices.billedTo")}>
+          {TIPOS.map((k) => (
+            <button key={k} type="button" aria-pressed={tipo === k} className={`billing-pill${tipo === k ? " is-on" : ""}`}
+              onClick={() => filtrar(() => setTipo(k))}>{t(`invoices.kind.${k || "all"}`)}</button>
           ))}
         </div>
-        <select aria-label="Estado de la factura" value={estado} onChange={(e) => filtrar(() => setEstado(e.target.value))}>
-          {ESTADOS.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+        <select aria-label={t("invoices.statusLabel")} value={estado} onChange={(e) => filtrar(() => setEstado(e.target.value))}>
+          {ESTADOS.map((k) => <option key={k} value={k}>{t(`invoices.filter.${k || "any"}`)}</option>)}
         </select>
-        <input type="search" aria-label="Buscar factura" placeholder="Número o cliente" value={buscar}
+        <input type="search" aria-label={t("invoices.searchLabel")} placeholder={t("invoices.searchPlaceholder")} value={buscar}
           onChange={(e) => setBuscar(e.target.value)} />
       </div>
 
-      {isLoading ? <p className="acta-empty">Cargando…</p> : (data?.items ?? []).length === 0 ? (
-        <p className="acta-empty">No hay facturas con estos filtros.</p>
+      {isLoading ? <p className="acta-empty">{t("common.loading")}</p> : (data?.items ?? []).length === 0 ? (
+        <p className="acta-empty">{t("invoices.empty")}</p>
       ) : (
         <ul className="invoice-rows">
           {(data?.items ?? []).map((inv) => (
@@ -123,12 +113,12 @@ export function InvoicesTab() {
                 onClick={() => setAbierta(abierta === inv.id ? null : inv.id)}>
                 <span className="invoice-row-main">
                   <strong>{cliente(inv.customer_id)}</strong>
-                  <span><span className="money">{inv.invoice_number}</span> · {inv.kind === "rebate" ? inv.funder_program ?? "Programa" : "Trabajo particular"}</span>
+                  <span><span className="money">{inv.invoice_number}</span> · {inv.kind === "rebate" ? inv.funder_program ?? t("invoices.program") : t("invoices.particularJob")}</span>
                 </span>
-                <span className="invoice-row-fig"><small>Monto</small><span className="money">{money(inv.amount)}</span></span>
-                <span className="invoice-row-fig"><small>Saldo</small><span className="money">{money(inv.document_status === "issued" ? inv.balance : 0)}</span></span>
+                <span className="invoice-row-fig"><small>{t("invoices.amount")}</small><span className="money">{money(inv.amount)}</span></span>
+                <span className="invoice-row-fig"><small>{t("invoices.balance")}</small><span className="money">{money(inv.document_status === "issued" ? inv.balance : 0)}</span></span>
                 <span className={`billing-chip is-${inv.status}`}>{INVOICE_STATUS_LABELS[inv.status]}</span>
-                <span className="invoice-row-fig is-date"><small>Vence</small><span>{inv.due_date ? shortDay(inv.due_date) : "—"}</span></span>
+                <span className="invoice-row-fig is-date"><small>{t("invoices.due")}</small><span>{inv.due_date ? shortDay(inv.due_date) : "—"}</span></span>
                 <span className="invoice-row-caret" aria-hidden="true">›</span>
               </button>
               {abierta === inv.id && <InvoiceDetail invoice={inv} />}
@@ -144,6 +134,7 @@ export function InvoicesTab() {
 }
 
 function InvoiceDetail({ invoice }: { invoice: Invoice }) {
+  const { t } = useTranslation("billing");
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const [error, setError] = useState<string | null>(null);
@@ -174,25 +165,25 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
     <div className="invoice-detail">
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="invoice-detail-actions">
-        {invoice.document_status !== "draft" && <button type="button" className="acta-btn" onClick={() => openInvoicePdf(invoice.id)}>Ver PDF</button>}
-        {invoice.claim_id && <Link className="acta-btn" to={`/invoices/claims/${invoice.claim_id}`}>Ir al cobro</Link>}
-        {invoice.quote_id && <Link className="acta-btn" to={`/invoices/quotes/${invoice.quote_id}`}>Ir a la cotización</Link>}
+        {invoice.document_status !== "draft" && <button type="button" className="acta-btn" onClick={() => openInvoicePdf(invoice.id)}>{t("claim.invoice.viewPdf")}</button>}
+        {invoice.claim_id && <Link className="acta-btn" to={`/invoices/claims/${invoice.claim_id}`}>{t("invoices.goToClaim")}</Link>}
+        {invoice.quote_id && <Link className="acta-btn" to={`/invoices/quotes/${invoice.quote_id}`}>{t("invoices.goToQuote")}</Link>}
         {emitida && !invoice.sent_at && invoice.status !== "paid" && (
-          <button type="button" className="acta-btn is-quiet" onClick={() => enviada.mutate()}>Marcar como enviada</button>
+          <button type="button" className="acta-btn is-quiet" onClick={() => enviada.mutate()}>{t("invoices.markSent")}</button>
         )}
       </div>
       <dl className="billing-paid">
-        <div><dt>Emitida</dt><dd>{invoice.issue_date ? shortDay(invoice.issue_date) : "Borrador"}</dd></div>
-        <div><dt>Enviada</dt><dd>{invoice.sent_at ? shortDay(invoice.sent_at) : "No"}</dd></div>
-        <div><dt>Pagado</dt><dd className="money">{money(invoice.paid_amount)}</dd></div>
-        <div><dt>Saldo</dt><dd className="money">{money(emitida ? invoice.balance : 0)}</dd></div>
+        <div><dt>{t("invoices.issued")}</dt><dd>{invoice.issue_date ? shortDay(invoice.issue_date) : t("invoiceStatus.draft")}</dd></div>
+        <div><dt>{t("invoices.sent")}</dt><dd>{invoice.sent_at ? shortDay(invoice.sent_at) : t("invoices.no")}</dd></div>
+        <div><dt>{t("invoices.paid")}</dt><dd className="money">{money(invoice.paid_amount)}</dd></div>
+        <div><dt>{t("invoices.balance")}</dt><dd className="money">{money(emitida ? invoice.balance : 0)}</dd></div>
       </dl>
-      {invoice.void_reason && <p className="acta-note">Anulada: {invoice.void_reason}</p>}
+      {invoice.void_reason && <p className="acta-note">{t("invoices.voidedReason", { reason: invoice.void_reason })}</p>}
       {invoice.payments.length > 0 && (
         <ol className="acta-history">
           {invoice.payments.map((p) => (
             <li key={p.id} className="is-confirmed"><strong>{money(p.amount)}</strong><span>{shortDay(p.paid_at)}{p.method ? ` · ${p.method}` : ""}
-              {p.provider ? "" : p.reference ? ` · ${p.reference}` : ""}{p.fee_amount ? ` · comisión ${money(p.fee_amount)}` : ""}</span></li>
+              {p.provider ? "" : p.reference ? ` · ${p.reference}` : ""}{p.fee_amount ? ` · ${t("invoices.fee", { amount: money(p.fee_amount) })}` : ""}</span></li>
           ))}
         </ol>
       )}
@@ -202,29 +193,29 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
       )}
       {cobraAqui && (
         <form className="panel-form" onSubmit={(e) => { e.preventDefault(); pagar.mutate(); }}>
-          <div className="field"><label htmlFor={`pago-${invoice.id}`}>Pago recibido</label>
+          <div className="field"><label htmlFor={`pago-${invoice.id}`}>{t("invoices.paymentReceived")}</label>
             <input id={`pago-${invoice.id}`} type="number" step="0.01" min="0.01" required value={monto}
               onChange={(e) => setMonto(e.target.value)} placeholder={String(invoice.balance)} /></div>
-          <div className="field"><label htmlFor={`fecha-${invoice.id}`}>Fecha</label>
+          <div className="field"><label htmlFor={`fecha-${invoice.id}`}>{t("claim.response.date")}</label>
             <input id={`fecha-${invoice.id}`} type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} /></div>
-          <div className="field"><label htmlFor={`ref-${invoice.id}`}>Referencia</label>
-            <input id={`ref-${invoice.id}`} value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Zelle, cheque…" /></div>
-          <button type="submit" className="acta-btn is-primary" disabled={pagar.isPending}>Registrar pago</button>
+          <div className="field"><label htmlFor={`ref-${invoice.id}`}>{t("claim.paidStep.reference")}</label>
+            <input id={`ref-${invoice.id}`} value={ref} onChange={(e) => setRef(e.target.value)} placeholder={t("invoices.refPlaceholder")} /></div>
+          <button type="submit" className="acta-btn is-primary" disabled={pagar.isPending}>{t("claim.response.recordPayment")}</button>
         </form>
       )}
       <div className="invoice-attachments">
-        <span>Comprobantes</span>
+        <span>{t("invoices.vouchers")}</span>
         {invoice.attachments.map((a) => (
-          <button key={a.id} type="button" className="billing-file" onClick={() => verAdjunto(a.id)}>{a.original_filename ?? "archivo"}</button>
+          <button key={a.id} type="button" className="billing-file" onClick={() => verAdjunto(a.id)}>{a.original_filename ?? t("invoices.file")}</button>
         ))}
         {hasPermission("invoices.update") && (
           <label className="acta-btn is-line">
             <input ref={archivo} type="file" accept="image/*,application/pdf" className="visually-hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) subir.mutate(f); }} />
-            {subir.isPending ? "Subiendo…" : "Adjuntar comprobante"}
+            {subir.isPending ? t("invoices.uploading") : t("invoices.attachVoucher")}
           </label>
         )}
-        {invoice.attachments.length === 0 && !hasPermission("invoices.update") && <span className="acta-empty">Sin comprobantes.</span>}
+        {invoice.attachments.length === 0 && !hasPermission("invoices.update") && <span className="acta-empty">{t("invoices.noVouchers")}</span>}
       </div>
     </div>
   );

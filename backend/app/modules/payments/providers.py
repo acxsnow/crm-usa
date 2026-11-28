@@ -144,7 +144,8 @@ async def plaid_request(path: str, body: dict) -> dict:
         codigo = datos.get("error_code", "")
         if codigo == "ITEM_LOGIN_REQUIRED":
             raise ExternalServiceError("El banco pide volver a iniciar sesión.", code="bank_login_required")
-        raise ExternalServiceError(f"Plaid rechazó la operación ({codigo or r.status_code}).", code="plaid_error")
+        raise ExternalServiceError("Plaid rechazó la operación ({codigo}).", code="plaid_error",
+                                   params={"codigo": codigo or r.status_code})
     return datos
 
 

@@ -1,12 +1,15 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/apiClient";
+import { formatDate } from "@/lib/format";
 
 /** Selector de proyecto con búsqueda (el técnico solo ve los suyos: lo filtra el backend). */
-export function ProjectPicker({ value, onChange, id, label = "Proyecto (opcional)" }: {
+export function ProjectPicker({ value, onChange, id, label }: {
   value: string | null; onChange: (id: string | null) => void; id: string; label?: string;
 }) {
+  const { t } = useTranslation("finance");
   const [q, setQ] = useState("");
   const { data } = useQuery({
     queryKey: ["project-picker", q],
@@ -15,13 +18,13 @@ export function ProjectPicker({ value, onChange, id, label = "Proyecto (opcional
   const opciones = data ?? [];
   return (
     <div className="form-field">
-      <label className="form-label" htmlFor={id}>{label}</label>
+      <label className="form-label" htmlFor={id}>{label ?? t("picker.projectOptional")}</label>
       <div className="fin-picker">
-        <input aria-label="Buscar proyecto" placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input aria-label={t("picker.search")} placeholder={t("picker.searchPlaceholder")} value={q} onChange={(e) => setQ(e.target.value)} />
         <select id={id} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
-          <option value="">Sin proyecto</option>
+          <option value="">{t("picker.none")}</option>
           {opciones.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-          {value && !opciones.some((p) => p.id === value) && <option value={value}>(proyecto elegido)</option>}
+          {value && !opciones.some((p) => p.id === value) && <option value={value}>{t("picker.chosen")}</option>}
         </select>
       </div>
     </div>
@@ -40,5 +43,4 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: [T, st
   );
 }
 
-export const fecha = (iso: string | null | undefined) =>
-  iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" }) : "—";
+export const fecha = (iso: string | null | undefined) => formatDate(iso);

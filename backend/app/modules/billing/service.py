@@ -53,7 +53,8 @@ def build_lines(lines: list[dict], line_cls=InvoiceLine) -> list:
     for orden, datos in enumerate(lines):
         kind = datos.get("kind") or "service"
         if kind not in LINE_KINDS:
-            raise InvalidInputError(f"El tipo de línea «{kind}» no existe.", code="unknown_line_kind")
+            raise InvalidInputError("El tipo de línea «{tipo}» no existe.", code="unknown_line_kind",
+                                    params={"tipo": kind})
         cantidad = to_money(datos.get("quantity", 1))
         precio = to_money(datos["unit_price"])
         if cantidad <= 0:
@@ -196,8 +197,8 @@ async def record_payment(
     # Sin tope, un pago de más dejaba el saldo negativo y la factura «pagada»
     # con plata de sobra que nadie devolvía (D-015).
     if monto > to_money(invoice.balance):
-        raise InvalidInputError(f"El pago supera el saldo de la factura (USD {to_money(invoice.balance)}).",
-                                code="payment_exceeds_balance")
+        raise InvalidInputError("El pago supera el saldo de la factura (USD {saldo}).",
+                                code="payment_exceeds_balance", params={"saldo": to_money(invoice.balance)})
 
     invoice.payments.append(InvoicePayment(
         amount=monto, paid_at=data["paid_at"], method=data.get("method"),

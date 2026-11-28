@@ -202,8 +202,8 @@ async def preview_invoice(db: AsyncSession, *, organization_id, user, data: dict
         fecha = installation_date_of(project) or hoy
         tarifa = await program_config.rate_for(db, organization_id=organization_id, program_id=program.id, on=fecha)
         if tarifa is None:
-            raise InvalidInputError(f"{program.name} no tiene tarifa vigente el {fecha.isoformat()}.",
-                                    code="rate_missing")
+            raise InvalidInputError("{programa} no tiene tarifa vigente el {fecha}.", code="rate_missing",
+                                    params={"programa": program.name, "fecha": fecha.isoformat()})
         lineas = rebate_lines(project=project, amount=tarifa.amount, program_name=program.name)
         perfil = await program_config.ensure_profile(db, organization_id=organization_id, program_id=program.id)
         kind, customer_id, due = InvoiceKind.rebate, project.customer_id, perfil.expected_payment_days

@@ -61,6 +61,11 @@ def t(msgid: str, **params: object) -> str:
     return text
 
 
+def t_map(labels: dict[str, str]) -> dict[str, str]:
+    """Traduce los valores de un catálogo de etiquetas ({código: etiqueta})."""
+    return {k: t(v) for k, v in labels.items()}
+
+
 @contextmanager
 def use_locale(lang: str | None) -> Iterator[None]:
     """Fija el idioma dentro del bloque (tareas en segundo plano, correos)."""

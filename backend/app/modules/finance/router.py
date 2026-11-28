@@ -36,6 +36,7 @@ from app.shared.files.storage import absolute_path
 from app.shared.files.validation import read_limited
 from app.shared.pagination import paginate, pagination_params
 from app.shared.text_search import LIKE_ESCAPE, contains_pattern
+from app.shared.i18n import t, t_map
 
 router = APIRouter(tags=["finance"])
 
@@ -109,7 +110,8 @@ class ExpenseIn(BaseModel):
 
 @router.get("/expenses/catalogs")
 async def expense_catalogs(current_user: User = Depends(_exp_any)) -> dict:
-    return {"categories": EXPENSE_CATEGORIES, "payment_methods": EXPENSE_PAYMENT, "statuses": EXPENSE_STATUSES}
+    return {"categories": t_map(EXPENSE_CATEGORIES), "payment_methods": t_map(EXPENSE_PAYMENT),
+            "statuses": t_map(EXPENSE_STATUSES)}
 
 
 @router.get("/expenses/mine")
@@ -205,8 +207,9 @@ async def expense_receipt(expense_id: uuid.UUID, db: AsyncSession = Depends(get_
 
 @router.get("/payables/catalogs")
 async def payables_catalogs(current_user: User = Depends(_ap_read)) -> dict:
-    return {"supplier_kinds": SUPPLIER_KINDS, "payment_methods": PAYMENT_METHODS, "cost_categories": COST_CATEGORIES,
-            "document_kinds": SUPPLIER_DOC_KINDS, "invoice_statuses": INVOICE_STATUSES}
+    return {"supplier_kinds": t_map(SUPPLIER_KINDS), "payment_methods": t_map(PAYMENT_METHODS),
+            "cost_categories": t_map(COST_CATEGORIES), "document_kinds": t_map(SUPPLIER_DOC_KINDS),
+            "invoice_statuses": t_map(INVOICE_STATUSES)}
 
 
 class SupplierIn(BaseModel):
@@ -264,7 +267,7 @@ async def get_supplier(supplier_id: uuid.UUID, db: AsyncSession = Depends(get_db
                              .order_by(SupplierDocument.created_at.desc()))).scalars().all()
     saldos = await ap.supplier_balances(db, organization_id)
     return {**ap.supplier_out(s, current_user, saldos.get(s.id, ap.ZERO)), "documents": [
-        {"id": str(d.id), "kind": d.kind, "kind_label": SUPPLIER_DOC_KINDS.get(d.kind), "filename": d.original_filename,
+        {"id": str(d.id), "kind": d.kind, "kind_label": t(SUPPLIER_DOC_KINDS.get(d.kind, "")) or None, "filename": d.original_filename,
          "expires_on": d.expires_on.isoformat() if d.expires_on else None,
          "uploaded_at": d.created_at.isoformat() if d.created_at else None} for d in docs]}
 
@@ -445,7 +448,7 @@ def _payment_out(p: SupplierPayment, nombres: dict) -> dict:
 
     return {"id": str(p.id), "supplier_id": str(p.supplier_id), "supplier_name": nombres.get(p.supplier_id),
             "paid_on": p.paid_on.isoformat(), "amount": str(to_money(p.amount)), "method": p.method,
-            "method_label": PAYMENT_METHODS.get(p.method), "reference": p.reference, "bank_account": p.bank_account,
+            "method_label": t(PAYMENT_METHODS.get(p.method, "")) or None, "reference": p.reference, "bank_account": p.bank_account,
             "notes": p.notes, "has_file": bool(p.file_path),
             "allocations": [{"invoice_id": str(a.invoice_id), "amount": str(to_money(a.amount))} for a in p.allocations]}
 

@@ -21,7 +21,7 @@ import pytest
 APP = Path(__file__).resolve().parent.parent / "app"
 EN = json.loads((APP / "locales" / "en.json").read_text(encoding="utf-8"))
 
-MODULES_CHECKED = ["field_ops", "attendance"]
+MODULES_CHECKED = ["field_ops", "attendance", "billing", "payments", "finance", "accounting"]
 
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 _DOMAIN_ERRORS = {
@@ -82,10 +82,10 @@ def _scan(module: str):
                 # Name u otra expresión: el texto se marca con N_() donde se escribe.
             elif isinstance(node, ast.Call):
                 name = _call_name(node)
-                if name in {"N_", "t"} and node.args and isinstance(node.args[0], ast.Constant) \
+                if name in {"N_", "t", "tr"} and node.args and isinstance(node.args[0], ast.Constant) \
                         and isinstance(node.args[0].value, str):
                     add(node.args[0].value, f"{rel}:{node.lineno}")
-                elif name in {"N_", "t"} and node.args and isinstance(node.args[0], ast.JoinedStr):
+                elif name in {"N_", "t", "tr"} and node.args and isinstance(node.args[0], ast.JoinedStr):
                     problems.append(f"{rel}:{node.lineno}: f-string dentro de {name}()")
                 elif name == "HTTPException":
                     detail = next((k.value for k in node.keywords if k.arg == "detail"), None)
@@ -143,3 +143,17 @@ def test_params_de_texto_tambien_se_traducen():
         assert domain_detail(exc) == (
             "Can't close the installation. Missing: Save the list of installed equipment; "
             "Record at least one installed piece of equipment (make, model and serial number).")
+
+
+def test_plan_de_cuentas_se_traduce_solo_si_conserva_el_nombre_de_fabrica():
+    from app.modules.accounting.chart import DEFAULT_CHART, account_name
+    from app.shared.i18n import use_locale
+
+    assert len(DEFAULT_CHART) == 34
+    for code, name, *_ in DEFAULT_CHART:
+        assert name in EN, f"cuenta {code}: «{name}» no está en el catálogo inglés"
+    with use_locale("en"):
+        assert account_name("1100", "Cuentas por cobrar") == "Accounts receivable"
+        assert account_name("1100", "Deudores clientes") == "Deudores clientes"  # renombrada por la organización
+    with use_locale("es"):
+        assert account_name("1100", "Cuentas por cobrar") == "Cuentas por cobrar"

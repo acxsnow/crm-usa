@@ -1,14 +1,10 @@
+import { translatedLabels } from "@/lib/labels";
+
 /** Estado del pago a la fecha de la organización (lo calcula el backend). */
 export type InvoiceStatus = "unpaid" | "partial" | "paid" | "overdue" | "draft" | "void";
 
-export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
-  unpaid: "Sin pagar",
-  partial: "Pago parcial",
-  paid: "Pagada",
-  overdue: "Vencida",
-  draft: "Borrador",
-  void: "Anulada",
-};
+export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = translatedLabels(
+  "billing", "invoiceStatus", ["unpaid", "partial", "paid", "overdue", "draft", "void"] as const);
 
 export interface InvoiceLine {
   id: string;
@@ -88,19 +84,11 @@ export interface FinanceDashboard {
 
 export type ClaimStatus = "preparing" | "submitted" | "rejected" | "paid" | "withdrawn";
 
-export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = {
-  preparing: "Por radicar",
-  submitted: "Radicado",
-  rejected: "Rechazado, en corrección",
-  paid: "Pagado",
-  withdrawn: "Retirado",
-};
+export const CLAIM_STATUS_LABELS: Record<ClaimStatus, string> = translatedLabels(
+  "billing", "claimStatus", ["preparing", "submitted", "rejected", "paid", "withdrawn"] as const);
 
-export const REJECTION_CATEGORIES: Record<string, string> = {
-  documentary: "Documental",
-  technical: "Técnico",
-  other: "Otro",
-};
+export const REJECTION_CATEGORIES: Record<string, string> = translatedLabels(
+  "billing", "rejectionCategory", ["documentary", "technical", "other"]);
 
 export interface EligibleProgram {
   program_id: string;
@@ -251,14 +239,8 @@ export interface LineInput {
   warehouse_item_id?: string | null;
 }
 
-export const LINE_KIND_LABELS: Record<string, string> = {
-  service: "Servicio",
-  material: "Material",
-  labor: "Mano de obra",
-  permit: "Permiso",
-  equipment: "Equipo",
-  other: "Otro",
-};
+export const LINE_KIND_LABELS: Record<string, string> = translatedLabels(
+  "billing", "lineKind", ["service", "material", "labor", "permit", "equipment", "other"]);
 
 export interface Quote {
   id: string;

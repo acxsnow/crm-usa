@@ -36,6 +36,7 @@ from app.modules.finance.models import (
 from app.shared import events as domain_events
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
+from app.shared.i18n import N_, t
 
 FILE_MIME = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"}
 MAX_FILE_BYTES = 15 * 1024 * 1024
@@ -149,7 +150,7 @@ async def import_suppliers_csv(db, *, organization_id, user, text: str) -> dict:
         f = {alias.get(k.strip().lower(), k.strip().lower()): (v or "").strip() for k, v in fila.items() if k}
         nombre = f.get("name")
         if not nombre:
-            malos.append(f"fila {i}: sin nombre")
+            malos.append(t("fila {n}: sin nombre", n=i))
             continue
         if nombre.lower() in existentes:
             omitidos += 1
@@ -254,7 +255,8 @@ async def create_invoice(db: AsyncSession, *, organization_id, user, data: dict,
     if (await db.execute(select(SupplierInvoice.id).where(
             SupplierInvoice.organization_id == organization_id, SupplierInvoice.supplier_id == s.id,
             SupplierInvoice.number == numero))).first():
-        raise ConflictError(f"La factura {numero} de {s.name} ya está registrada.", code="supplier_invoice_duplicate")
+        raise ConflictError("La factura {numero} de {proveedor} ya está registrada.", code="supplier_invoice_duplicate",
+                            params={"numero": numero, "proveedor": s.name})
     lineas = data.get("lines") or []
     if not lineas:
         if data.get("total") in (None, ""):
@@ -299,8 +301,9 @@ async def create_invoice(db: AsyncSession, *, organization_id, user, data: dict,
     if data.get("paid_now"):
         umbral = to_money((await settings_of(db, organization_id)).two_approval_threshold)
         if total >= umbral:
-            raise InvalidInputError(f"Desde {umbral} USD la factura necesita dos aprobaciones antes de pagarse; "
-                                    "regístrala sin «pagada al momento».", code="paid_now_over_threshold")
+            raise InvalidInputError("Desde {umbral} USD la factura necesita dos aprobaciones antes de pagarse; "
+                                    "regístrala sin «pagada al momento».", code="paid_now_over_threshold",
+                                    params={"umbral": umbral})
         metodo = data.get("paid_method") or "card"
         if metodo not in PAYMENT_METHODS:
             raise InvalidInputError("Forma de pago desconocida.", code="invalid_payment_method")
@@ -357,9 +360,11 @@ async def approve_invoice(db, *, organization_id, user, invoice_id, notes=None) 
     capacidad = next((c for c in faltan if (c == "approve" and "payables.approve" in permisos)
                       or (c == "accounting" and "payables.manage" in permisos)), None)
     if capacidad is None:
-        raise ForbiddenError("No te corresponde esta aprobación." + (
-            " Desde el umbral la aprueban Contabilidad y quien autoriza pagos." if len(faltan) > 1 else ""),
-            code="approval_not_allowed")
+        if len(faltan) > 1:
+            raise ForbiddenError(
+                "No te corresponde esta aprobación. Desde el umbral la aprueban Contabilidad y quien autoriza pagos.",
+                code="approval_not_allowed")
+        raise ForbiddenError("No te corresponde esta aprobación.", code="approval_not_allowed")
     inv.approvals.append(SupplierInvoiceApproval(organization_id=organization_id, user_id=user.id, capacity=capacidad,
                                                  approved_at=_now(), notes=(notes or "").strip() or None))
     await db.flush()
@@ -425,13 +430,16 @@ async def record_payment(db, *, organization_id, user, data: dict, file: tuple |
             raise InvalidInputError("Una factura aparece dos veces en el pago.", code="allocation_duplicate")
         vistos.add(inv.id)
         if inv.supplier_id != s.id:
-            raise InvalidInputError(f"La factura {inv.number} es de otro proveedor.", code="invoice_other_supplier")
+            raise InvalidInputError("La factura {numero} es de otro proveedor.", code="invoice_other_supplier",
+                                    params={"numero": inv.number})
         if inv.status not in ("approved", "partially_paid"):
-            raise ConflictError(f"La factura {inv.number} no está aprobada para pago.", code="invoice_not_payable")
+            raise ConflictError("La factura {numero} no está aprobada para pago.", code="invoice_not_payable",
+                            params={"numero": inv.number})
         parte = to_money(r["amount"])
         if parte <= ZERO or parte > balance(inv):
-            raise InvalidInputError(f"A la factura {inv.number} le quedan {balance(inv)} USD por pagar.",
-                                    code="allocation_over_balance")
+            raise InvalidInputError("A la factura {numero} le quedan {saldo} USD por pagar.",
+                                    code="allocation_over_balance",
+                                    params={"numero": inv.number, "saldo": balance(inv)})
         pago.allocations.append(SupplierPaymentAllocation(invoice_id=inv.id, amount=parte))
         tocadas.append(inv.id)
     db.add(pago)
@@ -509,8 +517,8 @@ def invoices_stmt(organization_id, *, status=None, supplier_id=None, due_before=
 # Antigüedad y exportación
 # ---------------------------------------------------------------------------
 
-BUCKETS = (("current", "Al día"), ("d1_30", "1 a 30 días"), ("d31_60", "31 a 60 días"), ("d61_90", "61 a 90 días"),
-           ("d90_plus", "Más de 90 días"))
+BUCKETS = (("current", N_("Al día")), ("d1_30", N_("1 a 30 días")), ("d31_60", N_("31 a 60 días")),
+           ("d61_90", N_("61 a 90 días")), ("d90_plus", N_("Más de 90 días")))
 
 
 def bucket_of(days_overdue: int) -> str:
@@ -548,7 +556,7 @@ async def aging(db, *, organization_id) -> dict:
         totales[b] += saldo
     filas = sorted(por_prov.values(), key=lambda f: f["total"], reverse=True)
     conv = lambda d: {k: (str(v) if isinstance(v, Decimal) else v) for k, v in d.items()}
-    return {"buckets": [{"key": k, "label": l} for k, l in BUCKETS], "rows": [conv(f) for f in filas],
+    return {"buckets": [{"key": k, "label": t(l)} for k, l in BUCKETS], "rows": [conv(f) for f in filas],
             "totals": conv({**totales, "total": money_sum(totales.values())}), "as_of": hoy.isoformat()}
 
 
@@ -564,14 +572,14 @@ async def export_csv(db, *, organization_id, kind: str, date_from=None, date_to=
             stmt = stmt.where(SupplierPayment.paid_on >= date_from)
         if date_to:
             stmt = stmt.where(SupplierPayment.paid_on <= date_to)
-        w.writerow(["Fecha", "Proveedor", "Monto", "Forma de pago", "Referencia", "Cuenta", "Facturas"])
+        w.writerow([t(x) for x in ("Fecha", "Proveedor", "Monto", "Forma de pago", "Referencia", "Cuenta", "Facturas")])
         for p in (await db.execute(stmt.order_by(SupplierPayment.paid_on))).scalars().all():
             numeros = []
             for a in p.allocations:
                 inv = await db.get(SupplierInvoice, a.invoice_id)
                 numeros.append(f"{inv.number}:{to_money(a.amount)}")
             w.writerow([p.paid_on.isoformat(), proveedores[p.supplier_id].name, str(to_money(p.amount)),
-                        PAYMENT_METHODS.get(p.method, p.method), p.reference or "", p.bank_account or "",
+                        t(PAYMENT_METHODS.get(p.method, p.method)), p.reference or "", p.bank_account or "",
                         " | ".join(numeros)])
     else:
         stmt = select(SupplierInvoice).where(SupplierInvoice.organization_id == organization_id)
@@ -579,8 +587,8 @@ async def export_csv(db, *, organization_id, kind: str, date_from=None, date_to=
             stmt = stmt.where(SupplierInvoice.invoice_date >= date_from)
         if date_to:
             stmt = stmt.where(SupplierInvoice.invoice_date <= date_to)
-        w.writerow(["Proveedor", "Factura", "Fecha", "Vence", "Subtotal", "Impuestos", "Envío", "Total", "Pagado",
-                    "Saldo", "Estado"])
+        w.writerow([t(x) for x in ("Proveedor", "Factura", "Fecha", "Vence", "Subtotal", "Impuestos", "Envío", "Total",
+                                  "Pagado", "Saldo", "Estado")])
         for i in (await db.execute(stmt.order_by(SupplierInvoice.invoice_date))).scalars().all():
             w.writerow([proveedores[i.supplier_id].name, i.number, i.invoice_date.isoformat(), i.due_date.isoformat(),
                         str(to_money(i.subtotal)), str(to_money(i.tax)), str(to_money(i.shipping)),
