@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/features/auth/AuthContext";
 import { PaginationControls } from "@/components/PaginationControls";
@@ -6,6 +7,7 @@ import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
 import { DocumentsQueue } from "@/features/sales/DocumentsQueuePage";
 import { docKeys, type QueueRow } from "@/features/sales/api";
 import { ActaReviewQueue, type PendingReviewRow } from "@/features/field-ops/ActaReviewQueuePage";
+import { currentLocale } from "@/lib/format";
 
 import "../billing/billing.css";
 import "../sales/sales.css";
@@ -23,27 +25,26 @@ interface ToCreateRow {
   address: string | null; confirmed_on: string; installation_date: string | null; days: number;
 }
 
+// La etiqueta y la explicación de cada pestaña salen de `review:tabs.*` y `review:lead.*`.
 const TABS = [
-  { key: "documentos", label: "Documentos", permission: "documents.review" },
-  { key: "actas", label: "Actas por confirmar", permission: "checklists.approve" },
-  { key: "inspecciones", label: "Inspección municipal", permission: "inspections.manage" },
-  { key: "cobros", label: "Cobros por crear", permission: "billing.submit" },
+  { key: "documentos", permission: "documents.review" },
+  { key: "actas", permission: "checklists.approve" },
+  { key: "inspecciones", permission: "inspections.manage" },
+  { key: "cobros", permission: "billing.submit" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
 /** Permisos que abren la bandeja: el menú y la ruta usan la misma lista. */
-export const REVIEW_INBOX_PERMISSIONS = TABS.map((t) => t.permission);
+export const REVIEW_INBOX_PERMISSIONS = TABS.map((tab) => tab.permission);
 
-const LEAD: Record<TabKey, string> = {
-  documentos: "Expedientes enviados con documentos pendientes o rechazados. Los que más llevan esperando, primero.",
-  actas: "Instalaciones cerradas por el técnico que esperan la revisión de Administración.",
-  inspecciones: "Instalaciones cerradas sin inspección municipal aprobada: por agendar, agendadas o por reagendar.",
-  cobros: "Actas confirmadas que todavía no tienen cobro al programa. Radicar y registrar pagos sigue en Facturación.",
-};
-
+/** «Nov 8»: el día con el mes en letras, en el idioma activo. */
 const dia = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso)
-  .toLocaleDateString("es-CO", { day: "numeric", month: "short" });
-const dias = (n: number) => (n === 0 ? "Hoy" : n === 1 ? "1 día" : `${n} días`);
+  .toLocaleDateString(currentLocale(), { day: "numeric", month: "short" });
+
+function useDias() {
+  const { t } = useTranslation("review");
+  return (n: number) => (n === 0 ? t("today") : t("days", { count: n }));
+}
 
 /**
  * «Por revisar» (spec 2026-10-19-bandeja-por-revisar): el trabajo diario de
@@ -51,10 +52,11 @@ const dias = (n: number) => (n === 0 ? "Hoy" : n === 1 ? "1 día" : `${n} días`
  * su número; cada fila abre el expediente o el proyecto en el paso que toca.
  */
 export function ReviewInboxPage() {
+  const { t } = useTranslation("review");
   const { hasPermission } = useAuth();
   const [params, setParams] = useSearchParams();
-  const visibles = TABS.filter((t) => hasPermission(t.permission));
-  const tab: TabKey = visibles.find((t) => t.key === params.get("tab"))?.key ?? visibles[0]?.key ?? "documentos";
+  const visibles = TABS.filter((tab) => hasPermission(tab.permission));
+  const tab: TabKey = visibles.find((v) => v.key === params.get("tab"))?.key ?? visibles[0]?.key ?? "documentos";
 
   const listas = {
     documentos: usePaginatedQuery<QueueRow>({ key: docKeys.queue, path: "/documents/review-queue",
@@ -71,18 +73,18 @@ export function ReviewInboxPage() {
     <div className="billing-page">
       <header className="billing-head">
         <div>
-          <h1>Por revisar</h1>
-          <p>{LEAD[tab]}</p>
+          <h1>{t("title")}</h1>
+          <p>{t(`lead.${tab}`)}</p>
         </div>
       </header>
       {visibles.length > 1 && (
-        <nav className="billing-tabs" role="tablist" aria-label="Bandejas por revisar">
-          {visibles.map((t) => (
-            <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
-              className={`billing-tab${tab === t.key ? " is-active" : ""}`}
-              onClick={() => setParams(t.key === visibles[0].key ? {} : { tab: t.key })}>
-              {t.label}
-              {listas[t.key].total > 0 && <span className="billing-count">{listas[t.key].total}</span>}
+        <nav className="billing-tabs" role="tablist" aria-label={t("tablist")}>
+          {visibles.map((v) => (
+            <button key={v.key} type="button" role="tab" aria-selected={tab === v.key}
+              className={`billing-tab${tab === v.key ? " is-active" : ""}`}
+              onClick={() => setParams(v.key === visibles[0].key ? {} : { tab: v.key })}>
+              {t(`tabs.${v.key}`)}
+              {listas[v.key].total > 0 && <span className="billing-count">{listas[v.key].total}</span>}
             </button>
           ))}
         </nav>
@@ -95,43 +97,42 @@ export function ReviewInboxPage() {
   );
 }
 
-const ESTADO_INSPECCION: Record<InspectionRow["status"], { label: string; chip: string }> = {
-  unscheduled: { label: "Sin agendar", chip: "is-rejected" },
-  failed: { label: "Falló: reagendar", chip: "is-rejected" },
-  scheduled: { label: "Agendada", chip: "is-preparing" },
+const CHIP_INSPECCION: Record<InspectionRow["status"], string> = {
+  unscheduled: "is-rejected",
+  failed: "is-rejected",
+  scheduled: "is-preparing",
 };
 
 function InspectionQueue({ lista }: { lista: QueueList<InspectionRow> }) {
+  const { t } = useTranslation("review");
+  const dias = useDias();
   const { items, isLoading } = lista;
   return (
     <article className="acta">
-      {isLoading ? <p className="acta-empty">Cargando…</p> : items.length === 0 ? (
-        <p className="acta-empty">Todas las instalaciones cerradas tienen su inspección aprobada.</p>
+      {isLoading ? <p className="acta-empty">{t("loading")}</p> : items.length === 0 ? (
+        <p className="acta-empty">{t("allInspected")}</p>
       ) : (
         <ul className="sales-cases queue-list">
-          {items.map((r) => {
-            const estado = ESTADO_INSPECCION[r.status];
-            return (
-              <li key={r.project_id}>
-                <Link to={`/projects/${r.project_id}?paso=inspection`}
-                  state={{ backTo: "/review?tab=inspecciones", backLabel: "Por revisar" }}>
-                  <span>
-                    <strong>{r.customer_name ?? r.title}</strong>
-                    <small>
-                      {r.case_number ?? r.title}
-                      {r.completed_date && ` · cerrada el ${dia(r.completed_date)}`}
-                      {r.status === "scheduled" && r.scheduled_for && ` · inspección el ${dia(r.scheduled_for)}`}
-                    </small>
-                  </span>
-                  <span className="queue-counts">
-                    <span className={`billing-chip ${estado.chip}`}>{estado.label}</span>
-                    {r.days_since_close !== null && <span className="billing-chip">⏱ {dias(r.days_since_close)}</span>}
-                    <span aria-hidden="true">›</span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+          {items.map((r) => (
+            <li key={r.project_id}>
+              <Link to={`/projects/${r.project_id}?paso=inspection`}
+                state={{ backTo: "/review?tab=inspecciones", backLabel: t("title") }}>
+                <span>
+                  <strong>{r.customer_name ?? r.title}</strong>
+                  <small>
+                    {r.case_number ?? r.title}
+                    {r.completed_date && t("closedOn", { date: dia(r.completed_date) })}
+                    {r.status === "scheduled" && r.scheduled_for && t("inspectionOn", { date: dia(r.scheduled_for) })}
+                  </small>
+                </span>
+                <span className="queue-counts">
+                  <span className={`billing-chip ${CHIP_INSPECCION[r.status]}`}>{t(`inspection.${r.status}`)}</span>
+                  {r.days_since_close !== null && <span className="billing-chip">⏱ {dias(r.days_since_close)}</span>}
+                  <span aria-hidden="true">›</span>
+                </span>
+              </Link>
+            </li>
+          ))}
         </ul>
       )}
       <PaginationControls {...lista.controls} />
@@ -140,23 +141,25 @@ function InspectionQueue({ lista }: { lista: QueueList<InspectionRow> }) {
 }
 
 function ClaimsToCreate({ lista }: { lista: QueueList<ToCreateRow> }) {
+  const { t } = useTranslation("review");
+  const dias = useDias();
   const { items, isLoading } = lista;
   return (
     <article className="acta">
-      {isLoading ? <p className="acta-empty">Cargando…</p> : items.length === 0 ? (
-        <p className="acta-empty">No hay cobros por crear. Aparecen cuando Administración confirma un acta.</p>
+      {isLoading ? <p className="acta-empty">{t("loading")}</p> : items.length === 0 ? (
+        <p className="acta-empty">{t("noClaims")}</p>
       ) : (
         <ul className="sales-cases queue-list">
           {items.map((r) => (
             <li key={r.project_id}>
               <Link to={`/projects/${r.project_id}?paso=billing`}
-                state={{ backTo: "/review?tab=cobros", backLabel: "Por revisar" }}>
+                state={{ backTo: "/review?tab=cobros", backLabel: t("title") }}>
                 <span>
-                  <strong>{r.customer_name ?? r.case_number ?? "Instalación"}</strong>
+                  <strong>{r.customer_name ?? r.case_number ?? t("installation")}</strong>
                   <small>
                     {r.case_number ?? ""}
                     {r.address && ` · ${r.address}`}
-                    {` · acta confirmada el ${dia(r.confirmed_on)}`}
+                    {t("confirmedOn", { date: dia(r.confirmed_on) })}
                   </small>
                 </span>
                 <span className="queue-counts">
@@ -170,7 +173,7 @@ function ClaimsToCreate({ lista }: { lista: QueueList<ToCreateRow> }) {
       )}
       <PaginationControls {...lista.controls} />
       <p className="acta-hint">
-        Para radicar, ver rechazos y registrar pagos: <Link to="/invoices">Facturación y cobros</Link>.
+        {t("billingHint")} <Link to="/invoices">{t("billingLink")}</Link>.
       </p>
     </article>
   );

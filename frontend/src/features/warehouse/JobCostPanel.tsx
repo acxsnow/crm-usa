@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { DataTable } from "@/components/DataTable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
+import { formatDate, formatMoney } from "@/lib/format";
 
 import { PaginationControls } from "@/components/PaginationControls";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -31,18 +34,11 @@ import {
 } from "./api";
 import { confirmAction } from "@/components/ui/ConfirmDialog";
 
-const MONEDA = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const dinero = (v: string | null | undefined) => (v === null || v === undefined ? "—" : MONEDA.format(Number(v)));
+const dinero = (v: string | null | undefined) => (v === null || v === undefined ? "—" : formatMoney(v));
 const pct = (v: number | null | undefined) => (v === null || v === undefined ? "—" : `${v.toFixed(1)}%`);
 
-const COST_CATEGORIES: Record<string, string> = {
-  labor: "Mano de obra (técnico propio)",
-  contractor: "Subcontratista",
-  sales_rep: "Representante",
-  permit: "Permiso",
-  consumables: "Consumibles",
-  other: "Otro",
-};
+// Conceptos que se anotan a mano: `warehouse:jobcost.costCategories.*`.
+const COST_CATEGORIES = ["labor", "contractor", "sales_rep", "permit", "consumables", "other"] as const;
 
 /**
  * Costo del trabajo (spec 2026-10-22): lo que Aldo miraba en Housecall Pro al
@@ -51,6 +47,7 @@ const COST_CATEGORIES: Record<string, string> = {
  * obra, el pago del representante y el efectivo que el cliente pagó aparte.
  */
 export function JobCostPanel({ projectId }: { projectId: string }) {
+  const { t } = useTranslation("warehouse");
   const { hasPermission } = useAuth();
   const qc = useQueryClient();
   const puedeArmar = hasPermission("budgets.manage");
@@ -78,20 +75,19 @@ export function JobCostPanel({ projectId }: { projectId: string }) {
   return (
     <section className="annex-section jobcost" aria-labelledby="anexo-costo">
       <div className="annex-section-head">
-        <h3 id="anexo-costo">Costo del trabajo</h3>
-        {resumen && <span className="annex-count">{resumen.kind === "rebate" ? "Rebate" : "Particular"}</span>}
+        <h3 id="anexo-costo">{t("jobcost.title")}</h3>
+        {resumen && <span className="annex-count">{resumen.kind === "rebate" ? t("jobcost.rebate") : t("jobcost.private")}</span>}
       </div>
       <p className="acta-lead">
-        Lo que se esperaba ganar contra lo que de verdad dejó el trabajo. Lo real sale de las salidas de bodega,
-        las compras y gastos de la obra, las horas aprobadas de cada técnico y lo que se anota aquí (representante, cobros adicionales).
+        {t("jobcost.lead")}
       </p>
       {error && <p className="form-error" role="alert">{error}</p>}
 
-      {isLoading || !resumen ? <p className="acta-empty">Cargando…</p> : <Resumen r={resumen} />}
+      {isLoading || !resumen ? <p className="acta-empty">{t("jobcost.loading")}</p> : <Resumen r={resumen} />}
 
       {resumen && resumen.extras_pending.length > 0 && (
         <div className="fin-box">
-          <h4 className="acta-section-title">Efectivo por entregar</h4>
+          <h4 className="acta-section-title">{t("jobcost.cashToHandOff")}</h4>
           <ul className="fin-cards">
             {resumen.extras_pending.map((c: ExtraCharge) => (
               <li key={c.id}>
@@ -99,10 +95,10 @@ export function JobCostPanel({ projectId }: { projectId: string }) {
                   <strong>{dinero(c.amount)} · {c.description}</strong>
                   {puedeArmar && (
                     <button type="button" className="acta-btn is-primary" disabled={recibir.isPending}
-                      onClick={() => recibir.mutate(c.id)}>Recibido</button>
+                      onClick={() => recibir.mutate(c.id)}>{t("jobcost.received")}</button>
                   )}
                 </div>
-                <small>{c.charge_date} · lo cobró {c.received_by_name ?? "—"} · {c.payment_method_label}</small>
+                <small>{t("jobcost.collectedBy", { date: formatDate(c.charge_date), name: c.received_by_name ?? "—", method: c.payment_method_label })}</small>
               </li>
             ))}
           </ul>
@@ -115,7 +111,7 @@ export function JobCostPanel({ projectId }: { projectId: string }) {
       {puedeArmar && <CostosAnotados projectId={projectId} onChange={refrescar} />}
       {puedeArmar && (
         <details className="fin-box">
-          <summary>Anotar cobro adicional del cliente</summary>
+          <summary>{t("jobcost.logExtra")}</summary>
           <ExtraChargeForm projectId={projectId} onSaved={refrescar} />
         </details>
       )}
@@ -126,53 +122,53 @@ export function JobCostPanel({ projectId }: { projectId: string }) {
 }
 
 function Resumen({ r }: { r: JobCosting }) {
+  const { t } = useTranslation("warehouse");
   const ingreso = Number(r.revenue.total);
   // Mientras no hay ingreso real, todo el tablero muestra el estimado (spec §6):
   // mezclar el precio esperado con el costo real daría cifras que no cuadran.
   const costos = Number(r.revenue.is_estimate ? r.costs.estimated_total : r.costs.total);
-  const etiquetaEstimado = r.revenue.is_estimate ? " (estimado)" : "";
+  const etiquetaEstimado = r.revenue.is_estimate ? t("jobcost.estimateTag") : "";
   const conceptos = Object.entries(r.costs.by_concept);
   const ganancia = r.profit.actual ?? r.profit.estimated;
   return (
     <>
       <div className="fin-kpis">
         <div className={`fin-kpi${r.profit.below_target ? " is-alert" : ""}`}>
-          <small>Margen{r.profit.margin_pct === null ? " estimado" : " real"}</small>
+          <small>{t("jobcost.margin")}{r.profit.margin_pct === null ? t("jobcost.marginEstimated") : t("jobcost.marginActual")}</small>
           <strong>{pct(r.profit.margin_pct ?? r.profit.estimated_margin_pct)}</strong>
           <small>
-            estimado {pct(r.profit.estimated_margin_pct)}
-            {r.profit.target_pct !== null ? ` · objetivo ${pct(r.profit.target_pct)}` : ""}
+            {t("jobcost.estimatedVal", { value: pct(r.profit.estimated_margin_pct) })}
+            {r.profit.target_pct !== null ? t("jobcost.target", { value: pct(r.profit.target_pct) }) : ""}
           </small>
         </div>
         <div className="fin-kpi">
-          <small>Ingreso{etiquetaEstimado}</small>
+          <small>{t("jobcost.revenue")}{etiquetaEstimado}</small>
           <strong>{dinero(r.revenue.total)}</strong>
           {!r.revenue.is_estimate && (
             <small>
-              {r.kind === "rebate" ? `Programa ${dinero(r.revenue.program)}` : `Cliente ${dinero(r.revenue.customer)}`}
-              {Number(r.revenue.extras) > 0 ? ` · adicionales ${dinero(r.revenue.extras)}` : ""}
+              {r.kind === "rebate" ? t("jobcost.program", { value: dinero(r.revenue.program) }) : t("jobcost.customer", { value: dinero(r.revenue.customer) })}
+              {Number(r.revenue.extras) > 0 ? t("jobcost.extras", { value: dinero(r.revenue.extras) }) : ""}
             </small>
           )}
         </div>
         <div className="fin-kpi">
-          <small><span className="jobcost-dot" style={{ background: DONUT_COLORS.cost }} /> Costos del trabajo{etiquetaEstimado}</small>
+          <small><span className="jobcost-dot" style={{ background: DONUT_COLORS.cost }} /> {t("jobcost.jobCosts")}{etiquetaEstimado}</small>
           <strong>{dinero(r.revenue.is_estimate ? r.costs.estimated_total : r.costs.total)}</strong>
-          <small>{r.revenue.is_estimate ? `real hasta hoy ${dinero(r.costs.total)}` : `estimado ${dinero(r.costs.estimated_total)}`}</small>
+          <small>{r.revenue.is_estimate ? t("jobcost.actualToDate", { value: dinero(r.costs.total) }) : t("jobcost.estimatedVal", { value: dinero(r.costs.estimated_total) })}</small>
         </div>
         <div className="fin-kpi">
-          <small><span className="jobcost-dot" style={{ background: DONUT_COLORS.profit }} /> Ganancia{r.profit.actual === null ? " estimada" : ""}</small>
+          <small><span className="jobcost-dot" style={{ background: DONUT_COLORS.profit }} /> {t("jobcost.profit")}{r.profit.actual === null ? t("jobcost.profitEstimated") : ""}</small>
           <strong>{dinero(ganancia)}</strong>
-          {r.profit.actual !== null && <small>estimada {dinero(r.profit.estimated)}</small>}
+          {r.profit.actual !== null && <small>{t("jobcost.estimatedVal", { value: dinero(r.profit.estimated) })}</small>}
         </div>
       </div>
 
       {r.profit.below_target && (
-        <p className="fin-note is-bad" role="status">La ganancia queda por debajo del objetivo de la plantilla.</p>
+        <p className="fin-note is-bad" role="status">{t("jobcost.belowTarget")}</p>
       )}
       {r.warnings.includes("possible_duplicate") && (
         <p className="fin-note is-bad" role="status">
-          Hay un subcontratista o permiso anotado a mano por el mismo monto de una factura de proveedor de esta obra:
-          revisa que no se esté contando dos veces.
+          {t("jobcost.duplicate")}
         </p>
       )}
 
@@ -180,13 +176,13 @@ function Resumen({ r }: { r: JobCosting }) {
         <div className="jobcost-donut-wrap">
           <RevenueDonut revenue={ingreso} costs={costos} />
           <div>
-            <b>Del ingreso</b>
-            <p><span className="jobcost-dot" style={{ background: DONUT_COLORS.profit }} /> Ganancia {ingreso > 0 ? pct(((ingreso - costos) / ingreso) * 100) : "—"}</p>
-            <p><span className="jobcost-dot" style={{ background: DONUT_COLORS.cost }} /> Costos {ingreso > 0 ? pct((costos / ingreso) * 100) : "—"}</p>
+            <b>{t("jobcost.ofRevenue")}</b>
+            <p><span className="jobcost-dot" style={{ background: DONUT_COLORS.profit }} /> {t("jobcost.profitPct", { value: ingreso > 0 ? pct(((ingreso - costos) / ingreso) * 100) : "—" })}</p>
+            <p><span className="jobcost-dot" style={{ background: DONUT_COLORS.cost }} /> {t("jobcost.costsPct", { value: ingreso > 0 ? pct((costos / ingreso) * 100) : "—" })}</p>
           </div>
         </div>
         <div>
-          <b>En qué se fue el costo</b>
+          <b>{t("jobcost.whereCost")}</b>
           <CostBar parts={conceptos.map(([key, c]) => ({ key, label: c.label, value: Number(c.actual) }))} />
           <p className="jobcost-legend">
             {conceptos.filter(([, c]) => Number(c.actual) > 0).map(([key, c]) => (
@@ -199,24 +195,24 @@ function Resumen({ r }: { r: JobCosting }) {
       <DataTable rows={conceptos.map(([key, c]) => ({ key, ...c }))} isLoading={false} getRowKey={(c) => c.key}
         className="jobcost-table"
         columns={[
-          { key: "concepto", header: "Concepto", render: (c) => c.label },
-          { key: "estimado", header: "Estimado", render: (c) => dinero(c.estimated) },
-          { key: "pct", header: "% del precio", render: (c) => {
+          { key: "concepto", header: t("jobcost.concept"), render: (c) => c.label },
+          { key: "estimado", header: t("jobcost.estimated"), render: (c) => dinero(c.estimated) },
+          { key: "pct", header: t("jobcost.pctOfPrice"), render: (c) => {
             const precio = Number(r.revenue.expected ?? 0);
             return precio > 0 ? pct((Number(c.estimated) / precio) * 100) : "—";
           } },
-          { key: "real", header: "Real", render: (c) => (
+          { key: "real", header: t("jobcost.actual"), render: (c) => (
             <span className={Number(c.deviation) > 0 ? "fin-danger" : undefined}>{dinero(c.actual)}</span>
           ) },
-          { key: "diferencia", header: "Diferencia", render: (c) => {
+          { key: "diferencia", header: t("jobcost.difference"), render: (c) => {
             const sube = Number(c.deviation) > 0;
             return <span className={sube ? "fin-danger" : undefined}>
               {Number(c.deviation) === 0 ? "—" : `${sube ? "+" : ""}${dinero(c.deviation)}`}</span>;
           } },
-          { key: "fuente", header: "De dónde sale lo real", render: (c) => <small>{c.source}</small> },
+          { key: "fuente", header: t("jobcost.source"), render: (c) => <small>{c.source}</small> },
         ]}
         footer={[
-          "Ganancia neta", dinero(r.profit.estimated), pct(r.profit.estimated_margin_pct), dinero(r.profit.actual),
+          t("jobcost.netProfit"), dinero(r.profit.estimated), pct(r.profit.estimated_margin_pct), dinero(r.profit.actual),
           r.profit.actual !== null && r.profit.estimated !== null
             ? dinero(String(Number(r.profit.actual) - Number(r.profit.estimated))) : "—",
           null,
@@ -229,6 +225,7 @@ function Resumen({ r }: { r: JobCosting }) {
 function ArmarEstimado({ projectId, onDone, onError }: {
   projectId: string; onDone: () => void; onError: (m: string | null) => void;
 }) {
+  const { t } = useTranslation("warehouse");
   const [templateId, setTemplateId] = useState("");
   const [precio, setPrecio] = useState("");
   const { data: plantillas } = useQuery({
@@ -249,22 +246,22 @@ function ArmarEstimado({ projectId, onDone, onError }: {
 
   return (
     <div className="fin-box">
-      <h4 className="acta-section-title">Armar el estimado con una plantilla</h4>
+      <h4 className="acta-section-title">{t("jobcost.buildEstimate")}</h4>
       {!editable && (
-        <p className="acta-lead">El estimado ya está aprobado: es contra el que se compara lo real.</p>
+        <p className="acta-lead">{t("jobcost.approvedNote")}</p>
       )}
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="jc-plantilla">Plantilla</label>
+          <label className="form-label" htmlFor="jc-plantilla">{t("jobcost.template")}</label>
           <select id="jc-plantilla" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
-            <option value="">— Elegir plantilla —</option>
-            {(plantillas ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            <option value="">{t("jobcost.pickTemplate")}</option>
+            {(plantillas ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="jc-precio">Precio esperado (USD)</label>
+          <label className="form-label" htmlFor="jc-precio">{t("jobcost.expectedPrice")}</label>
           <input id="jc-precio" inputMode="decimal" value={precio} onChange={(e) => setPrecio(e.target.value)}
-            placeholder="Vacío: la tarifa del programa o la cotización" />
+            placeholder={t("jobcost.pricePlaceholder")} />
         </div>
       </div>
       <div className="acta-actions">
@@ -272,13 +269,13 @@ function ArmarEstimado({ projectId, onDone, onError }: {
           onClick={async () => {
             const manuales = (presupuesto?.lines ?? []).filter((l) => !l.item_id).length;
             if (manuales > 0 && !(await confirmAction({
-              title: "¿Aplicar la plantilla?",
-              message: `La plantilla reemplaza los ${manuales} renglones escritos a mano del estimado (el material del catálogo se queda).`,
-              confirmLabel: "Aplicar plantilla",
+              title: t("jobcost.applyTitle"),
+              message: t("jobcost.applyMessage", { count: manuales }),
+              confirmLabel: t("jobcost.apply"),
             }))) return;
             aplicar.mutate();
           }}>
-          {aplicar.isPending ? "Aplicando…" : "Aplicar plantilla"}
+          {aplicar.isPending ? t("jobcost.applying") : t("jobcost.apply")}
         </button>
       </div>
     </div>
@@ -286,31 +283,33 @@ function ArmarEstimado({ projectId, onDone, onError }: {
 }
 
 /** Mano de obra, subcontratista y representante: lo que en Housecall Pro es «Labor». */
-const horas = (minutos: number) => `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, "0")} min`;
+const horas = (minutos: number) => i18n.t("warehouse:jobcost.hoursFmt", { h: Math.floor(minutos / 60), m: String(minutos % 60).padStart(2, "0") });
 
 /** Mano de obra que suma sola: horas aprobadas en la obra × tarifa de cada técnico. */
 function HorasEnObra({ projectId }: { projectId: string }) {
+  const { t } = useTranslation("warehouse");
   const { data } = useQuery({ queryKey: warehouseKeys.laborHours(projectId), queryFn: () => getLaborHours(projectId) });
   if (!data || data.rows.length === 0) return null;
   return (
     <div className="fin-box">
-      <h4 className="acta-section-title">Horas aprobadas en la obra · {dinero(data.total)}</h4>
-      <p className="acta-lead">Salen de las marcas del turno (en camino, llegada y salida) de los turnos aprobados, y ya suman a Mano de obra.</p>
+      <h4 className="acta-section-title">{t("jobcost.hoursTitle", { total: dinero(data.total) })}</h4>
+      <p className="acta-lead">{t("jobcost.hoursLead")}</p>
       {data.missing_rate.length > 0 && (
-        <p className="form-error">Sin forma de pago ni tarifa, no suman: {data.missing_rate.join(", ")}. Defínela en Nómina o abajo en «Tarifa por hora de los técnicos».</p>
+        <p className="form-error">{t("jobcost.missingRate", { list: data.missing_rate.join(", ") })}</p>
       )}
       <DataTable rows={data.rows} isLoading={false} getRowKey={(r) => r.user_id} className="billing-table"
         columns={[
-          { key: "tecnico", header: "Técnico", render: (r) => r.name },
-          { key: "horas", header: "Horas", className: "num", render: (r) => horas(r.minutes) },
-          { key: "tarifa", header: "Tarifa", className: "num", render: (r) => r.pay_type === "job" ? "Por trabajo" : dinero(r.hourly_rate) },
-          { key: "costo", header: "Costo", className: "num", render: (r) => r.pay_type === "job" ? "Se anota por obra" : dinero(r.cost) },
+          { key: "tecnico", header: t("jobcost.technician"), render: (r) => r.name },
+          { key: "horas", header: t("jobcost.hours"), className: "num", render: (r) => horas(r.minutes) },
+          { key: "tarifa", header: t("jobcost.rate"), className: "num", render: (r) => r.pay_type === "job" ? t("jobcost.perJob") : dinero(r.hourly_rate) },
+          { key: "costo", header: t("jobcost.cost"), className: "num", render: (r) => r.pay_type === "job" ? t("jobcost.loggedPerJob") : dinero(r.cost) },
         ]} />
     </div>
   );
 }
 
 function TarifasPorHora({ onChange }: { onChange: () => void }) {
+  const { t } = useTranslation("warehouse");
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const lista = usePaginatedQuery<LaborRateRow>({ key: warehouseKeys.laborRates, path: "/jobcost/labor-rates", pageSize: 10 });
@@ -327,8 +326,8 @@ function TarifasPorHora({ onChange }: { onChange: () => void }) {
   });
   return (
     <details className="fin-box">
-      <summary>Tarifa por hora de los técnicos</summary>
-      <p className="acta-lead">Interna. Planta (forma de pago por hora o por día): la tarifa de abajo. Por trabajo: no suma por horas; el pedestal va a $600 con técnico propio y $1,000 con subcontratista, en la plantilla y en «Mano de obra y representante». Una tarifa propia manda sobre la de planta.</p>
+      <summary>{t("jobcost.ratesTitle")}</summary>
+      <p className="acta-lead">{t("jobcost.ratesLead")}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <form className="fin-row" key={planta?.plant_hourly_rate ?? "cargando"} onSubmit={(e) => {
         e.preventDefault();
@@ -336,21 +335,21 @@ function TarifasPorHora({ onChange }: { onChange: () => void }) {
         guardarPlanta.mutate({ tarifa: String(f.get("tarifa")), horas: String(f.get("horas")) });
       }}>
         <div className="form-field">
-          <label className="form-label" htmlFor="jc-planta">Planta: USD por hora</label>
+          <label className="form-label" htmlFor="jc-planta">{t("jobcost.plantRate")}</label>
           <input id="jc-planta" name="tarifa" required inputMode="decimal" defaultValue={planta?.plant_hourly_rate ?? ""} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="jc-planta-horas">Horas al día{planta ? ` (día: ${dinero(planta.plant_daily_value)})` : ""}</label>
+          <label className="form-label" htmlFor="jc-planta-horas">{t("jobcost.hoursPerDay")}{planta ? t("jobcost.dayValue", { value: dinero(planta.plant_daily_value) }) : ""}</label>
           <input id="jc-planta-horas" name="horas" required inputMode="decimal" defaultValue={planta?.plant_daily_hours ?? ""} />
         </div>
-        <button type="submit" className="acta-btn" disabled={guardarPlanta.isPending}>Guardar planta</button>
+        <button type="submit" className="acta-btn" disabled={guardarPlanta.isPending}>{t("jobcost.savePlant")}</button>
       </form>
       <DataTable rows={lista.items} isLoading={lista.isLoading} getRowKey={(r) => r.user_id} className="billing-table"
         columns={[
-          { key: "tecnico", header: "Técnico", render: (r) => r.name },
-          { key: "aplica", header: "Le aplica", render: (r) => r.pay_type === "job" ? "Por trabajo" : r.effective_rate ? `${dinero(r.effective_rate)} / hora` : "Sin definir" },
-          { key: "tarifa", header: "Tarifa propia (opcional)", render: (r) => (
-            <input key={r.hourly_rate ?? "vacia"} inputMode="decimal" aria-label={`Tarifa de ${r.name}`} defaultValue={r.hourly_rate ?? ""}
+          { key: "tecnico", header: t("jobcost.technician"), render: (r) => r.name },
+          { key: "aplica", header: t("jobcost.appliesTo"), render: (r) => r.pay_type === "job" ? t("jobcost.perJob") : r.effective_rate ? t("jobcost.perHour", { value: dinero(r.effective_rate) }) : t("jobcost.undefined") },
+          { key: "tarifa", header: t("jobcost.ownRate"), render: (r) => (
+            <input key={r.hourly_rate ?? "vacia"} inputMode="decimal" aria-label={t("jobcost.rateOf", { name: r.name })} defaultValue={r.hourly_rate ?? ""}
               onBlur={(e) => {
                 const valor = e.target.value.trim();
                 if (valor !== (r.hourly_rate ?? "")) guardar.mutate({ userId: r.user_id, rate: valor || null });
@@ -363,6 +362,7 @@ function TarifasPorHora({ onChange }: { onChange: () => void }) {
 }
 
 function CostosAnotados({ projectId, onChange }: { projectId: string; onChange: () => void }) {
+  const { t } = useTranslation("warehouse");
   const qc = useQueryClient();
   const [categoria, setCategoria] = useState("labor");
   const [monto, setMonto] = useState("");
@@ -400,48 +400,48 @@ function CostosAnotados({ projectId, onChange }: { projectId: string; onChange: 
 
   return (
     <div className="fin-box">
-      <h4 className="acta-section-title">Mano de obra y representante</h4>
-      <p className="acta-lead">Interno: el cliente nunca lo ve. El pago de Luis puede ir como «Representante» o como mano de obra.</p>
+      <h4 className="acta-section-title">{t("jobcost.laborTitle")}</h4>
+      <p className="acta-lead">{t("jobcost.laborLead")}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="jc-cat">Concepto</label>
+          <label className="form-label" htmlFor="jc-cat">{t("jobcost.concept")}</label>
           <select id="jc-cat" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-            {Object.entries(COST_CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {COST_CATEGORIES.map((k) => <option key={k} value={k}>{t(`jobcost.costCategories.${k}`)}</option>)}
           </select>
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="jc-monto">Monto (USD)</label>
+          <label className="form-label" htmlFor="jc-monto">{t("jobcost.amount")}</label>
           <input id="jc-monto" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
         </div>
       </div>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="jc-tecnico">Técnico</label>
+          <label className="form-label" htmlFor="jc-tecnico">{t("jobcost.technician")}</label>
           <select id="jc-tecnico" value={personaId} onChange={(e) => setPersonaId(e.target.value)}>
-            <option value="">— Otra persona o compañía —</option>
-            {(tecnicos ?? []).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+            <option value="">{t("jobcost.otherPerson")}</option>
+            {(tecnicos ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
           </select>
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="jc-nombre">Nombre (si no es un técnico)</label>
+          <label className="form-label" htmlFor="jc-nombre">{t("jobcost.nameIfNot")}</label>
           <input id="jc-nombre" value={personaNombre} disabled={!!personaId} maxLength={255}
-            onChange={(e) => setPersonaNombre(e.target.value)} placeholder="Luis, HVAC Pros LLC…" />
+            onChange={(e) => setPersonaNombre(e.target.value)} placeholder={t("jobcost.namePlaceholder")} />
         </div>
       </div>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="jc-fecha">Fecha</label>
+          <label className="form-label" htmlFor="jc-fecha">{t("jobcost.date")}</label>
           <input id="jc-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="jc-desc">Detalle</label>
+          <label className="form-label" htmlFor="jc-desc">{t("jobcost.detail")}</label>
           <input id="jc-desc" value={descripcion} maxLength={255} onChange={(e) => setDescripcion(e.target.value)} />
         </div>
       </div>
       <div className="acta-actions">
         <button type="button" className="acta-btn is-primary" disabled={!monto || guardar.isPending}
-          onClick={() => guardar.mutate()}>{guardar.isPending ? "Guardando…" : "Anotar"}</button>
+          onClick={() => guardar.mutate()}>{guardar.isPending ? t("jobcost.saving") : t("jobcost.log")}</button>
       </div>
 
       {lista.items.length > 0 && (
@@ -451,9 +451,9 @@ function CostosAnotados({ projectId, onChange }: { projectId: string; onChange: 
               <div className="fin-card-head">
                 <strong>{e.category_label} · {dinero(e.amount)}</strong>
                 <button type="button" className="acta-btn is-quiet" disabled={borrar.isPending}
-                  onClick={async () => { if (await confirmAction({ title: "¿Borrar este costo?", confirmLabel: "Borrar", danger: true })) borrar.mutate(e.id); }}>Borrar</button>
+                  onClick={async () => { if (await confirmAction({ title: t("jobcost.deleteTitle"), confirmLabel: t("jobcost.delete"), danger: true })) borrar.mutate(e.id); }}>{t("jobcost.delete")}</button>
               </div>
-              <small>{e.entry_date} · {e.person_name ?? "—"} · {e.description}</small>
+              <small>{formatDate(e.entry_date)} · {e.person_name ?? "—"} · {e.description}</small>
             </li>
           ))}
         </ul>

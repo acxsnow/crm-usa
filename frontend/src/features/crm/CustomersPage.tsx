@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { createCustomer, listCustomersPage } from "./api";
 import { ConsentCheckbox, DataConsentNotice, useConsentNotice } from "@/components/DataConsentNotice";
 import { FilterBar, type FilterFieldDef } from "@/components/FilterBar";
@@ -15,6 +16,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 const PAGE_SIZE = 20;
 
 export function CustomersPage() {
+  const { t } = useTranslation("crm");
   // Crear clientes es de quien vende o administra (`customers.create`); el
   // técnico ve la cartera pero veía el formulario y recibía un 403 (17 oct).
   const canCreate = useAuth().hasPermission("customers.create");
@@ -47,37 +49,39 @@ export function CustomersPage() {
     createMutation.mutate({ legal_name: name, data_consent_accepted: autoriza });
   }
 
+  const estado = (s: string) => (s === "active" || s === "inactive" ? t(`status.${s}`) : s);
+
   const filterFields: FilterFieldDef[] = [
-    { key: "q", label: "Buscar", type: "text", placeholder: "Nombre, email o teléfono" },
+    { key: "q", label: t("list.search"), type: "text", placeholder: t("list.searchPlaceholder") },
     {
       key: "status",
-      label: "Estado",
+      label: t("list.statusLabel"),
       type: "select",
       options: [
-        { value: "active", label: "Activo" },
-        { value: "inactive", label: "Inactivo" },
+        { value: "active", label: t("status.active") },
+        { value: "inactive", label: t("status.inactive") },
       ],
     },
   ];
 
   const columns: Column<Customer>[] = [
     {
-      key: "legal_name", header: "Nombre", render: (c) => (
+      key: "legal_name", header: t("list.name"), render: (c) => (
         <Link to={`/customers/${c.id}`} className="ui-person">
           <Avatar name={c.legal_name} />
           <span className="ui-person-text">
             <span className="ui-person-name">{c.legal_name}</span>
             {/* En el celular el teléfono y el correo van bajo el nombre, no en filas aparte. */}
-            <small className="ui-only-mobile">{[c.main_phone, c.email].filter(Boolean).join(" · ") || "Sin datos de contacto"}</small>
+            <small className="ui-only-mobile">{[c.main_phone, c.email].filter(Boolean).join(" · ") || t("list.noContact")}</small>
           </span>
         </Link>
       ),
     },
-    { key: "main_phone", header: "Teléfono", className: "is-hide-mobile", render: (c) => c.main_phone ?? "—" },
-    { key: "email", header: "Email", className: "is-hide-mobile", render: (c) => c.email ?? "—" },
+    { key: "main_phone", header: t("list.phone"), className: "is-hide-mobile", render: (c) => c.main_phone ?? "—" },
+    { key: "email", header: t("list.email"), className: "is-hide-mobile", render: (c) => c.email ?? "—" },
     {
-      key: "status", header: "Estado", className: "is-corner",
-      render: (c) => <StatusBadge tone={c.status === "active" ? "ok" : "neutral"}>{ESTADO[c.status] ?? c.status}</StatusBadge>,
+      key: "status", header: t("list.statusLabel"), className: "is-corner",
+      render: (c) => <StatusBadge tone={c.status === "active" ? "ok" : "neutral"}>{estado(c.status)}</StatusBadge>,
     },
   ];
 
@@ -90,36 +94,34 @@ export function CustomersPage() {
   return (
     <div className="list-page">
       <div className="page-heading">
-        <div><p className="eyebrow">Relaciones</p><h1>Clientes</h1><p className="page-subtitle">Administra tu cartera y mantén cada relación al día.</p></div>
-        {canCreate && <button className="primary-button" aria-expanded={alta} aria-controls="alta-cliente" onClick={alta ? () => setAlta(false) : abrirAlta}>{alta ? "Cerrar" : "+ Nuevo cliente"}</button>}
+        <div><p className="eyebrow">{t("list.eyebrow")}</p><h1>{t("list.title")}</h1><p className="page-subtitle">{t("list.subtitle")}</p></div>
+        {canCreate && <button className="primary-button" aria-expanded={alta} aria-controls="alta-cliente" onClick={alta ? () => setAlta(false) : abrirAlta}>{alta ? t("list.close") : t("list.new")}</button>}
       </div>
       {canCreate && alta && (
       <form id="alta-cliente" className="ui-quick-create" onSubmit={handleSubmit}>
-        <label htmlFor="new-customer">Nuevo cliente</label>
+        <label htmlFor="new-customer">{t("list.newLabel")}</label>
         <div className="ui-quick-create-row">
-          <input id="new-customer" placeholder="Nombre del cliente" value={name} onChange={(e) => setName(e.target.value)} required />
+          <input id="new-customer" placeholder={t("list.namePlaceholder")} value={name} onChange={(e) => setName(e.target.value)} required />
           <button className="primary-button" type="submit" disabled={createMutation.isPending || !autoriza}>
-            {createMutation.isPending ? "Guardando..." : "Agregar cliente"}
+            {createMutation.isPending ? t("list.saving") : t("list.add")}
           </button>
         </div>
         {aviso.data && <DataConsentNotice notice={aviso.data} />}
         {aviso.data && <ConsentCheckbox notice={aviso.data} checked={autoriza} onChange={setAutoriza} />}
         {createMutation.isError && (
-          <p className="form-error" role="alert">No se pudo crear el cliente. Revisa los datos y la autorización.</p>
+          <p className="form-error" role="alert">{t("list.createFailed")}</p>
         )}
       </form>
       )}
 
       <FilterBar fields={filterFields} values={filters} onApply={setFilters} onClear={clearFilters} />
-      <PaginatedTable columns={columns} getRowKey={(c) => c.id} emptyMessage="Sin clientes para mostrar."
+      <PaginatedTable columns={columns} getRowKey={(c) => c.id} emptyMessage={t("list.empty")}
         list={{ items: customers ?? [], isLoading, controls: { page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage } }} />
       {canCreate && !alta && (
-        <button type="button" className="ui-fab" aria-label="Nuevo cliente" onClick={() => { window.scrollTo({ top: 0 }); abrirAlta(); }}>
+        <button type="button" className="ui-fab" aria-label={t("list.newLabel")} onClick={() => { window.scrollTo({ top: 0 }); abrirAlta(); }}>
           <Icon name="plus" size={24} />
         </button>
       )}
     </div>
   );
 }
-
-const ESTADO: Record<string, string> = { active: "Activo", inactive: "Inactivo" };

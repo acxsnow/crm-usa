@@ -1,3 +1,4 @@
+import i18n from "@/i18n";
 /** API del módulo 1 (programas). Errores en español en `detail`. */
 import { useQuery } from "@tanstack/react-query";
 
@@ -106,4 +107,7 @@ export const updateZone = async (id: string, body: Partial<Zone>) => (await apiC
 export const setZoneSalespeople = async (id: string, userIds: string[]) =>
   (await apiClient.put<string[]>(`/zones/${id}/salespeople`, { user_ids: userIds })).data;
 
-export const VERSION_STATUS: Record<string, string> = { draft: "Borrador", published: "Publicada", archived: "Archivada" };
+const VERSION_STATUSES = ["draft", "published", "archived"] as const;
+/** «Borrador», «Publicada» o «Archivada» en el idioma activo. */
+export const versionStatusLabel = (s: string) => ((VERSION_STATUSES as readonly string[]).includes(s)
+  ? i18n.t(`programs:versionStatus.${s as (typeof VERSION_STATUSES)[number]}`) : s);

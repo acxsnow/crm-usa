@@ -1,0 +1,12 @@
+{
+  "search": "Search",
+  "boxLabel": "Search the whole app",
+  "placeholder": "Search customers, projects, jobs, invoices…",
+  "close": "Close",
+  "results": "Search results",
+  "minLength": "Type at least {{count}} letters: name, address, project number, invoice, item code…",
+  "searching": "Searching…",
+  "failed": "Search failed. Check your connection and try again.",
+  "none": "Nothing for “{{query}}”.",
+  "seeAll": "See all"
+}

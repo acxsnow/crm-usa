@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { formatDateTime as fecha } from "@/lib/format";
 
 import { PaginationControls } from "@/components/PaginationControls";
 import { listPrograms } from "@/features/programs/api";
@@ -17,19 +19,12 @@ import {
 const PAGINA_ARCHIVOS = 12;
 const PAGINA_NOTAS = 10;
 
-const NOTA: Record<ImportedNote["kind"], string> = {
-  notepad: "Bloc de notas", comment: "Comentario", checklist: "Lista de verificación", labels: "Etiquetas",
-};
 
-function fecha(iso: string) {
-  return new Date(iso).toLocaleString("es-US", {
-    day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit",
-  });
-}
 
 /** Etiqueta que marca un expediente traído de CompanyCam. */
 export function ImportedBadge() {
-  return <span className="billing-chip is-withdrawn">Importado de CompanyCam</span>;
+  const { t } = useTranslation("sales");
+  return <span className="billing-chip is-withdrawn">{t("common.importedBadge")}</span>;
 }
 
 /**
@@ -39,6 +34,7 @@ export function ImportedBadge() {
 export function ImportedProgram({ caseId, programId, canEdit, onDone }: {
   caseId: string; programId: string | null; canEdit: boolean; onDone: () => void;
 }) {
+  const { t } = useTranslation("sales");
   const queryClient = useQueryClient();
   const { data: programas } = useQuery({ queryKey: ["board-programs"], queryFn: listPrograms, staleTime: 5 * 60 * 1000, enabled: canEdit });
   const [elegido, setElegido] = useState(programId ?? "");
@@ -55,16 +51,16 @@ export function ImportedProgram({ caseId, programId, canEdit, onDone }: {
   if (!canEdit) return null;
   return (
     <section className="review-section imp-program" aria-labelledby="imp-program">
-      <h2 id="imp-program">Programa principal</h2>
-      <p className="acta-note">Este expediente viene de CompanyCam. {programId ? "Puedes cambiar su programa principal" : "Elige a qué programa pertenece"}; no cambia su etapa.</p>
+      <h2 id="imp-program">{t("imported.primaryProgram")}</h2>
+      <p className="acta-note">{t("imported.fromCompanycam")} {programId ? t("imported.canChange") : t("imported.pickProgram")}{t("imported.stageUnchanged")}</p>
       <div className="imp-program-row">
-        <select aria-label="Programa" value={elegido} onChange={(e) => setElegido(e.target.value)}>
-          <option value="">Sin programa</option>
+        <select aria-label={t("imported.program")} value={elegido} onChange={(e) => setElegido(e.target.value)}>
+          <option value="">{t("imported.noProgram")}</option>
           {(programas ?? []).filter((p) => p.active || p.id === programId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
         <button type="button" className="acta-btn is-primary" disabled={!elegido || elegido === programId || guardar.isPending}
           onClick={() => guardar.mutate()}>
-          {guardar.isPending ? "Guardando…" : "Guardar programa"}
+          {guardar.isPending ? t("common.saving") : t("imported.saveProgram")}
         </button>
       </div>
       {error && <p className="form-error-text" role="alert">{error}</p>}
@@ -74,6 +70,7 @@ export function ImportedProgram({ caseId, programId, canEdit, onDone }: {
 
 /** Miniatura que solo se pide cuando entra en pantalla (cientos de fotos por expediente). */
 function MiniaturaPerezosa({ file }: { file: ImportedFile }) {
+  const { t } = useTranslation("sales");
   const esImagen = (file.mime_type ?? "").startsWith("image/");
   const caja = useRef<HTMLButtonElement>(null);
   const [url, setUrl] = useState<string | null>(null);
@@ -94,36 +91,37 @@ function MiniaturaPerezosa({ file }: { file: ImportedFile }) {
   }, [visible, file.id]);
   return (
     <button ref={caja} type="button" className="imp-thumb" onClick={() => openCaseFile(file.id)}
-      aria-label={`Ver ${file.label ?? file.original_filename ?? "archivo"}`}>
+      aria-label={t("imported.viewFile", { name: file.label ?? file.original_filename ?? t("common.file") })}>
       {esImagen ? (url ? <img src={url} alt="" loading="lazy" /> : <span className="is-loading" />)
-        : <span>{file.mime_type === "application/pdf" ? "PDF" : "Archivo"}</span>}
+        : <span>{file.mime_type === "application/pdf" ? "PDF" : t("imported.fileGeneric")}</span>}
     </button>
   );
 }
 
 /** Fotos y documentos importados, en cuadrícula paginada de 12. */
 export function ImportedFiles({ caseId }: { caseId: string }) {
+  const { t } = useTranslation("sales");
   const lista = usePaginatedQuery<ImportedFile>({
     key: importedKeys.files(caseId), path: `/cases/${caseId}/imported-files`, pageSize: PAGINA_ARCHIVOS,
   });
   return (
     <section className="review-section" aria-labelledby="imp-files">
       <div className="review-section-head">
-        <h2 id="imp-files">Fotos y documentos de CompanyCam</h2>
-        <span className="review-tally"><span className="billing-chip is-preparing">{lista.total} en total</span></span>
+        <h2 id="imp-files">{t("imported.filesTitle")}</h2>
+        <span className="review-tally"><span className="billing-chip is-preparing">{t("imported.total", { count: lista.total })}</span></span>
       </div>
-      {!lista.isLoading && lista.total === 0 && <p className="acta-empty">Todavía no hay fotos ni documentos descargados.</p>}
+      {!lista.isLoading && lista.total === 0 && <p className="acta-empty">{t("imported.noFiles")}</p>}
       <ul className="imp-grid">
         {lista.items.map((f) => (
           <li key={f.id} className="imp-card">
             <MiniaturaPerezosa file={f} />
             <div className="imp-card-body">
-              <strong>{f.label ?? f.original_filename ?? (f.kind === "photo" ? "Foto" : "Documento")}</strong>
+              <strong>{f.label ?? f.original_filename ?? (f.kind === "photo" ? t("imported.photo") : t("imported.document"))}</strong>
               {f.author_name && <small>{f.author_name}</small>}
               {f.captured_at && <small>{fecha(f.captured_at)}</small>}
               {f.latitude != null && f.longitude != null && <small>{f.latitude.toFixed(4)}, {f.longitude.toFixed(4)}</small>}
-              {f.tags.length > 0 && <span className="imp-tags">{f.tags.map((t) => <span key={t} className="billing-chip is-withdrawn">{t}</span>)}</span>}
-              <button type="button" className="acta-btn is-line" onClick={() => openCaseFile(f.id)}>Ver</button>
+              {f.tags.length > 0 && <span className="imp-tags">{f.tags.map((tag) => <span key={tag} className="billing-chip is-withdrawn">{tag}</span>)}</span>}
+              <button type="button" className="acta-btn is-line" onClick={() => openCaseFile(f.id)}>{t("common.view")}</button>
             </div>
           </li>
         ))}
@@ -135,18 +133,19 @@ export function ImportedFiles({ caseId }: { caseId: string }) {
 
 /** Bloc de notas, comentarios y listas de CompanyCam. */
 export function ImportedNotes({ caseId }: { caseId: string }) {
+  const { t } = useTranslation("sales");
   const lista = usePaginatedQuery<ImportedNote>({
     key: importedKeys.notes(caseId), path: `/cases/${caseId}/notes`, pageSize: PAGINA_NOTAS,
   });
   return (
     <section className="review-section" aria-labelledby="imp-notes">
-      <h2 id="imp-notes">Notas de CompanyCam</h2>
-      {!lista.isLoading && lista.total === 0 && <p className="acta-empty">Sin notas.</p>}
+      <h2 id="imp-notes">{t("imported.notesTitle")}</h2>
+      {!lista.isLoading && lista.total === 0 && <p className="acta-empty">{t("imported.noNotes")}</p>}
       <ul className="imp-notes">
         {lista.items.map((n) => (
           <li key={n.id} className="imp-note">
             <div className="imp-note-head">
-              <span className="billing-chip is-withdrawn">{NOTA[n.kind]}</span>
+              <span className="billing-chip is-withdrawn">{t(`imported.noteKind.${n.kind}`)}</span>
               <small>{[n.author_name, n.occurred_at ? fecha(n.occurred_at) : null].filter(Boolean).join(" · ")}</small>
             </div>
             <p className="imp-note-body">{n.body}</p>

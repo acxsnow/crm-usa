@@ -1,15 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import "./receipts.css";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { warehouseCatalogs, warehouseKeys, type WarehouseItem } from "./api";
 import { createMovement, listActiveLocations, receiptKeys } from "./receiptsApi";
+import { hasComma, parseQuantity } from "./quantity";
 
-const num = (v: string) => {
-  const n = Number(String(v).replace(",", "."));
-  return Number.isFinite(n) ? n : NaN;
-};
 
 /**
  * Traslado entre la bodega y una camioneta, o ajuste con motivo (dañado,
@@ -18,6 +16,7 @@ const num = (v: string) => {
  */
 export function StockMoveForm({ item, mode, onClose }: { item: WarehouseItem; mode: "traslado" | "ajuste"; onClose: () => void }) {
   const qc = useQueryClient();
+  const { t } = useTranslation("warehouse");
   const { data: cat } = useQuery({ queryKey: warehouseKeys.catalogs, queryFn: warehouseCatalogs, staleTime: Infinity });
   const { data: lugares = [] } = useQuery({ queryKey: receiptKeys.locations, queryFn: listActiveLocations, staleTime: 60_000 });
   const bodega = lugares.find((l) => l.kind === "warehouse")?.id ?? "";
@@ -35,22 +34,23 @@ export function StockMoveForm({ item, mode, onClose }: { item: WarehouseItem; mo
 
   const guardar = useMutation({
     mutationFn: () => {
-      const n = num(cantidad);
-      if (!(n > 0)) throw new Error("Escribe una cantidad mayor que cero.");
+      if (hasComma(cantidad)) throw new Error(t("move.noComma"));
+      const n = parseQuantity(cantidad);
+      if (!(n > 0)) throw new Error(t("move.qtyPositive"));
       if (mode === "traslado") {
-        if (!destino || destino === desde) throw new Error("Elige a dónde va el material.");
-        if (n > hay) throw new Error(`En el origen solo hay ${hay}.`);
+        if (!destino || destino === desde) throw new Error(t("move.pickDest"));
+        if (n > hay) throw new Error(t("move.onlyHave", { count: hay }));
         return createMovement({ item_id: item.id, movement_type: "traslado", quantity: cantidad, location_id: desde,
           to_location_id: destino, note: nota.trim() || null });
       }
-      if (!motivo) throw new Error("Elige el motivo del ajuste.");
-      if (motivo === "other" && !nota.trim()) throw new Error("Explica el motivo en la nota.");
+      if (!motivo) throw new Error(t("move.pickReason"));
+      if (motivo === "other" && !nota.trim()) throw new Error(t("move.explainReason"));
       return createMovement({ item_id: item.id, movement_type: "ajuste", quantity: sentido === "restar" ? `-${cantidad}` : cantidad,
         location_id: desde, reason: motivo, note: nota.trim() || null });
     },
     onSuccess: () => {
       setError(null);
-      setHecho(mode === "traslado" ? "Traslado registrado." : "Ajuste registrado.");
+      setHecho(mode === "traslado" ? t("move.transferDone") : t("move.adjustDone"));
       setCantidad(""); setNota("");
       [warehouseKeys.stock, warehouseKeys.items, warehouseKeys.movements, warehouseKeys.summary].forEach((k) =>
         qc.invalidateQueries({ queryKey: k }));
@@ -60,62 +60,62 @@ export function StockMoveForm({ item, mode, onClose }: { item: WarehouseItem; mo
   });
 
   return (
-    <article className="acta fin-form fin-box move-form" aria-label={mode === "traslado" ? "Trasladar" : "Ajustar"}>
-      <h3 className="acta-section-title">{mode === "traslado" ? "Trasladar" : "Ajustar existencia"}: {item.name}</h3>
+    <article className="acta fin-form fin-box move-form" aria-label={mode === "traslado" ? t("move.transfer") : t("move.adjust")}>
+      <h3 className="acta-section-title">{mode === "traslado" ? t("move.transfer") : t("move.adjustStock")}: {item.name}</h3>
       <p className="acta-lead">
-        Hay {item.total_quantity} {item.unit_label} en total
+        {t("move.totalHave", { qty: item.total_quantity, unit: item.unit_label })}
         {item.by_location.length > 0 && ` (${item.by_location.map((l) => `${l.name}: ${l.quantity}`).join(", ")})`}.
       </p>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="mv-origen">{mode === "traslado" ? "Desde" : "Dónde"}</label>
+          <label className="form-label" htmlFor="mv-origen">{mode === "traslado" ? t("move.from") : t("move.where")}</label>
           <select id="mv-origen" value={desde} onChange={(e) => setOrigen(e.target.value)}>
             {lugares.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </select>
         </div>
         {mode === "traslado" ? (
           <div className="form-field">
-            <label className="form-label" htmlFor="mv-destino">Hacia</label>
+            <label className="form-label" htmlFor="mv-destino">{t("move.to")}</label>
             <select id="mv-destino" value={destino} onChange={(e) => setDestino(e.target.value)}>
-              <option value="">Elige…</option>
+              <option value="">{t("move.choose")}</option>
               {lugares.filter((l) => l.id !== desde).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           </div>
         ) : (
           <div className="form-field">
-            <label className="form-label" htmlFor="mv-sentido">Qué pasa</label>
+            <label className="form-label" htmlFor="mv-sentido">{t("move.whatHappens")}</label>
             <select id="mv-sentido" value={sentido} onChange={(e) => setSentido(e.target.value as "restar" | "sumar")}>
-              <option value="restar">Sale (hay menos)</option>
-              <option value="sumar">Entra (hay más)</option>
+              <option value="restar">{t("move.subtract")}</option>
+              <option value="sumar">{t("move.add")}</option>
             </select>
           </div>
         )}
         <div className="form-field">
-          <label className="form-label" htmlFor="mv-cant">Cantidad ({item.unit_label})</label>
+          <label className="form-label" htmlFor="mv-cant">{t("move.quantity", { unit: item.unit_label })}</label>
           <input id="mv-cant" inputMode="decimal" value={cantidad} onChange={(e) => setCantidad(e.target.value)}
-            placeholder={mode === "traslado" ? `Hay ${hay}` : ""} />
+            placeholder={mode === "traslado" ? t("move.have", { count: hay }) : ""} />
         </div>
       </div>
       {mode === "ajuste" && (
         <div className="form-field">
-          <label className="form-label" htmlFor="mv-motivo">Motivo</label>
+          <label className="form-label" htmlFor="mv-motivo">{t("move.reason")}</label>
           <select id="mv-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)}>
-            <option value="">Elige el motivo…</option>
+            <option value="">{t("move.pickReasonOpt")}</option>
             {Object.entries(cat?.adjustment_reasons ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
       )}
       <div className="form-field">
-        <label className="form-label" htmlFor="mv-nota">Nota{mode === "ajuste" && motivo === "other" ? "" : " (opcional)"}</label>
+        <label className="form-label" htmlFor="mv-nota">{t("move.note")}{mode === "ajuste" && motivo === "other" ? "" : t("move.optional")}</label>
         <input id="mv-nota" value={nota} maxLength={2000} onChange={(e) => setNota(e.target.value)} />
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {hecho && <div className="info-banner" role="status">{hecho}</div>}
       <div className="acta-actions">
         <button type="button" className="acta-btn is-primary" disabled={guardar.isPending} onClick={() => guardar.mutate()}>
-          {guardar.isPending ? "Guardando…" : mode === "traslado" ? "Trasladar" : "Registrar ajuste"}
+          {guardar.isPending ? t("move.saving") : mode === "traslado" ? t("move.transfer") : t("move.saveAdjust")}
         </button>
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cerrar</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("move.close")}</button>
       </div>
     </article>
   );

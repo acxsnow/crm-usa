@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { useAuth } from "@/features/auth/AuthContext";
 import { apiClient } from "@/lib/apiClient";
@@ -9,10 +10,10 @@ import { ageLabel, geocodeProjects, getMapPeople, getMapProjects, getMapRoute, l
   type MapProject } from "@/features/attendance/api";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { LeafletMap, type MapLine, type MapMarker } from "./LeafletMap";
-import { PROJECT_STATUS_LABELS } from "@/types/fieldOps";
 import "@/features/attendance/attendance.css";
 
-const ESTADOS: Record<string, string> = PROJECT_STATUS_LABELS;
+// Estados de la obra; la etiqueta sale de `map:projectStatus.*`.
+const ESTADOS = ["planning", "scheduled", "in_progress", "completed", "cancelled"] as const;
 const TONO: Record<string, MapMarker["tone"]> = { planning: "muted", scheduled: "info", in_progress: "warn",
   completed: "ok", cancelled: "muted" };
 
@@ -34,6 +35,8 @@ async function calendarProjectIds(dia: string): Promise<string[]> {
  * calendario y el orden sugerido de paradas de una persona.
  */
 export function OperationsMapPage() {
+  const { t } = useTranslation("map");
+  const estadoDe = (s: string) => ((ESTADOS as readonly string[]).includes(s) ? t(`projectStatus.${s as (typeof ESTADOS)[number]}`) : s);
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const [params] = useSearchParams();
@@ -69,19 +72,19 @@ export function OperationsMapPage() {
 
   const fijar = useMutation({
     mutationFn: ({ id, lat, lng }: { id: string; lat: number; lng: number }) => setProjectLocation(id, lat, lng),
-    onSuccess: () => { toast("Ubicación de la obra guardada"); setUbicando(null); qc.invalidateQueries({ queryKey: ["map-projects"] }); },
-    onError: () => toast("No se pudo guardar la ubicación."),
+    onSuccess: () => { toast(t("locationSaved")); setUbicando(null); qc.invalidateQueries({ queryKey: ["map-projects"] }); },
+    onError: () => toast(t("locationFailed")),
   });
   // Las que no traen el GPS de la visita, por su dirección (Censo de EE. UU.).
   const porDireccion = useMutation({
     mutationFn: (ids: string[]) => geocodeProjects(ids.slice(0, 25)),
     onSuccess: (r) => {
       toast(r.not_found.length
-        ? `${r.located.length} ubicadas por dirección; ${r.not_found.length} sin encontrar: fíjalas en el mapa.`
-        : `${r.located.length} ${r.located.length === 1 ? "obra ubicada" : "obras ubicadas"} por dirección.`);
+        ? t("geoPartial", { located: r.located.length, missing: r.not_found.length })
+        : t("geoDone", { count: r.located.length }));
       qc.invalidateQueries({ queryKey: ["map-projects"] });
     },
-    onError: (e) => toast(apiErrorMessage(e, "No se pudo ubicar por dirección.")),
+    onError: (e) => toast(apiErrorMessage(e, t("geoFailed"))),
   });
 
   function empezarAFijar(p: MapProject) {
@@ -95,15 +98,15 @@ export function OperationsMapPage() {
     for (const p of obras?.projects ?? []) {
       if (p.latitude == null || p.longitude == null) continue;
       ms.push({ id: `p-${p.id}`, lat: p.latitude, lng: p.longitude, kind: "project", tone: TONO[p.status] ?? "info",
-        lines: [p.title, p.customer_name, p.address, `${ESTADOS[p.status] ?? p.status}${p.technician_name ? ` · ${p.technician_name}` : ""}`],
-        link: { href: `/projects/${p.id}`, label: "Abrir obra" } });
+        lines: [p.title, p.customer_name, p.address, `${estadoDe(p.status)}${p.technician_name ? ` · ${p.technician_name}` : ""}`],
+        link: { href: `/projects/${p.id}`, label: t("openJob") } });
     }
     for (const u of ubicaciones ?? []) {
       if (persona && u.user_id !== persona) continue;
       ms.push({ id: `u-${u.user_id}`, lat: u.latitude, lng: u.longitude, kind: "person", badge: iniciales(u.user_name),
         tone: u.fresh ? "ok" : "muted",
-        lines: [u.user_name, `${u.fresh ? "Ubicación reciente" : "Última ubicación conocida"} · ${ageLabel(u.age_minutes)}`,
-          u.shift_open ? "Turno abierto" : "Sin turno abierto", u.accuracy_m ? `Precisión ±${Math.round(u.accuracy_m)} m` : ""]
+        lines: [u.user_name, `${u.fresh ? t("freshLocation") : t("lastKnown")} · ${ageLabel(u.age_minutes)}`,
+          u.shift_open ? t("shiftOpen") : t("noShift"), u.accuracy_m ? t("accuracy", { meters: Math.round(u.accuracy_m) }) : ""]
           .filter(Boolean) });
     }
     if (ruta && recorrido) {
@@ -112,96 +115,95 @@ export function OperationsMapPage() {
         if (s.latitude == null || s.longitude == null) return;
         const aqui: [number, number] = [s.latitude, s.longitude];
         ms.push({ id: `r-${s.id}`, lat: s.latitude, lng: s.longitude, kind: "origin", badge: String(i + 1), tone: "brand",
-          lines: [`Parada ${i + 1}: ${s.title}`, s.address, s.km_from_previous != null ? `${s.km_from_previous} km en línea recta` : ""]
+          lines: [t("stop", { n: i + 1, title: s.title }), s.address, s.km_from_previous != null ? t("straightKm", { km: s.km_from_previous }) : ""]
             .filter(Boolean) });
         if (previo) ls.push({ id: `l-${s.id}`, from: previo, to: aqui, dashed: true });
         previo = aqui;
       });
     }
     return { markers: ms, lines: ls };
-  }, [obras, ubicaciones, persona, ruta, recorrido]);
+  }, [obras, ubicaciones, persona, ruta, recorrido, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="att-page is-wide">
-      <PageHeader title="Mapa operativo" description="Personal en su última ubicación conocida y obras por estado. Se actualiza cada 30 segundos." />
+      <PageHeader title={t("title")} description={t("description")} />
       <div className="att-filters">
-        <div className="att-segment" role="group" aria-label="Qué obras">
+        <div className="att-segment" role="group" aria-label={t("whichJobs")}>
           <button type="button" aria-pressed={modo === "abiertas"} className={modo === "abiertas" ? "is-on" : ""}
-            onClick={() => setModo("abiertas")}>Obras abiertas</button>
+            onClick={() => setModo("abiertas")}>{t("openJobs")}</button>
           <button type="button" aria-pressed={modo === "dia"} className={modo === "dia" ? "is-on" : ""}
-            onClick={() => setModo("dia")}>Día del calendario</button>
+            onClick={() => setModo("dia")}>{t("calendarDay")}</button>
         </div>
-        {(modo === "dia" || ruta) && <label className="att-field">Día<input type="date" value={dia} onChange={(e) => setDia(e.target.value)} /></label>}
+        {(modo === "dia" || ruta) && <label className="att-field">{t("day")}<input type="date" value={dia} onChange={(e) => setDia(e.target.value)} /></label>}
         {veGente && (
-          <label className="att-field">Persona
+          <label className="att-field">{t("person")}
             <select value={persona} onChange={(e) => setPersona(e.target.value)}>
-              <option value="">Todas</option>
+              <option value="">{t("all")}</option>
               {(gente ?? []).map((p) => <option key={p.id} value={p.id}>{p.full_name}</option>)}
             </select>
           </label>
         )}
-        <label className="att-field">Cliente<input value={cliente} maxLength={100} onChange={(e) => setCliente(e.target.value)}
-          placeholder="Nombre del cliente" /></label>
-        <label className="att-field">Estado
+        <label className="att-field">{t("customer")}<input value={cliente} maxLength={100} onChange={(e) => setCliente(e.target.value)}
+          placeholder={t("customerPlaceholder")} /></label>
+        <label className="att-field">{t("status")}
           <select value={estado} onChange={(e) => setEstado(e.target.value)}>
-            <option value="">{modo === "abiertas" ? "Abiertas" : "Todos"}</option>
-            {Object.entries(ESTADOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            <option value="">{modo === "abiertas" ? t("allOpen") : t("allStatuses")}</option>
+            {ESTADOS.map((k) => <option key={k} value={k}>{t(`projectStatus.${k}`)}</option>)}
           </select>
         </label>
         <label className="att-check"><input type="checkbox" checked={ruta} onChange={(e) => setRuta(e.target.checked)} />
-          Orden sugerido del día</label>
+          {t("suggestedRoute")}</label>
       </div>
 
       <div ref={mapaRef}>
         {ubicando && (
           <p className="att-banner is-info" role="status">
-            <strong>Paso 2 de 2:</strong> toca el mapa donde esta «{ubicando.title}» para guardar el punto.
-            <button type="button" className="att-btn is-link" onClick={() => setUbicando(null)}>Cancelar</button>
+            <strong>{t("step2")}</strong> {t("tapMap", { title: ubicando.title })}
+            <button type="button" className="att-btn is-link" onClick={() => setUbicando(null)}>{t("cancel")}</button>
           </p>
         )}
-        <LeafletMap label="Mapa operativo" markers={markers} lines={lines} height="min(68vh, 620px)" fit={!ubicando}
+        <LeafletMap label={t("title")} markers={markers} lines={lines} height="min(68vh, 620px)" fit={!ubicando}
           onMapClick={ubicando ? (lat, lng) => fijar.mutate({ id: ubicando.id, lat, lng }) : undefined} />
       </div>
 
       <div className="att-legend">
-        <span><i className="map-dot tone-ok" />Persona, ubicación reciente (menos de 15 min)</span>
-        <span><i className="map-dot tone-muted" />Persona, última ubicación conocida</span>
-        <span><i className="map-dot tone-info" />Obra agendada</span>
-        <span><i className="map-dot tone-warn" />Obra en curso</span>
+        <span><i className="map-dot tone-ok" />{t("legendFresh")}</span>
+        <span><i className="map-dot tone-muted" />{t("legendLast")}</span>
+        <span><i className="map-dot tone-info" />{t("legendScheduled")}</span>
+        <span><i className="map-dot tone-warn" />{t("legendInProgress")}</span>
       </div>
 
       {ruta && (
         <section className="att-card" aria-labelledby="att-ruta">
-          <h2 id="att-ruta">Orden sugerido del día</h2>
-          {veGente && !persona ? <p className="att-muted">Elige una persona.</p> : recorrido ? (
+          <h2 id="att-ruta">{t("suggestedRoute")}</h2>
+          {veGente && !persona ? <p className="att-muted">{t("pickPerson")}</p> : recorrido ? (
             <>
-              <p className="att-muted">Por distancia en línea recta desde su última ubicación, no por tiempo de manejo.
-                Total estimado: <strong>{recorrido.total_km} km</strong>.</p>
+              <p className="att-muted">{t("routeNote")} <strong>{recorrido.total_km} km</strong>.</p>
               <ol className="att-list">{recorrido.stops.map((s) => (
-                <li key={s.id}>{s.title} <span className="att-muted">· {s.address || "sin dirección"}
-                  {s.km_from_previous != null ? ` · ${s.km_from_previous} km` : " · sin coordenadas"}</span></li>))}</ol>
-              {!recorrido.stops.length && <p className="att-muted">No tiene obras ese día.</p>}
+                <li key={s.id}>{s.title} <span className="att-muted">· {s.address || t("noAddress")}
+                  {s.km_from_previous != null ? ` · ${s.km_from_previous} km` : t("noCoords")}</span></li>))}</ol>
+              {!recorrido.stops.length && <p className="att-muted">{t("noJobsDay")}</p>}
               {recorrido.directions_url && <a className="att-btn is-primary" href={recorrido.directions_url} target="_blank"
-                rel="noreferrer noopener">Abrir la ruta en Google Maps</a>}
+                rel="noreferrer noopener">{t("openGoogle")}</a>}
             </>
-          ) : <p>Calculando…</p>}
+          ) : <p>{t("calculating")}</p>}
         </section>
       )}
 
       {!!obras?.unlocated.length && (
         <section className="att-card" aria-labelledby="att-sin-ubicar">
-          <h2 id="att-sin-ubicar">Obras sin ubicar ({obras.unlocated.length})</h2>
-          <p className="att-muted">No tienen el GPS de la visita del vendedor.{puedeUbicar
-            ? " «Ubicar por dirección» intenta ubicarlas por su dirección en lotes de hasta 25 por clic. Si alguna no aparece, usa «Elegir punto en el mapa» y luego toca el mapa para guardarla."
+          <h2 id="att-sin-ubicar">{t("unlocated", { count: obras.unlocated.length })}</h2>
+          <p className="att-muted">{t("unlocatedNote")}{puedeUbicar
+            ? t("unlocatedHelp")
             : ""}</p>
           {puedeUbicar && (
             <p><button type="button" className="att-btn is-primary" disabled={porDireccion.isPending}
               onClick={() => porDireccion.mutate(obras.unlocated.map((p) => p.id))}>
-              {porDireccion.isPending ? "Ubicando…" : "Ubicar por dirección"}</button></p>
+              {porDireccion.isPending ? t("locating") : t("locateByAddress")}</button></p>
           )}
           <ul className="att-list">{obras.unlocated.map((p) => (
-            <li key={p.id}><a href={`/projects/${p.id}`}>{p.title}</a> <span className="att-muted">· {p.address || "sin dirección"}</span>
-              {puedeUbicar && <button type="button" className="att-btn is-link" onClick={() => empezarAFijar(p)}>Elegir punto en el mapa</button>}</li>
+            <li key={p.id}><a href={`/projects/${p.id}`}>{p.title}</a> <span className="att-muted">· {p.address || t("noAddress")}</span>
+              {puedeUbicar && <button type="button" className="att-btn is-link" onClick={() => empezarAFijar(p)}>{t("pickPoint")}</button>}</li>
           ))}</ul>
         </section>
       )}

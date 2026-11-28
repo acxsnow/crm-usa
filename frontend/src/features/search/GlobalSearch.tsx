@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { Icon } from "@/components/ui/Icon";
 import { hasAnyPermission } from "@/config/navigation";
@@ -29,6 +30,7 @@ const ESPERA_MS = 300;
  * respuesta del texto que está escrito.
  */
 export function GlobalSearch() {
+  const { t } = useTranslation("search");
   const { user } = useAuth();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
@@ -43,8 +45,8 @@ export function GlobalSearch() {
 
   const limpio = texto.trim().replace(/\s+/g, " ");
   useEffect(() => {
-    const t = setTimeout(() => setBuscado(limpio), ESPERA_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setBuscado(limpio), ESPERA_MS);
+    return () => clearTimeout(timer);
   }, [limpio]);
 
   const listo = buscado.length >= SEARCH_MIN_LENGTH;
@@ -133,44 +135,43 @@ export function GlobalSearch() {
   let indice = -1;
   return (
     <div ref={contenedor} className={`global-search${movil ? " is-mobile-open" : ""}`}>
-      <button type="button" className="global-search-trigger" aria-label="Buscar"
+      <button type="button" className="global-search-trigger" aria-label={t("search")}
         onClick={() => { setMovil(true); setAbierto(true); }}>
         <Icon name="search" />
       </button>
       <div className="topbar-search global-search-box">
         <Icon name="search" />
-        <input ref={caja} type="search" role="combobox" aria-label="Buscar en toda la aplicación"
+        <input ref={caja} type="search" role="combobox" aria-label={t("boxLabel")}
           aria-expanded={verLista} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={activoId}
-          placeholder="Buscar clientes, expedientes, obras, facturas…" autoComplete="off" enterKeyHint="search"
+          placeholder={t("placeholder")} autoComplete="off" enterKeyHint="search"
           value={texto} maxLength={100}
           onChange={(e) => { setTexto(e.target.value); setAbierto(true); }}
           onFocus={() => setAbierto(true)} onKeyDown={teclas} />
         <kbd className="global-search-hint" aria-hidden="true">/</kbd>
         {movil && (
           <button type="button" className="global-search-close" onClick={() => { setMovil(false); setAbierto(false); }}>
-            Cerrar
+            {t("close")}
           </button>
         )}
       </div>
 
       {(verLista || movil) && (
-        <div className="global-search-panel" id={listId} role="listbox" aria-label="Resultados de la búsqueda">
+        <div className="global-search-panel" id={listId} role="listbox" aria-label={t("results")}>
           {limpio.length < SEARCH_MIN_LENGTH ? (
-            <p className="global-search-note">Escribe al menos {SEARCH_MIN_LENGTH} letras: nombre, dirección, número de
-              expediente, factura, código de artículo…</p>
+            <p className="global-search-note">{t("minLength", { count: SEARCH_MIN_LENGTH })}</p>
           ) : pendiente && !isError ? (
-            <p className="global-search-note" role="status">Buscando…</p>
+            <p className="global-search-note" role="status">{t("searching")}</p>
           ) : isError ? (
-            <p className="global-search-note" role="alert">No se pudo buscar. Revisa la conexión e inténtalo otra vez.</p>
+            <p className="global-search-note" role="alert">{t("failed")}</p>
           ) : grupos.length === 0 ? (
-            <p className="global-search-note">Nada con «{buscado}».</p>
+            <p className="global-search-note">{t("none", { query: buscado })}</p>
           ) : (
             grupos.map((g) => (
               <section key={g.key} className="global-search-group" role="group" aria-label={g.label}>
                 <header>
                   <span>{g.label}</span>
                   <button type="button" className="link-button" onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => ir(g.more_url)}>Ver todos</button>
+                    onClick={() => ir(g.more_url)}>{t("seeAll")}</button>
                 </header>
                 {g.results.map((r) => {
                   indice += 1;

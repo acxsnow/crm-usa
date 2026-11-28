@@ -1,0 +1,15 @@
+{
+  "viewChanges": "View changes ({{count}})",
+  "before": "(before)",
+  "from": "From {{ip}}",
+  "system": "System",
+  "action": "Action",
+  "actionPlaceholder": "E.g. login, invited",
+  "actor": "User",
+  "date": "Date",
+  "entity": "Record",
+  "changes": "Changes",
+  "title": "Audit log",
+  "subtitle": "History of relevant actions: sign-ins, password changes, invitations, activations and settings changes.",
+  "empty": "No events to show."
+}

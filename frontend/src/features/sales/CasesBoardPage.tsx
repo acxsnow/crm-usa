@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import "../billing/billing.css";
 import "./sales.css";
@@ -24,10 +25,9 @@ const VENTANA = 2;
 /** Distancia (px) al borde de la columna a la que se pide la página siguiente o anterior. */
 const MARGEN = 120;
 
-const SUB: Record<string, string> = {
-  returned: "Devuelto", pending_review: "En revisión", ready_to_submit: "Listo para el programa",
-  submitted_to_program: "En el programa", program_review: "Revisión del programa",
-};
+// Sub-estados que se marcan en la tarjeta (`sales:boardSub.*`).
+const SUB = ["returned", "pending_review", "ready_to_submit", "submitted_to_program", "program_review"] as const;
+const esSub = (s: string): s is (typeof SUB)[number] => (SUB as readonly string[]).includes(s);
 
 type Tarjeta = BoardColumn["cases"][number];
 
@@ -38,6 +38,7 @@ type Tarjeta = BoardColumn["cases"][number];
  * programa y búsqueda (en el servidor, también para los totales).
  */
 export function CasesBoardPage() {
+  const { t } = useTranslation("sales");
   const { hasPermission } = useAuth();
   const [tempranos, setTempranos] = useState(false);
   const [buscar, setBuscar] = useState("");
@@ -88,45 +89,45 @@ export function CasesBoardPage() {
     <div className="billing-page board-page">
       <header className="billing-head board-head">
         <div>
-          <h1>Expedientes</h1>
-          <p>Cada puerta con su etapa. {veTodos ? "Todos los vendedores." : "Los tuyos."}</p>
+          <h1>{t("board.title")}</h1>
+          <p>{t("board.lead")} {veTodos ? t("board.leadAll") : t("board.leadMine")}</p>
         </div>
         <div className="acta-actions">
-          <label className="billing-check"><input type="checkbox" checked={tempranos} onChange={(e) => setTempranos(e.target.checked)} /> Mostrar puertas cerradas</label>
-          {hasPermission("cases.create") && <Link to="/sales/visit" className="acta-btn is-primary">Tocar puerta</Link>}
+          <label className="billing-check"><input type="checkbox" checked={tempranos} onChange={(e) => setTempranos(e.target.checked)} /> {t("board.showClosed")}</label>
+          {hasPermission("cases.create") && <Link to="/sales/visit" className="acta-btn is-primary">{t("board.knock")}</Link>}
         </div>
       </header>
 
       <div className="board-filters" role="search">
-        <input type="search" aria-label="Buscar expedientes" placeholder="Buscar por expediente, dirección, ciudad o cliente"
+        <input type="search" aria-label={t("board.searchLabel")} placeholder={t("board.searchPlaceholder")}
           value={buscar} onChange={(e) => setBuscar(e.target.value)} />
         {puedeVendedores && (
-          <select aria-label="Vendedor" value={vendedor} onChange={(e) => setVendedor(e.target.value)}>
-            <option value="">Todos los vendedores</option>
+          <select aria-label={t("board.salesRep")} value={vendedor} onChange={(e) => setVendedor(e.target.value)}>
+            <option value="">{t("board.allSalesReps")}</option>
             {(vendedores?.items ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
           </select>
         )}
         {puedeProgramas && (
-          <select aria-label="Programa" value={programa} onChange={(e) => setPrograma(e.target.value)}>
-            <option value="">Todos los programas</option>
+          <select aria-label={t("board.program")} value={programa} onChange={(e) => setPrograma(e.target.value)}>
+            <option value="">{t("board.allPrograms")}</option>
             {(programas ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         )}
-        <select aria-label="Origen" value={origen} onChange={(e) => setOrigen(e.target.value as "" | "companycam" | "app")}>
-          <option value="">Todos los orígenes</option>
-          <option value="app">Creados en la app</option>
-          <option value="companycam">Importados de CompanyCam</option>
+        <select aria-label={t("board.source")} value={origen} onChange={(e) => setOrigen(e.target.value as "" | "companycam" | "app")}>
+          <option value="">{t("board.allSources")}</option>
+          <option value="app">{t("board.sourceApp")}</option>
+          <option value="companycam">{t("board.sourceCompanycam")}</option>
         </select>
         {hayFiltros && (
           <button type="button" className="acta-btn is-quiet" onClick={() => { setBuscar(""); setQ(""); setVendedor(""); setPrograma(""); setOrigen(""); }}>
-            Borrar filtros
+            {t("board.clearFilters")}
           </button>
         )}
       </div>
 
-      {isLoading ? <SkeletonRows rows={6} label="Cargando expedientes…" /> : (
+      {isLoading ? <SkeletonRows rows={6} label={t("board.loading")} /> : (
         <>
-          <div className="board-stages" role="tablist" aria-label="Etapas">
+          <div className="board-stages" role="tablist" aria-label={t("board.stages")}>
             {columnas.map((col) => (
               <button key={col.code} type="button" role="tab" aria-selected={etapaVisible === col.code}
                 className={etapaVisible === col.code ? "board-stage is-active" : "board-stage"} onClick={() => setEtapa(col.code)}>
@@ -150,6 +151,7 @@ export function CasesBoardPage() {
 function ColumnaPaginada({ col, tempranos, filtros, revisa, actual }: {
   col: BoardColumn; tempranos: boolean; filtros: BoardFilters; revisa: boolean; actual: boolean;
 }) {
+  const { t } = useTranslation("sales");
   // `primera`: número de la primera página cargada (0 = la más reciente).
   const [primera, setPrimera] = useState(0);
   const [paginas, setPaginas] = useState<Tarjeta[][]>([col.cases]);
@@ -219,28 +221,28 @@ function ColumnaPaginada({ col, tempranos, filtros, revisa, actual }: {
     <section className={actual ? "board-col is-current" : "board-col"} aria-label={col.label}>
       <h2><span>{col.label}</span><span className="billing-count">{col.count}</span></h2>
       {col.count > tarjetas.length && tarjetas.length > 0 && (
-        <p className="board-range" aria-live="polite">{desde + 1}–{desde + tarjetas.length} de {col.count}</p>
+        <p className="board-range" aria-live="polite">{t("board.range", { from: desde + 1, to: desde + tarjetas.length, total: col.count })}</p>
       )}
       <div ref={caja} className="board-col-scroll" onScroll={alDesplazar}>
-        {hayAntes && <p className="board-edge">{cargando ? "Cargando…" : "Sube para ver los anteriores"}</p>}
-        {tarjetas.length === 0 && <p className="acta-empty">Vacío</p>}
+        {hayAntes && <p className="board-edge">{cargando ? t("common.loading") : t("board.scrollUp")}</p>}
+        {tarjetas.length === 0 && <p className="acta-empty">{t("board.empty")}</p>}
         <ul>
           {tarjetas.map((c) => (
             <li key={c.id} data-case={c.id}>
               <Link to={(revisa && col.code !== "new_prospect") || c.source === "companycam" ? `/cases/${c.id}/review` : `/cases/${c.id}/form`} className="board-card">
                 <strong>{c.customer_name ?? c.address ?? c.case_number}</strong>
-                {c.source === "companycam" && <span className="billing-chip is-withdrawn">Importado de CompanyCam</span>}
+                {c.source === "companycam" && <span className="billing-chip is-withdrawn">{t("common.importedBadge")}</span>}
                 <small>{c.case_number}{c.program_name ? ` · ${c.program_name}` : ""}</small>
                 {c.customer_name && <small>{c.address}</small>}
-                {c.substatus_code && SUB[c.substatus_code] && (
-                  <span className={`billing-chip ${c.substatus_code === "returned" ? "is-rejected" : "is-submitted"}`}>{SUB[c.substatus_code]}</span>
+                {c.substatus_code && esSub(c.substatus_code) && (
+                  <span className={`billing-chip ${c.substatus_code === "returned" ? "is-rejected" : "is-submitted"}`}>{t(`boardSub.${c.substatus_code}`)}</span>
                 )}
                 <ApprovalDays wait={c.approval_wait} />
               </Link>
             </li>
           ))}
         </ul>
-        {hayDespues && <p className="board-edge">{cargando ? "Cargando…" : "Baja para ver más"}</p>}
+        {hayDespues && <p className="board-edge">{cargando ? t("common.loading") : t("board.scrollDown")}</p>}
       </div>
     </section>
   );

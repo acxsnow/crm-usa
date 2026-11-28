@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import "../billing/billing.css";
 import "./programs.css";
@@ -10,7 +11,7 @@ import { listUsers } from "@/features/users/api";
 import { shortDay } from "@/features/billing/billingApi";
 import type { Program } from "@/types/programs";
 import {
-  VERSION_STATUS,
+  versionStatusLabel,
   createProgram,
   createTerms,
   createVersion,
@@ -37,16 +38,17 @@ import { CitySuggestions } from "@/components/CitySuggestions";
  * preguntas que los programas reutilizan.
  */
 export function ProgramsPage() {
+  const { t } = useTranslation("programs");
   const [params, setParams] = useSearchParams();
   const tab = params.get("tab") === "fields" ? "fields" : "programs";
   return (
     <div className="billing-page">
       <header className="billing-head">
-        <h1>Configuración de programas</h1>
-        <p>Qué pregunta cada programa, en qué orden, con qué términos y en qué zonas se vende.</p>
+        <h1>{t("page.title")}</h1>
+        <p>{t("page.lead")}</p>
       </header>
-      <nav className="billing-tabs" role="tablist" aria-label="Secciones">
-        {[["programs", "Programas"], ["fields", "Catálogo de campos"]].map(([k, l]) => (
+      <nav className="billing-tabs" role="tablist" aria-label={t("page.sections")}>
+        {[["programs", t("page.tabPrograms")], ["fields", t("page.tabFields")]].map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k}
             className={`billing-tab${tab === k ? " is-active" : ""}`}
             onClick={() => setParams(k === "programs" ? {} : { tab: k })}>{l}</button>
@@ -58,6 +60,7 @@ export function ProgramsPage() {
 }
 
 function ProgramsTab() {
+  const { t } = useTranslation("programs");
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const puede = hasPermission("programs.manage");
@@ -74,16 +77,15 @@ function ProgramsTab() {
     onError: (e) => setError(apiErrorMessage(e)),
   });
 
-  if (isLoading) return <p className="acta-empty">Cargando…</p>;
+  if (isLoading) return <p className="acta-empty">{t("page.loading")}</p>;
   if (!programas?.length) {
     return (
       <section className="acta billing-list">
-        <h2 className="acta-title">Todavía no hay programas</h2>
-        <p className="acta-lead">Carga las plantillas del sistema: Eficiencia de Arizona y TECH Clean California con su
-          formulario completo y el catálogo de campos. Después se ajustan desde aquí.</p>
+        <h2 className="acta-title">{t("page.noPrograms")}</h2>
+        <p className="acta-lead">{t("page.noProgramsLead")}</p>
         {error && <p className="form-error">{error}</p>}
         {puede && <button type="button" className="acta-btn is-primary" onClick={() => instalar.mutate()}
-          disabled={instalar.isPending}>{instalar.isPending ? "Cargando…" : "Cargar plantillas del sistema"}</button>}
+          disabled={instalar.isPending}>{instalar.isPending ? t("page.loading") : t("page.loadTemplates")}</button>}
       </section>
     );
   }
@@ -91,17 +93,17 @@ function ProgramsTab() {
   const actual = programas.find((p) => p.id === elegido);
   return (
     <div className="program-layout">
-      <nav className="program-nav" aria-label="Programas">
+      <nav className="program-nav" aria-label={t("page.programs")}>
         {programas.map((p) => (
           <button key={p.id} type="button" aria-current={p.id === elegido ? "true" : undefined}
             className={`program-nav-item${p.id === elegido ? " is-on" : ""}`} onClick={() => { setElegido(p.id); setNuevo(false); }}>
             <strong>{p.name}</strong>
             <span className={p.published_version ? undefined : "is-missing"}>
-              {p.code} · {p.published_version ? `formulario v${p.published_version}` : "sin formulario publicado"}
+              {p.code} · {p.published_version ? t("page.formVersion", { version: p.published_version }) : t("page.noPublished")}
             </span>
           </button>
         ))}
-        {puede && !nuevo && <button type="button" className="acta-btn is-line" onClick={() => setNuevo(true)}>+ Nuevo programa</button>}
+        {puede && !nuevo && <button type="button" className="acta-btn is-line" onClick={() => setNuevo(true)}>{t("page.newProgram")}</button>}
       </nav>
       {nuevo ? <NewProgram onDone={(id) => { setNuevo(false); setElegido(id); }} onCancel={() => setNuevo(false)} />
         : actual && <ProgramSheet key={actual.id} program={actual} />}
@@ -110,6 +112,7 @@ function ProgramsTab() {
 }
 
 function NewProgram({ onDone, onCancel }: { onDone: (id: string) => void; onCancel: () => void }) {
+  const { t } = useTranslation("programs");
   const qc = useQueryClient();
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -121,16 +124,16 @@ function NewProgram({ onDone, onCancel }: { onDone: (id: string) => void; onCanc
   });
   return (
     <article className="acta program-sheet">
-      <header className="acta-header"><h2 className="acta-title">Nuevo programa</h2></header>
+      <header className="acta-header"><h2 className="acta-title">{t("page.newProgramTitle")}</h2></header>
       {error && <p className="form-error">{error}</p>}
       <form className="program-inline-form" onSubmit={(e) => { e.preventDefault(); crear.mutate(); }}>
-        <div className="field"><label htmlFor="np-name">Nombre</label>
+        <div className="field"><label htmlFor="np-name">{t("page.name")}</label>
           <input id="np-name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="GoZero" autoFocus /></div>
-        <div className="field"><label htmlFor="np-code">Código (no cambia después)</label>
+        <div className="field"><label htmlFor="np-code">{t("page.code")}</label>
           <input id="np-code" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="GOZERO" /></div>
         <div className="acta-actions">
-          <button type="button" className="acta-btn is-quiet" onClick={onCancel}>Cancelar</button>
-          <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>Crear programa</button>
+          <button type="button" className="acta-btn is-quiet" onClick={onCancel}>{t("page.cancel")}</button>
+          <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>{t("page.createProgram")}</button>
         </div>
       </form>
     </article>
@@ -147,19 +150,20 @@ function Section({ title, lead, action, children }: { title: string; lead: strin
 }
 
 function ProgramSheet({ program }: { program: Program }) {
+  const { t } = useTranslation("programs");
   const [error, setError] = useState<string | null>(null);
   return (
     <article className="acta program-sheet" aria-label={program.name}>
       <header className="acta-header">
         <div className="acta-title-row">
           <h2 className="acta-title">{program.name}</h2>
-          <span className={`billing-chip ${program.active ? "is-paid" : "is-void"}`}>{program.active ? "Activo" : "Inactivo"}</span>
+          <span className={`billing-chip ${program.active ? "is-paid" : "is-void"}`}>{program.active ? t("page.active") : t("page.inactive")}</span>
         </div>
         <dl className="acta-meta">
-          <div><dt>Código</dt><dd className="acta-data">{program.code}</dd></div>
-          <div><dt>Lo ve el cliente como</dt><dd>{program.customer_facing_name ?? program.name}</dd></div>
-          <div><dt>Funder</dt><dd>{program.funder_name ?? "—"}</dd></div>
-          <div><dt>Formulario vigente</dt><dd>{program.published_version ? `Versión ${program.published_version}` : "Ninguno publicado"}</dd></div>
+          <div><dt>{t("page.codeLabel")}</dt><dd className="acta-data">{program.code}</dd></div>
+          <div><dt>{t("page.customerSees")}</dt><dd>{program.customer_facing_name ?? program.name}</dd></div>
+          <div><dt>{t("page.funder")}</dt><dd>{program.funder_name ?? "—"}</dd></div>
+          <div><dt>{t("page.currentForm")}</dt><dd>{program.published_version ? t("page.versionN", { version: program.published_version }) : t("page.nonePublished")}</dd></div>
         </dl>
       </header>
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -174,6 +178,7 @@ function ProgramSheet({ program }: { program: Program }) {
 type P = { program: Program; onError: (m: string | null) => void };
 
 function Versions({ program, onError }: P) {
+  const { t } = useTranslation("programs");
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const { data } = useQuery({ queryKey: programKeys.part(program.id, "versions"), queryFn: () => listVersions(program.id) });
@@ -185,18 +190,18 @@ function Versions({ program, onError }: P) {
   const versiones = [...(data ?? [])].reverse();
   const hayBorrador = versiones.some((v) => v.status === "draft");
   return (
-    <Section title="Formulario del vendedor" lead="Cada versión publicada queda congelada: los expedientes guardan con cuál se llenaron. Para cambiar algo se crea una versión nueva que copia la vigente."
+    <Section title={t("page.formTitle")} lead={t("page.formLead")}
       action={hasPermission("workflows.manage") && !hayBorrador
-        ? <button type="button" className="acta-btn is-line" onClick={() => crear.mutate()} disabled={crear.isPending}>+ Nueva versión</button> : undefined}>
-      {versiones.length === 0 && <p className="acta-empty">Sin formulario todavía.</p>}
+        ? <button type="button" className="acta-btn is-line" onClick={() => crear.mutate()} disabled={crear.isPending}>{t("page.newVersion")}</button> : undefined}>
+      {versiones.length === 0 && <p className="acta-empty">{t("page.noForm")}</p>}
       <ul className="version-list">
         {versiones.map((v) => (
           <li key={v.id} className={`is-${v.status}`}>
             <Link to={`/programs/versions/${v.id}`}>
-              <strong>Versión {v.version}</strong>
-              <span className={`billing-chip ${v.status === "published" ? "is-paid" : v.status === "draft" ? "is-draft" : "is-void"}`}>{VERSION_STATUS[v.status]}</span>
-              <span className="version-when">{v.published_at ? `publicada el ${shortDay(v.published_at)}` : `creada el ${shortDay(v.created_at)}`}</span>
-              <span className="version-go">{v.status === "draft" ? "Editar ›" : "Ver ›"}</span>
+              <strong>{t("page.versionN", { version: v.version })}</strong>
+              <span className={`billing-chip ${v.status === "published" ? "is-paid" : v.status === "draft" ? "is-draft" : "is-void"}`}>{versionStatusLabel(v.status)}</span>
+              <span className="version-when">{v.published_at ? t("page.publishedOn", { date: shortDay(v.published_at) }) : t("page.createdOn", { date: shortDay(v.created_at) })}</span>
+              <span className="version-go">{v.status === "draft" ? t("page.edit") : t("page.view")}</span>
             </Link>
           </li>
         ))}
@@ -206,6 +211,7 @@ function Versions({ program, onError }: P) {
 }
 
 function Terms({ program, onError }: P) {
+  const { t } = useTranslation("programs");
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const puede = hasPermission("programs.manage");
@@ -219,22 +225,22 @@ function Terms({ program, onError }: P) {
   const crear = useMutation({ mutationFn: () => createTerms(program.id, form), ...after });
   const publicar = useMutation({ mutationFn: (id: string) => publishTerms(id), ...after });
   return (
-    <Section title="Autorización y términos" lead="El texto exacto que acepta el cliente, por versión e idioma. Publicado ya no se edita."
-      action={puede && !nuevo ? <button type="button" className="acta-btn is-line" onClick={() => setNuevo(true)}>+ Nuevos términos</button> : undefined}>
-      {(data ?? []).length === 0 && !nuevo && <p className="acta-empty">Sin términos cargados.</p>}
+    <Section title={t("page.termsTitle")} lead={t("page.termsLead")}
+      action={puede && !nuevo ? <button type="button" className="acta-btn is-line" onClick={() => setNuevo(true)}>{t("page.newTerms")}</button> : undefined}>
+      {(data ?? []).length === 0 && !nuevo && <p className="acta-empty">{t("page.noTerms")}</p>}
       <ul className="version-list">
-        {(data ?? []).map((t) => (
-          <li key={t.id}>
-            <button type="button" className="version-row" onClick={() => setAbierto(abierto === t.id ? null : t.id)}>
-              <strong>{t.version} · {t.language === "es" ? "Español" : "Inglés"}</strong>
-              <span className={`billing-chip ${t.published_at ? "is-paid" : "is-draft"}`}>{t.published_at ? "Publicados" : "Borrador"}</span>
-              <span className="version-when">{t.title}</span>
-              <span className="version-go">{abierto === t.id ? "Cerrar" : "Leer"}</span>
+        {(data ?? []).map((term) => (
+          <li key={term.id}>
+            <button type="button" className="version-row" onClick={() => setAbierto(abierto === term.id ? null : term.id)}>
+              <strong>{term.version} · {term.language === "es" ? t("page.spanish") : t("page.english")}</strong>
+              <span className={`billing-chip ${term.published_at ? "is-paid" : "is-draft"}`}>{term.published_at ? t("page.published") : t("page.draft")}</span>
+              <span className="version-when">{term.title}</span>
+              <span className="version-go">{abierto === term.id ? t("page.close") : t("page.read")}</span>
             </button>
-            {abierto === t.id && (
+            {abierto === term.id && (
               <div className="terms-body">
-                <p>{t.body}</p>
-                {puede && !t.published_at && <button type="button" className="acta-btn is-primary" onClick={() => publicar.mutate(t.id)}>Publicar</button>}
+                <p>{term.body}</p>
+                {puede && !term.published_at && <button type="button" className="acta-btn is-primary" onClick={() => publicar.mutate(term.id)}>{t("page.publish")}</button>}
               </div>
             )}
           </li>
@@ -242,18 +248,18 @@ function Terms({ program, onError }: P) {
       </ul>
       {nuevo && (
         <form className="program-inline-form" onSubmit={(e) => { e.preventDefault(); crear.mutate(); }}>
-          <div className="field"><label htmlFor="t-ver">Versión</label>
+          <div className="field"><label htmlFor="t-ver">{t("page.version")}</label>
             <input id="t-ver" required value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} placeholder="2026.2" /></div>
-          <div className="field"><label htmlFor="t-lang">Idioma</label>
+          <div className="field"><label htmlFor="t-lang">{t("page.language")}</label>
             <select id="t-lang" value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value })}>
-              <option value="es">Español</option><option value="en">Inglés</option></select></div>
-          <div className="field program-span"><label htmlFor="t-title">Título</label>
+              <option value="es">{t("page.spanish")}</option><option value="en">{t("page.english")}</option></select></div>
+          <div className="field program-span"><label htmlFor="t-title">{t("page.titleLabel")}</label>
             <input id="t-title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
-          <div className="field program-span"><label htmlFor="t-body">Texto completo</label>
+          <div className="field program-span"><label htmlFor="t-body">{t("page.fullText")}</label>
             <textarea id="t-body" required value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} /></div>
           <div className="acta-actions">
-            <button type="button" className="acta-btn is-quiet" onClick={() => setNuevo(false)}>Cancelar</button>
-            <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>Guardar borrador</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => setNuevo(false)}>{t("page.cancel")}</button>
+            <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>{t("page.saveDraft")}</button>
           </div>
         </form>
       )}
@@ -262,6 +268,7 @@ function Terms({ program, onError }: P) {
 }
 
 function Zones({ program, onError }: P) {
+  const { t } = useTranslation("programs");
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const puede = hasPermission("zones.manage");
@@ -271,7 +278,7 @@ function Zones({ program, onError }: P) {
   const { data: usuarios } = useQuery({ queryKey: ["users-all"], queryFn: listUsers,
                                         enabled: hasPermission("users.read") || hasPermission("users.manage") });
   const vendedores = (usuarios?.items ?? []).filter((u) => u.roles.includes("salesperson") && u.status === "active");
-  const nombre = (id: string) => usuarios?.items.find((u) => u.id === id)?.full_name ?? "Vendedor";
+  const nombre = (id: string) => usuarios?.items.find((u) => u.id === id)?.full_name ?? t("page.salesRep");
   const [nueva, setNueva] = useState(false);
   const [form, setForm] = useState({ name: "", state: "AZ", city: "" });
   const estados = useStates();
@@ -284,31 +291,31 @@ function Zones({ program, onError }: P) {
   const alternar = useMutation({ mutationFn: ({ id, active }: { id: string; active: boolean }) => updateZone(id, { active }), ...after });
 
   return (
-    <Section title="Zonas de venta" lead="Parques y comunidades donde se vende este programa, con sus vendedores. Cada vendedor ve en su inicio sus programas y zonas."
-      action={puede && !nueva ? <button type="button" className="acta-btn is-line" onClick={() => setNueva(true)}>+ Agregar zona</button> : undefined}>
-      {(data ?? []).length === 0 && !nueva && <p className="acta-empty">Sin zonas: ningún vendedor verá este programa en su inicio.</p>}
+    <Section title={t("page.zonesTitle")} lead={t("page.zonesLead")}
+      action={puede && !nueva ? <button type="button" className="acta-btn is-line" onClick={() => setNueva(true)}>{t("page.addZone")}</button> : undefined}>
+      {(data ?? []).length === 0 && !nueva && <p className="acta-empty">{t("page.noZones")}</p>}
       <ul className="zone-list">
         {(data ?? []).map((z) => (
           <li key={z.id} className={z.active ? undefined : "is-off"}>
             <div className="zone-head">
-              <div><strong>{z.name}</strong><span>{[z.city, z.state].filter(Boolean).join(", ") || "Sin ubicación"}</span></div>
+              <div><strong>{z.name}</strong><span>{[z.city, z.state].filter(Boolean).join(", ") || t("page.noLocation")}</span></div>
               {puede && (
                 <div className="acta-actions">
                   <button type="button" className="acta-btn is-quiet" onClick={() => setAsignando(asignando === z.id ? null : z.id)}>
-                    {asignando === z.id ? "Listo" : "Vendedores"}
+                    {asignando === z.id ? t("page.done") : t("page.salesReps")}
                   </button>
-                  <button type="button" role="switch" aria-checked={z.active} aria-label={`${z.active ? "Desactivar" : "Activar"} ${z.name}`}
+                  <button type="button" role="switch" aria-checked={z.active} aria-label={z.active ? t("page.deactivateZone", { name: z.name }) : t("page.activateZone", { name: z.name })}
                     className={`req-switch${z.active ? " is-on" : ""}`} onClick={() => alternar.mutate({ id: z.id, active: !z.active })}><i /></button>
                 </div>
               )}
             </div>
             <div className="zone-people">
-              {z.salesperson_ids.length === 0 ? <span className="acta-empty">Sin vendedores</span>
+              {z.salesperson_ids.length === 0 ? <span className="acta-empty">{t("page.noSalesReps")}</span>
                 : z.salesperson_ids.map((id) => <span key={id} className="billing-file">{nombre(id)}</span>)}
             </div>
             {asignando === z.id && (
               <div className="zone-assign">
-                {vendedores.length === 0 && <span className="acta-empty">No hay vendedores activos (o no tienes permiso para ver el equipo).</span>}
+                {vendedores.length === 0 && <span className="acta-empty">{t("page.noActiveReps")}</span>}
                 {vendedores.map((u) => {
                   const on = z.salesperson_ids.includes(u.id);
                   return (
@@ -327,17 +334,17 @@ function Zones({ program, onError }: P) {
       {nueva && (
         <form className="program-inline-form" onSubmit={(e) => { e.preventDefault(); crear.mutate(); }}>
           {/* Estado → ciudad → parque: las ciudades sugeridas dependen del estado. */}
-          <div className="field"><label htmlFor="z-state">Estado</label>
+          <div className="field"><label htmlFor="z-state">{t("page.state")}</label>
             <select id="z-state" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} autoFocus>
               {estados.map(([code, name]) => <option key={code} value={code}>{name}</option>)}</select></div>
-          <div className="field"><label htmlFor="z-city">Ciudad</label>
+          <div className="field"><label htmlFor="z-city">{t("page.city")}</label>
             <input id="z-city" list="z-city-options" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="Phoenix" />
             <CitySuggestions id="z-city-options" state={form.state} value={form.city} /></div>
-          <div className="field"><label htmlFor="z-name">Parque o comunidad</label>
+          <div className="field"><label htmlFor="z-name">{t("page.park")}</label>
             <input id="z-name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Sunrise Mobile Park" /></div>
           <div className="acta-actions">
-            <button type="button" className="acta-btn is-quiet" onClick={() => setNueva(false)}>Cancelar</button>
-            <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>Guardar zona</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => setNueva(false)}>{t("page.cancel")}</button>
+            <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>{t("page.saveZone")}</button>
           </div>
         </form>
       )}
@@ -346,6 +353,7 @@ function Zones({ program, onError }: P) {
 }
 
 function Identity({ program, onError }: P) {
+  const { t } = useTranslation("programs");
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const [editando, setEditando] = useState(false);
@@ -365,30 +373,30 @@ function Identity({ program, onError }: P) {
       <input id={`pi-${k}`} value={(form[k] as string | null) ?? ""} onChange={(e) => setForm({ ...form, [k]: e.target.value })} /></div>
   );
   return (
-    <Section title="Identidad frente al cliente" lead="Quién aparece ante el cliente y en la factura. La organización que opera, el funder y quien factura pueden ser distintos."
-      action={hasPermission("programs.manage") && !editando ? <button type="button" className="acta-btn is-line" onClick={() => setEditando(true)}>Editar</button> : undefined}>
+    <Section title={t("page.identityTitle")} lead={t("page.identityLead")}
+      action={hasPermission("programs.manage") && !editando ? <button type="button" className="acta-btn is-line" onClick={() => setEditando(true)}>{t("page.editBtn")}</button> : undefined}>
       {!editando ? (
         <dl className="profile-view">
-          <div><dt>Nombre que ve el cliente</dt><dd>{program.customer_facing_name ?? program.name}</dd></div>
-          <div><dt>Funder</dt><dd>{program.funder_name ?? "—"}</dd></div>
-          <div><dt>Factura</dt><dd>{program.invoice_entity ?? "—"}</dd></div>
-          <div><dt>Estado</dt><dd>{program.active ? "Activo" : "Inactivo: no aparece a los vendedores"}</dd></div>
-          <div className="program-span"><dt>Texto de autorización</dt><dd className="profile-legal">{program.authorization_text ?? "Sin texto."}</dd></div>
+          <div><dt>{t("page.nameCustomer")}</dt><dd>{program.customer_facing_name ?? program.name}</dd></div>
+          <div><dt>{t("page.funder")}</dt><dd>{program.funder_name ?? "—"}</dd></div>
+          <div><dt>{t("page.invoice")}</dt><dd>{program.invoice_entity ?? "—"}</dd></div>
+          <div><dt>{t("page.status")}</dt><dd>{program.active ? t("page.active") : t("page.inactiveHidden")}</dd></div>
+          <div className="program-span"><dt>{t("page.authText")}</dt><dd className="profile-legal">{program.authorization_text ?? t("page.noText")}</dd></div>
         </dl>
       ) : (
         <form className="program-inline-form" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
-          {campo("name", "Nombre interno")}
-          {campo("customer_facing_name", "Nombre que ve el cliente")}
-          {campo("funder_name", "Funder")}
-          {campo("invoice_entity", "Entidad que factura")}
-          {campo("logo_url", "Logo (URL)")}
+          {campo("name", t("page.internalName"))}
+          {campo("customer_facing_name", t("page.nameCustomer"))}
+          {campo("funder_name", t("page.funder"))}
+          {campo("invoice_entity", t("page.invoice"))}
+          {campo("logo_url", t("page.logo"))}
           <label className="billing-check"><input type="checkbox" checked={Boolean(form.active)}
-            onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Activo</label>
-          <div className="field program-span"><label htmlFor="pi-auth">Texto de autorización</label>
+            onChange={(e) => setForm({ ...form, active: e.target.checked })} /> {t("page.active")}</label>
+          <div className="field program-span"><label htmlFor="pi-auth">{t("page.authText")}</label>
             <textarea id="pi-auth" value={form.authorization_text ?? ""} onChange={(e) => setForm({ ...form, authorization_text: e.target.value })} /></div>
           <div className="acta-actions program-span">
-            <button type="button" className="acta-btn is-quiet" onClick={() => { setForm(program); setEditando(false); }}>Cancelar</button>
-            <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>Guardar</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => { setForm(program); setEditando(false); }}>{t("page.cancel")}</button>
+            <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>{t("page.save")}</button>
           </div>
         </form>
       )}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import { useAuth } from "@/features/auth/AuthContext";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
@@ -11,6 +12,7 @@ import { createField, listFields, programKeys, updateField, useProgramCatalogs }
  * reutilizan. La clave y el tipo no cambian; para "borrar" se desactiva.
  */
 export function FieldsCatalog() {
+  const { t } = useTranslation("programs");
   const { hasPermission } = useAuth();
   const puede = hasPermission("fields.manage");
   const { data: campos } = useQuery({ queryKey: programKeys.fields, queryFn: listFields });
@@ -23,23 +25,22 @@ export function FieldsCatalog() {
     const q = buscar.trim().toLowerCase();
     const filtrados = (campos ?? []).filter((c) => !q || c.label.toLowerCase().includes(q) || c.key.includes(q));
     const m = new Map<string, FieldDefinition[]>();
-    for (const c of filtrados) m.set(c.section ?? "Sin sección", [...(m.get(c.section ?? "Sin sección") ?? []), c]);
+    for (const c of filtrados) m.set(c.section ?? t("fields.noSection"), [...(m.get(c.section ?? t("fields.noSection")) ?? []), c]);
     return [...m.entries()];
-  }, [campos, buscar]);
+  }, [campos, buscar, t]);
 
   return (
-    <section className="acta billing-list" aria-label="Catálogo de campos">
+    <section className="acta billing-list" aria-label={t("fields.catalog")}>
       <header className="acta-header">
         <div className="acta-title-row">
-          <h2 className="acta-title">Catálogo de campos</h2>
-          {puede && !nuevo && <button type="button" className="acta-btn is-primary" onClick={() => setNuevo(true)}>Nuevo campo</button>}
+          <h2 className="acta-title">{t("fields.catalog")}</h2>
+          {puede && !nuevo && <button type="button" className="acta-btn is-primary" onClick={() => setNuevo(true)}>{t("fields.newField")}</button>}
         </div>
-        <p className="acta-lead">{(campos ?? []).length} preguntas. La clave interna no cambia aunque cambie la etiqueta:
-          reportes, documentos y facturas se apoyan en ella.</p>
+        <p className="acta-lead">{t("fields.lead", { count: (campos ?? []).length })}</p>
       </header>
       {nuevo && <NewField onDone={() => setNuevo(false)} />}
-      <input className="catalog-search" type="search" placeholder="Buscar por etiqueta o clave" value={buscar}
-        onChange={(e) => setBuscar(e.target.value)} aria-label="Buscar campo" />
+      <input className="catalog-search" type="search" placeholder={t("fields.searchPlaceholder")} value={buscar}
+        onChange={(e) => setBuscar(e.target.value)} aria-label={t("fields.searchLabel")} />
       {grupos.map(([seccion, lista]) => (
         <div key={seccion} className="catalog-group">
           <h3>{seccion}</h3>
@@ -53,9 +54,9 @@ export function FieldsCatalog() {
                   <span className="catalog-type">{cat?.field_types[c.field_type] ?? c.field_type}</span>
                   <span className="catalog-flags">
                     {c.binding && <span className="form-tag">→ {cat?.bindings[c.binding] ?? c.binding}</span>}
-                    {c.internal && <span className="form-tag">uso interno</span>}
-                    {c.sensitive && <span className="form-tag is-sensitive">sensible</span>}
-                    {!c.active && <span className="form-tag">desactivado</span>}
+                    {c.internal && <span className="form-tag">{t("fields.internal")}</span>}
+                    {c.sensitive && <span className="form-tag is-sensitive">{t("fields.sensitive")}</span>}
+                    {!c.active && <span className="form-tag">{t("fields.inactive")}</span>}
                   </span>
                   <span className="invoice-row-caret" aria-hidden="true">›</span>
                 </button>
@@ -70,22 +71,24 @@ export function FieldsCatalog() {
 }
 
 function OptionsEditor({ options, onChange }: { options: FieldOption[]; onChange: (o: FieldOption[]) => void }) {
+  const { t } = useTranslation("programs");
   return (
     <div className="options-editor">
       {options.map((o, i) => (
         <div key={i} className="options-row">
-          <input aria-label="Valor" value={o.value} placeholder="valor_interno"
+          <input aria-label={t("fields.value")} value={o.value} placeholder={t("fields.valuePlaceholder")}
             onChange={(e) => onChange(options.map((x, n) => (n === i ? { ...x, value: e.target.value } : x)))} />
-          <input aria-label="Etiqueta" value={o.label} placeholder="Lo que ve el vendedor"
+          <input aria-label={t("fields.label")} value={o.label} placeholder={t("fields.labelPlaceholder")}
             onChange={(e) => onChange(options.map((x, n) => (n === i ? { ...x, label: e.target.value } : x)))} />
         </div>
       ))}
-      <button type="button" className="acta-btn is-line" onClick={() => onChange([...options, { value: "", label: "" }])}>+ Opción</button>
+      <button type="button" className="acta-btn is-line" onClick={() => onChange([...options, { value: "", label: "" }])}>{t("fields.addOption")}</button>
     </div>
   );
 }
 
 function EditField({ field, editable }: { field: FieldDefinition; editable: boolean }) {
+  const { t } = useTranslation("programs");
   const qc = useQueryClient();
   const [f, setF] = useState(field);
   const [error, setError] = useState<string | null>(null);
@@ -100,26 +103,27 @@ function EditField({ field, editable }: { field: FieldDefinition; editable: bool
     <form className="program-inline-form catalog-edit" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
       {error && <p className="form-error program-span">{error}</p>}
       <fieldset disabled={!editable} className="program-span catalog-fieldset">
-        <div className="field"><label htmlFor={`fl-${field.id}`}>Etiqueta</label>
+        <div className="field"><label htmlFor={`fl-${field.id}`}>{t("fields.label")}</label>
           <input id={`fl-${field.id}`} value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></div>
-        <div className="field"><label htmlFor={`fs-${field.id}`}>Sección</label>
+        <div className="field"><label htmlFor={`fs-${field.id}`}>{t("fields.section")}</label>
           <input id={`fs-${field.id}`} value={f.section ?? ""} onChange={(e) => setF({ ...f, section: e.target.value })} /></div>
-        <div className="field program-span"><label htmlFor={`fh-${field.id}`}>Ayuda para el vendedor</label>
+        <div className="field program-span"><label htmlFor={`fh-${field.id}`}>{t("fields.help")}</label>
           <input id={`fh-${field.id}`} value={f.help_text ?? ""} onChange={(e) => setF({ ...f, help_text: e.target.value })} /></div>
         {conOpciones && (
-          <div className="field program-span"><label>Opciones (las ya usadas no se quitan; se les cambia la etiqueta)</label>
+          <div className="field program-span"><label>{t("fields.optionsEdit")}</label>
             <OptionsEditor options={f.options ?? []} onChange={(o) => setF({ ...f, options: o })} /></div>
         )}
-        <label className="billing-check"><input type="checkbox" checked={f.internal} onChange={(e) => setF({ ...f, internal: e.target.checked })} /> Uso interno (no lo ve el cliente)</label>
-        <label className="billing-check"><input type="checkbox" checked={f.sensitive} onChange={(e) => setF({ ...f, sensitive: e.target.checked })} /> Dato sensible</label>
-        <label className="billing-check"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> Activo</label>
+        <label className="billing-check"><input type="checkbox" checked={f.internal} onChange={(e) => setF({ ...f, internal: e.target.checked })} /> {t("fields.internalLong")}</label>
+        <label className="billing-check"><input type="checkbox" checked={f.sensitive} onChange={(e) => setF({ ...f, sensitive: e.target.checked })} /> {t("fields.sensitiveData")}</label>
+        <label className="billing-check"><input type="checkbox" checked={f.active} onChange={(e) => setF({ ...f, active: e.target.checked })} /> {t("fields.active")}</label>
       </fieldset>
-      {editable && <div className="acta-actions program-span"><button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>Guardar</button></div>}
+      {editable && <div className="acta-actions program-span"><button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>{t("fields.save")}</button></div>}
     </form>
   );
 }
 
 function NewField({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation("programs");
   const qc = useQueryClient();
   const { data: cat } = useProgramCatalogs();
   const [f, setF] = useState({ key: "", label: "", field_type: "text", section: "", help_text: "", binding: "",
@@ -134,28 +138,28 @@ function NewField({ onDone }: { onDone: () => void }) {
   return (
     <form className="program-inline-form" onSubmit={(e) => { e.preventDefault(); crear.mutate(); }}>
       {error && <p className="form-error program-span">{error}</p>}
-      <div className="field"><label htmlFor="nf-label">Etiqueta</label>
-        <input id="nf-label" required value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder="¿Tiene mascotas?" autoFocus /></div>
-      <div className="field"><label htmlFor="nf-key">Clave (no cambia)</label>
+      <div className="field"><label htmlFor="nf-label">{t("fields.label")}</label>
+        <input id="nf-label" required value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} placeholder={t("fields.labelExample")} autoFocus /></div>
+      <div className="field"><label htmlFor="nf-key">{t("fields.key")}</label>
         <input id="nf-key" required value={f.key} onChange={(e) => setF({ ...f, key: e.target.value.toLowerCase() })} placeholder="home.pets" /></div>
-      <div className="field"><label htmlFor="nf-type">Tipo</label>
+      <div className="field"><label htmlFor="nf-type">{t("fields.type")}</label>
         <select id="nf-type" value={f.field_type} onChange={(e) => setF({ ...f, field_type: e.target.value })}>
           {Object.entries(cat?.field_types ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
-      <div className="field"><label htmlFor="nf-sec">Sección</label>
-        <input id="nf-sec" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })} placeholder="Vivienda" /></div>
-      <div className="field"><label htmlFor="nf-bind">Guardar también en</label>
+      <div className="field"><label htmlFor="nf-sec">{t("fields.section")}</label>
+        <input id="nf-sec" value={f.section} onChange={(e) => setF({ ...f, section: e.target.value })} placeholder={t("fields.sectionExample")} /></div>
+      <div className="field"><label htmlFor="nf-bind">{t("fields.saveAlsoIn")}</label>
         <select id="nf-bind" value={f.binding} onChange={(e) => setF({ ...f, binding: e.target.value })}>
-          <option value="">Solo en el formulario</option>
+          <option value="">{t("fields.onlyForm")}</option>
           {Object.entries(cat?.bindings ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
       {["single_select", "multi_select"].includes(f.field_type) && (
-        <div className="field program-span"><label>Opciones</label>
+        <div className="field program-span"><label>{t("fields.options")}</label>
           <OptionsEditor options={f.options} onChange={(o) => setF({ ...f, options: o })} /></div>
       )}
-      <label className="billing-check"><input type="checkbox" checked={f.internal} onChange={(e) => setF({ ...f, internal: e.target.checked })} /> Uso interno</label>
-      <label className="billing-check"><input type="checkbox" checked={f.sensitive} onChange={(e) => setF({ ...f, sensitive: e.target.checked })} /> Dato sensible</label>
+      <label className="billing-check"><input type="checkbox" checked={f.internal} onChange={(e) => setF({ ...f, internal: e.target.checked })} /> {t("fields.internalShort")}</label>
+      <label className="billing-check"><input type="checkbox" checked={f.sensitive} onChange={(e) => setF({ ...f, sensitive: e.target.checked })} /> {t("fields.sensitiveData")}</label>
       <div className="acta-actions">
-        <button type="button" className="acta-btn is-quiet" onClick={onDone}>Cancelar</button>
-        <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>Crear campo</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onDone}>{t("fields.cancel")}</button>
+        <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>{t("fields.create")}</button>
       </div>
     </form>
   );

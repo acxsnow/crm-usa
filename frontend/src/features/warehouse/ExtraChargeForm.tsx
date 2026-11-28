@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { formatMoney } from "@/lib/format";
 
 import { PaginationControls } from "@/components/PaginationControls";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
 import { createExtraCharge, warehouseKeys, type ExtraCharge } from "./api";
 
-const MONEDA = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
-const METODOS: Record<string, string> = { cash: "Efectivo", card: "Tarjeta", transfer: "Transferencia", check: "Cheque", other: "Otro" };
+const METODOS = ["cash", "card", "transfer", "check", "other"] as const;
 
 /**
  * Cobro adicional al dueño de casa (spec 2026-10-22): un breaker, más cable,
@@ -17,6 +18,7 @@ const METODOS: Record<string, string> = { cash: "Efectivo", card: "Tarjeta", tra
  */
 export function ExtraChargeForm({ projectId, onSaved }: { projectId: string; onSaved?: () => void }) {
   const qc = useQueryClient();
+  const { t } = useTranslation("warehouse");
   const [descripcion, setDescripcion] = useState("");
   const [monto, setMonto] = useState("");
   const [metodo, setMetodo] = useState("cash");
@@ -32,7 +34,7 @@ export function ExtraChargeForm({ projectId, onSaved }: { projectId: string; onS
     mutationFn: () => createExtraCharge(projectId, { description: descripcion.trim(), amount: monto, payment_method: metodo }),
     onSuccess: (c) => {
       setError(null);
-      setAviso(`Anotado: ${MONEDA.format(Number(c.amount))}. Queda por entregar a la oficina.`);
+      setAviso(t("extra.noted", { amount: formatMoney(c.amount) }));
       setDescripcion(""); setMonto("");
       qc.invalidateQueries({ queryKey: warehouseKeys.extraCharges(projectId) });
       onSaved?.();
@@ -45,34 +47,34 @@ export function ExtraChargeForm({ projectId, onSaved }: { projectId: string; onS
       {error && <p className="form-error" role="alert">{error}</p>}
       {aviso && <p className="acta-lead" role="status">{aviso}</p>}
       <div className="form-field">
-        <label className="form-label" htmlFor={`extra-desc-${projectId}`}>Qué se le cobró al cliente</label>
+        <label className="form-label" htmlFor={`extra-desc-${projectId}`}>{t("extra.what")}</label>
         <input id={`extra-desc-${projectId}`} value={descripcion} maxLength={255}
-          onChange={(e) => setDescripcion(e.target.value)} placeholder="Breaker 30A y 10 ft de cable" />
+          onChange={(e) => setDescripcion(e.target.value)} placeholder={t("extra.whatPlaceholder")} />
       </div>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor={`extra-monto-${projectId}`}>Monto (USD)</label>
+          <label className="form-label" htmlFor={`extra-monto-${projectId}`}>{t("extra.amount")}</label>
           <input id={`extra-monto-${projectId}`} inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor={`extra-metodo-${projectId}`}>Forma de pago</label>
+          <label className="form-label" htmlFor={`extra-metodo-${projectId}`}>{t("extra.method")}</label>
           <select id={`extra-metodo-${projectId}`} value={metodo} onChange={(e) => setMetodo(e.target.value)}>
-            {Object.entries(METODOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {METODOS.map((k) => <option key={k} value={k}>{t(`extra.methods.${k}`)}</option>)}
           </select>
         </div>
       </div>
       <div className="acta-actions">
         <button type="button" className="acta-btn is-primary" disabled={!descripcion.trim() || !monto || guardar.isPending}
-          onClick={() => guardar.mutate()}>{guardar.isPending ? "Guardando…" : "Anotar cobro"}</button>
+          onClick={() => guardar.mutate()}>{guardar.isPending ? t("extra.saving") : t("extra.save")}</button>
       </div>
       {lista.items.length > 0 && (
         <ul className="fin-cards">
           {lista.items.map((c) => (
             <li key={c.id}>
               <div className="fin-card-head">
-                <strong>{MONEDA.format(Number(c.amount))} · {c.description}</strong>
+                <strong>{formatMoney(c.amount)} · {c.description}</strong>
                 <span className={`jobcost-status ${c.status === "recibido" ? "is-ok" : "is-pending"}`}>
-                  {c.status === "recibido" ? "Entregado" : "Por entregar"}
+                  {c.status === "recibido" ? t("extra.delivered") : t("extra.pending")}
                 </span>
               </div>
               <small>{c.charge_date} · {c.payment_method_label} · {c.received_by_name ?? "—"}</small>

@@ -46,11 +46,12 @@ export const salesKeys = {
   board: (early: boolean, mine = false) => ["case-board", early, mine] as const,
 };
 
+/** Resultado de la puerta; la etiqueta sale de `sales:visit.results.<value>` (y `<value>Hint`). */
 export const VISIT_RESULTS = [
-  { value: "opened", label: "Abrió y sigue", hint: "Llenamos su solicitud" },
-  { value: "no_contact", label: "No abrió", hint: "Volver otro día" },
-  { value: "not_interested", label: "No le interesa", hint: "" },
-  { value: "not_eligible", label: "No califica", hint: "" },
+  { value: "opened", hint: true },
+  { value: "no_contact", hint: true },
+  { value: "not_interested", hint: false },
+  { value: "not_eligible", hint: false },
 ] as const;
 
 export const myPrograms = async () => (await apiClient.get<MyProgram[]>("/me/programs")).data;

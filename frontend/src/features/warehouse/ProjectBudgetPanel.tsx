@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { DataTable, RowAction, RowActions } from "@/components/DataTable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { formatMoney } from "@/lib/format";
 
 import { useAuth } from "@/features/auth/AuthContext";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
@@ -22,20 +24,18 @@ import {
 import { ItemPicker } from "./ItemPicker";
 import { confirmAction } from "@/components/ui/ConfirmDialog";
 
-const MONEDA = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 function dinero(valor: string | null | undefined): string {
   if (valor === null || valor === undefined) return "—";
-  return MONEDA.format(Number(valor));
+  return formatMoney(valor);
 }
 
 function porcentaje(valor: number | null): string {
   return valor === null ? "—" : `${valor.toFixed(1)}%`;
 }
 
-const ESTADOS: Record<string, string> = {
-  borrador: "Borrador", aprobado: "Aprobado", reemplazado: "Reemplazado",
-};
+// Estado del presupuesto: `warehouse:budget.status.*`.
+const ESTADOS = ["borrador", "aprobado", "reemplazado"] as const;
 
 const RENGLON_VACIO: BudgetLineInput = { category: "materials", item_id: "", quantity: "1", unit: "", unit_cost: "", description: "" };
 
@@ -49,6 +49,7 @@ const RENGLON_VACIO: BudgetLineInput = { category: "materials", item_id: "", qua
  * directo a la obra, así que solo se muestra.
  */
 export function ProjectBudgetPanel({ projectId, embedded = false }: { projectId: string; embedded?: boolean }) {
+  const { t } = useTranslation("warehouse");
   const { hasPermission } = useAuth();
   const qc = useQueryClient();
   const puedeArmar = hasPermission("budgets.manage");
@@ -86,25 +87,26 @@ export function ProjectBudgetPanel({ projectId, embedded = false }: { projectId:
   });
 
   const esBorrador = presupuesto?.status === "borrador";
-  const etiqueta = presupuesto ? ESTADOS[presupuesto.status] ?? presupuesto.status : "Sin presupuesto";
+  const etiqueta = presupuesto
+    ? ((ESTADOS as readonly string[]).includes(presupuesto.status) ? t(`budget.status.${presupuesto.status as (typeof ESTADOS)[number]}`) : presupuesto.status)
+    : t("budget.none");
 
   return (
     <section className={embedded ? "jobcost-detail" : "annex-section"} aria-labelledby="anexo-presupuesto">
       <div className="annex-section-head">
-        <h3 id="anexo-presupuesto">{embedded ? "Detalle del estimado" : "Presupuesto"}</h3>
+        <h3 id="anexo-presupuesto">{embedded ? t("budget.detailTitle") : t("budget.title")}</h3>
         <span className="annex-count">{etiqueta}</span>
       </div>
       {!embedded && (
         <p className="acta-lead">
-          El estimado de la obra contra lo que de verdad costó. El costo real sale de las salidas de bodega
-          valoradas a costo del catálogo, los gastos aprobados y las compras cargadas directo a la obra.
+          {t("budget.lead")}
         </p>
       )}
 
       {error && <p className="form-error" role="alert">{error}</p>}
 
       {isLoading ? (
-        <p className="acta-empty">Cargando…</p>
+        <p className="acta-empty">{t("budget.loading")}</p>
       ) : editando || (esBorrador && puedeArmar) ? (
         <BudgetForm
           key={presupuesto?.id ?? "nuevo"}
@@ -116,10 +118,10 @@ export function ProjectBudgetPanel({ projectId, embedded = false }: { projectId:
         />
       ) : !presupuesto ? (
         <>
-          <p className="acta-empty">Esta obra todavía no tiene presupuesto.</p>
+          <p className="acta-empty">{t("budget.noBudget")}</p>
           {puedeArmar && (
             <div className="acta-actions">
-              <button type="button" className="acta-btn is-primary" onClick={() => setEditando(true)}>Armar presupuesto</button>
+              <button type="button" className="acta-btn is-primary" onClick={() => setEditando(true)}>{t("budget.build")}</button>
             </div>
           )}
         </>
@@ -127,33 +129,33 @@ export function ProjectBudgetPanel({ projectId, embedded = false }: { projectId:
         <>
           <div className="acta-actions">
             {esBorrador && puedeArmar && (
-              <button type="button" className="acta-btn" onClick={() => setEditando(true)}>Editar el borrador</button>
+              <button type="button" className="acta-btn" onClick={() => setEditando(true)}>{t("budget.editDraft")}</button>
             )}
             {esBorrador && puedeAprobar && (
               <button type="button" className="acta-btn is-primary" disabled={aprobar.isPending}
                 onClick={() => aprobar.mutate(presupuesto.id)}>
-                {aprobar.isPending ? "Aprobando…" : "Aprobar presupuesto"}
+                {aprobar.isPending ? t("budget.approving") : t("budget.approve")}
               </button>
             )}
             {esBorrador && puedeArmar && (
               <button type="button" className="acta-btn is-quiet" disabled={borrar.isPending}
-                onClick={async () => { if (await confirmAction({ title: "¿Borrar el borrador del presupuesto?", confirmLabel: "Borrar", danger: true })) borrar.mutate(presupuesto.id); }}>
-                Borrar
+                onClick={async () => { if (await confirmAction({ title: t("budget.deleteTitle"), confirmLabel: t("budget.delete"), danger: true })) borrar.mutate(presupuesto.id); }}>
+                {t("budget.delete")}
               </button>
             )}
           </div>
 
           <DataTable rows={presupuesto.lines} isLoading={false} getRowKey={(r) => r.id}
             columns={[
-              { key: "categoria", header: "Categoría", render: (r) => cat?.budget_categories?.[r.category] ?? r.category },
-              { key: "descripcion", header: "Descripción", render: (r) => <>{r.item_name ?? r.description}{r.notes ? <small>{r.notes}</small> : null}</> },
-              { key: "cantidad", header: "Cantidad", render: (r) => `${r.quantity} ${r.unit_label ?? ""}` },
-              { key: "unitario", header: "Costo unitario", className: "mono", render: (r) => dinero(r.unit_cost) },
-              { key: "monto", header: "Monto", className: "mono", render: (r) => dinero(r.amount) },
+              { key: "categoria", header: t("budget.category"), render: (r) => cat?.budget_categories?.[r.category] ?? r.category },
+              { key: "descripcion", header: t("budget.description"), render: (r) => <>{r.item_name ?? r.description}{r.notes ? <small>{r.notes}</small> : null}</> },
+              { key: "cantidad", header: t("budget.quantity"), render: (r) => `${r.quantity} ${r.unit_label ?? ""}` },
+              { key: "unitario", header: t("budget.unitCost"), className: "mono", render: (r) => dinero(r.unit_cost) },
+              { key: "monto", header: t("budget.amount"), className: "mono", render: (r) => dinero(r.amount) },
             ]}
-            footer={["Total estimado", null, null, null, dinero(presupuesto.total)]} />
+            footer={[t("budget.totalEstimated"), null, null, null, dinero(presupuesto.total)]} />
           {presupuesto.expected_revenue && (
-            <p className="acta-lead">Precio esperado {dinero(presupuesto.expected_revenue)} · ganancia esperada {dinero(presupuesto.expected_profit)}</p>
+            <p className="acta-lead">{t("budget.expected", { price: dinero(presupuesto.expected_revenue), profit: dinero(presupuesto.expected_profit) })}</p>
           )}
         </>
       )}
@@ -165,24 +167,24 @@ export function ProjectBudgetPanel({ projectId, embedded = false }: { projectId:
 
 /** Estimado contra real, por categoría. Se muestra siempre que haya presupuesto. */
 function ComparisonTable({ comparacion }: { comparacion: BudgetVsActual }) {
+  const { t } = useTranslation("warehouse");
   return (
     <>
-      <h4 className="acta-section-title">Estimado contra real</h4>
+      <h4 className="acta-section-title">{t("budget.vsTitle")}</h4>
       <DataTable rows={comparacion.rows} isLoading={false} getRowKey={(f) => f.category}
         columns={[
-          { key: "categoria", header: "Categoría", render: (f) => f.label },
-          { key: "estimado", header: "Estimado", className: "mono", render: (f) => dinero(f.estimated) },
-          { key: "real", header: "Real", className: "mono", render: (f) => dinero(f.actual) },
-          { key: "desviacion", header: "Desviación", className: "mono", render: (f) => (
+          { key: "categoria", header: t("budget.category"), render: (f) => f.label },
+          { key: "estimado", header: t("budget.estimated"), className: "mono", render: (f) => dinero(f.estimated) },
+          { key: "real", header: t("budget.actual"), className: "mono", render: (f) => dinero(f.actual) },
+          { key: "desviacion", header: t("budget.deviation"), className: "mono", render: (f) => (
             <span className={Number(f.deviation) > 0 ? "is-negative" : undefined}>{dinero(f.deviation)}</span>
           ) },
           { key: "pct", header: "%", render: (f) => porcentaje(f.deviation_pct) },
         ]}
-        footer={["Total", dinero(comparacion.totals.estimated), dinero(comparacion.totals.actual),
+        footer={[t("budget.total"), dinero(comparacion.totals.estimated), dinero(comparacion.totals.actual),
           dinero(comparacion.totals.deviation), porcentaje(comparacion.totals.deviation_pct)]} />
       <p className="acta-lead">
-        Una desviación positiva quiere decir que se gastó más de lo presupuestado. Los gastos de campo se
-        gastan pero no se presupuestan, así que su estimado sale en cero.
+        {t("budget.vsLead")}
       </p>
     </>
   );
@@ -200,6 +202,7 @@ function BudgetForm({ projectId, initial, catalogs, onClose, onSaved }: {
   onSaved: () => void;
 }) {
   const qc = useQueryClient();
+  const { t } = useTranslation("warehouse");
   const [notas, setNotas] = useState(initial?.notes ?? "");
   const [precio, setPrecio] = useState(initial?.expected_revenue ?? "");
   const [kitId, setKitId] = useState("");
@@ -251,7 +254,7 @@ function BudgetForm({ projectId, initial, catalogs, onClose, onSaved }: {
     },
     onSuccess: (resultado) => {
       setError(null);
-      setAviso(`«${resultado.kit_name}»: ${resultado.agregadas} renglones agregados, ${resultado.omitidas} ya estaban.`);
+      setAviso(t("budget.kitLoaded", { kit: resultado.kit_name, added: resultado.agregadas, skipped: resultado.omitidas }));
       setRenglones(resultado.lines.map((r) => ({
         category: r.category, item_id: r.item_id ?? "", description: r.description,
         quantity: r.quantity, unit: r.unit ?? "", unit_cost: r.unit_cost, notes: r.notes ?? "",
@@ -282,32 +285,31 @@ function BudgetForm({ projectId, initial, catalogs, onClose, onSaved }: {
 
   return (
     <div className="fin-form fin-box">
-      <h3 className="acta-section-title">{initial ? "Editar el presupuesto" : "Armar el presupuesto"}</h3>
+      <h3 className="acta-section-title">{initial ? t("budget.editTitle") : t("budget.buildTitle")}</h3>
       <p className="acta-lead">
-        Cada renglón es una categoría con su cantidad y su costo. Aprobar el presupuesto deja la versión
-        anterior como «reemplazada»: la comparación siempre usa la aprobada.
+        {t("budget.formLead")}
       </p>
 
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="pres-lista">Cargar desde una lista predefinida</label>
+          <label className="form-label" htmlFor="pres-lista">{t("budget.loadKit")}</label>
           <select id="pres-lista" value={kitId} onChange={(e) => setKitId(e.target.value)}>
-            <option value="">— Elegir lista —</option>
+            <option value="">{t("budget.pickKit")}</option>
             {(listas ?? []).map((k) => (
               <option key={k.id} value={k.id}>{k.name}{k.project_type ? ` · ${k.project_type}` : ""}</option>
             ))}
           </select>
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="pres-notas">Notas</label>
+          <label className="form-label" htmlFor="pres-notas">{t("budget.notes")}</label>
           <input id="pres-notas" value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={2000} />
         </div>
       </div>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="pres-precio">Precio esperado (USD)</label>
+          <label className="form-label" htmlFor="pres-precio">{t("budget.expectedPrice")}</label>
           <input id="pres-precio" inputMode="decimal" value={precio} onChange={(e) => setPrecio(e.target.value)}
-            placeholder="En rebate, lo que paga el programa" />
+            placeholder={t("budget.pricePlaceholder")} />
         </div>
       </div>
 
@@ -315,47 +317,47 @@ function BudgetForm({ projectId, initial, catalogs, onClose, onSaved }: {
 
       <DataTable rows={renglones.map((r, i) => ({ ...r, i }))} isLoading={false} getRowKey={(r) => String(r.i)}
         columns={[
-          { key: "categoria", header: "Categoría", render: (r) => (
-            <select aria-label={`Categoría del renglón ${r.i + 1}`} value={r.category}
+          { key: "categoria", header: t("budget.category"), render: (r) => (
+            <select aria-label={t("budget.categoryRow", { n: r.i + 1 })} value={r.category}
               onChange={(e) => cambiar(r.i, { category: e.target.value })}>
               {Object.entries(categorias).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           ) },
-          { key: "articulo", header: "Artículo", render: (r) => (
-            <ItemPicker label={`Artículo del renglón ${r.i + 1}`} itemId={r.item_id ?? ""}
-              clearLabel={`Dejar libre el renglón ${r.i + 1}`} onChange={(a) => elegirArticulo(r.i, a)} />
+          { key: "articulo", header: t("budget.item"), render: (r) => (
+            <ItemPicker label={t("budget.itemRow", { n: r.i + 1 })} itemId={r.item_id ?? ""}
+              clearLabel={t("budget.clearRow", { n: r.i + 1 })} onChange={(a) => elegirArticulo(r.i, a)} />
           ) },
-          { key: "descripcion", header: "Descripción", render: (r) => (
-            <input aria-label={`Descripción del renglón ${r.i + 1}`} value={r.description ?? ""}
-              onChange={(e) => cambiar(r.i, { description: e.target.value })} maxLength={255} placeholder="Cuadrilla, permiso…" />
+          { key: "descripcion", header: t("budget.description"), render: (r) => (
+            <input aria-label={t("budget.descRow", { n: r.i + 1 })} value={r.description ?? ""}
+              onChange={(e) => cambiar(r.i, { description: e.target.value })} maxLength={255} placeholder={t("budget.descPlaceholder")} />
           ) },
-          { key: "cantidad", header: "Cantidad", render: (r) => (
-            <input aria-label={`Cantidad del renglón ${r.i + 1}`} inputMode="decimal" value={r.quantity}
+          { key: "cantidad", header: t("budget.quantity"), render: (r) => (
+            <input aria-label={t("budget.qtyRow", { n: r.i + 1 })} inputMode="decimal" value={r.quantity}
               onChange={(e) => cambiar(r.i, { quantity: e.target.value })} />
           ) },
-          { key: "unidad", header: "Unidad", render: (r) => (
-            <select aria-label={`Unidad del renglón ${r.i + 1}`} value={r.unit ?? ""} onChange={(e) => cambiar(r.i, { unit: e.target.value })}>
+          { key: "unidad", header: t("budget.unit"), render: (r) => (
+            <select aria-label={t("budget.unitRow", { n: r.i + 1 })} value={r.unit ?? ""} onChange={(e) => cambiar(r.i, { unit: e.target.value })}>
               <option value="">—</option>
               {Object.entries(unidades).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           ) },
-          { key: "unitario", header: "Costo unitario", render: (r) => (
-            <input aria-label={`Costo unitario del renglón ${r.i + 1}`} inputMode="decimal" value={r.unit_cost ?? ""}
+          { key: "unitario", header: t("budget.unitCost"), render: (r) => (
+            <input aria-label={t("budget.costRow", { n: r.i + 1 })} inputMode="decimal" value={r.unit_cost ?? ""}
               onChange={(e) => cambiar(r.i, { unit_cost: e.target.value })} />
           ) },
-          { key: "monto", header: "Monto", className: "mono", render: (r) => dinero(String((Number(r.quantity || 0) * Number(r.unit_cost || 0)).toFixed(2))) },
+          { key: "monto", header: t("budget.amount"), className: "mono", render: (r) => dinero(String((Number(r.quantity || 0) * Number(r.unit_cost || 0)).toFixed(2))) },
           { key: "acciones", header: "", render: (r) => renglones.length > 1 && (
-            <RowActions><RowAction variant="danger" onClick={() => setRenglones((a) => a.filter((_, j) => j !== r.i))}>Quitar</RowAction></RowActions>
+            <RowActions><RowAction variant="danger" onClick={() => setRenglones((a) => a.filter((_, j) => j !== r.i))}>{t("budget.remove")}</RowAction></RowActions>
           ) },
         ]}
-        footer={["Total estimado", null, null, null, null, null, dinero(total.toFixed(2)), null]} />
+        footer={[t("budget.totalEstimated"), null, null, null, null, null, dinero(total.toFixed(2)), null]} />
 
       <div className="acta-actions">
         <button type="button" className="acta-btn is-quiet"
-          onClick={() => setRenglones((a) => [...a, { ...RENGLON_VACIO }])}>Agregar renglón</button>
+          onClick={() => setRenglones((a) => [...a, { ...RENGLON_VACIO }])}>{t("budget.addRow")}</button>
         <button type="button" className="acta-btn" disabled={!kitId || cargarLista.isPending}
           onClick={() => cargarLista.mutate()}>
-          {cargarLista.isPending ? "Cargando…" : "Cargar la lista"}
+          {cargarLista.isPending ? t("budget.loadingKit") : t("budget.loadKitBtn")}
         </button>
       </div>
 
@@ -363,9 +365,9 @@ function BudgetForm({ projectId, initial, catalogs, onClose, onSaved }: {
       <div className="acta-actions">
         <button type="button" className="acta-btn is-primary" disabled={guardar.isPending || renglones.length === 0}
           onClick={() => guardar.mutate()}>
-          {guardar.isPending ? "Guardando…" : "Guardar el borrador"}
+          {guardar.isPending ? t("budget.saving") : t("budget.saveDraft")}
         </button>
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cerrar</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("budget.close")}</button>
       </div>
     </div>
   );

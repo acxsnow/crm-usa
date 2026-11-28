@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { formatDateTime } from "@/lib/format";
 
 import type { Evaluation, EvaluatedField } from "@/types/programs";
 
@@ -33,14 +35,15 @@ export function FormRenderer({ evaluation, answers, onChange, stepCode, mediaPla
   showMissing?: boolean;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation("programs");
   const pasos = stepCode ? evaluation.steps.filter((s) => s.code === stepCode) : evaluation.steps;
   return (
     <div className="form-renderer">
       {pasos.map((paso) => (
-        paso.fields.length === 0 && paso.title === "Otros datos" ? null :
+        paso.fields.length === 0 && (paso as { hideIfEmpty?: boolean }).hideIfEmpty ? null :
         <fieldset key={paso.code} className="form-step">
           <legend>{paso.title}</legend>
-          {paso.fields.length === 0 && <p className="acta-empty">Nada que responder en este paso con lo elegido.</p>}
+          {paso.fields.length === 0 && <p className="acta-empty">{t("renderer.nothingHere")}</p>}
           {paso.fields.map((f) => (
             <FieldControl key={f.key} field={f} value={answers[f.key]} onChange={(v) => onChange(f.key, v)}
               mediaPlaceholder={mediaPlaceholder} showMissing={showMissing} media={media} disabled={disabled} />
@@ -51,20 +54,21 @@ export function FormRenderer({ evaluation, answers, onChange, stepCode, mediaPla
   );
 }
 
-const MEDIA = { photo: "Tomar foto", document: "Subir documento", video: "Grabar video", signature: "Firmar en pantalla" } as const;
+// Texto del botón de cada adjunto: `programs:renderer.media.<tipo>`.
 
 function FieldControl({ field: f, value, onChange, mediaPlaceholder, showMissing, media, disabled }: {
   field: EvaluatedField; value: unknown; onChange: (v: unknown) => void; mediaPlaceholder: boolean; showMissing: boolean;
   media?: MediaSupport; disabled: boolean;
 }) {
+  const { t } = useTranslation("programs");
   const id = `f-${f.key}`;
   const obligatorio = f.requirement !== "optional";
   const etiqueta = (
     <label htmlFor={id} className="form-label">
       {f.label}
-      {obligatorio && <span className="form-req" aria-label="obligatorio"> *</span>}
-      {f.internal && <span className="form-tag">uso interno</span>}
-      {f.sensitive && <span className="form-tag is-sensitive">dato sensible</span>}
+      {obligatorio && <span className="form-req" aria-label={t("renderer.required")}> *</span>}
+      {f.internal && <span className="form-tag">{t("renderer.internal")}</span>}
+      {f.sensitive && <span className="form-tag is-sensitive">{t("renderer.sensitive")}</span>}
     </label>
   );
   const ayuda = f.help && <small className="form-help">{f.help}</small>;
@@ -110,7 +114,7 @@ function FieldControl({ field: f, value, onChange, mediaPlaceholder, showMissing
       break;
     case "yes_no":
     case "single_select": {
-      const lista = f.type === "yes_no" ? [{ value: "yes", label: "Sí" }, { value: "no", label: "No" }] : opciones;
+      const lista = f.type === "yes_no" ? [{ value: "yes", label: t("renderer.yes") }, { value: "no", label: t("renderer.no") }] : opciones;
       control = lista.length <= 4 ? (
         <div className="form-choices" role="radiogroup" aria-labelledby={id}>
           {lista.map((o) => (
@@ -122,7 +126,7 @@ function FieldControl({ field: f, value, onChange, mediaPlaceholder, showMissing
         </div>
       ) : (
         <select id={id} value={String(texto)} onChange={(e) => onChange(e.target.value)}>
-          <option value="">Elige…</option>
+          <option value="">{t("renderer.choose")}</option>
           {lista.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       );
@@ -150,16 +154,16 @@ function FieldControl({ field: f, value, onChange, mediaPlaceholder, showMissing
       control = (
         <label className={`form-choice is-terms${value === true ? " is-on" : ""}`}>
           <input id={id} type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-          Acepto
+          {t("renderer.accept")}
         </label>
       );
       break;
     case "signature":
       control = !mediaPlaceholder ? (
-        <p className="form-system">{value ? "✓ Firmado" : "El cliente firma en el paso de autorización, al aceptar los términos."}</p>
+        <p className="form-system">{value ? t("renderer.signed") : t("renderer.signHint")}</p>
       ) : (
         <button type="button" id={id} className={`form-media${value ? " is-on" : ""}`} onClick={() => onChange(value ? "" : "(simulado)")}>
-          {value ? "✓ Listo" : MEDIA.signature}<small>{value ? "Toca para quitar" : "En la vista previa solo se simula"}</small>
+          {value ? t("renderer.ready") : t("renderer.media.signature")}<small>{value ? t("renderer.tapToRemove") : t("renderer.previewOnly")}</small>
         </button>
       );
       break;
@@ -174,8 +178,8 @@ function FieldControl({ field: f, value, onChange, mediaPlaceholder, showMissing
       control = (
         <button type="button" id={id} className={`form-media${value ? " is-on" : ""}`}
           onClick={() => mediaPlaceholder && onChange(value ? "" : "(simulado)")}>
-          {value ? "✓ Listo" : MEDIA[f.type]}
-          {mediaPlaceholder && <small>{value ? "Toca para quitar" : "En la vista previa solo se simula"}</small>}
+          {value ? t("renderer.ready") : t(`renderer.media.${f.type}`)}
+          {mediaPlaceholder && <small>{value ? t("renderer.tapToRemove") : t("renderer.previewOnly")}</small>}
         </button>
       );
       break;
@@ -183,8 +187,8 @@ function FieldControl({ field: f, value, onChange, mediaPlaceholder, showMissing
     case "system_user":
     case "info":
       control = <p className="form-system">{f.type === "system_datetime" && value
-        ? new Date(String(value)).toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short" })
-        : f.type === "system_user" ? "Se llena con el usuario que envía" : f.type === "system_datetime" ? "Se llena solo al firmar" : f.help}</p>;
+        ? formatDateTime(String(value))
+        : f.type === "system_user" ? t("renderer.fillUser") : f.type === "system_datetime" ? t("renderer.fillOnSign") : f.help}</p>;
       break;
     default:
       control = <input id={id} type="text" value={String(texto)} onChange={(e) => onChange(e.target.value)} />;
@@ -210,6 +214,7 @@ function MediaInput({ id, type, value, media, fieldKey, disabled, onChange }: {
   id: string; type: "photo" | "document" | "video"; value: string | undefined; media: MediaSupport; fieldKey: string;
   disabled: boolean; onChange: (v: unknown) => void;
 }) {
+  const { t } = useTranslation("programs");
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nombre = value ? media.fileName(value) : undefined;
@@ -221,7 +226,7 @@ function MediaInput({ id, type, value, media, fieldKey, disabled, onChange }: {
       onChange(await media.upload(fieldKey, file));
     } catch (e) {
       const detail = (e as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(detail ?? "No se pudo subir el archivo. Revisa la señal e intenta de nuevo.");
+      setError(detail ?? t("renderer.uploadFailed"));
     } finally {
       setSubiendo(false);
     }
@@ -232,10 +237,10 @@ function MediaInput({ id, type, value, media, fieldKey, disabled, onChange }: {
         <input id={id} type="file" className="visually-hidden" accept={ACCEPT[type]} disabled={disabled || subiendo}
           {...(type === "photo" ? { capture: "environment" as const } : {})}
           onChange={(e) => { elegir(e.target.files?.[0]); e.target.value = ""; }} />
-        {subiendo ? "Subiendo…" : value ? `✓ ${nombre ?? "Archivo listo"}` : MEDIA[type]}
-        <small>{value ? "Toca para reemplazar" : type === "photo" ? "Se marca con GPS, fecha y hora" : "Imagen o PDF"}</small>
+        {subiendo ? t("renderer.uploading") : value ? `✓ ${nombre ?? t("renderer.fileReady")}` : t(`renderer.media.${type}`)}
+        <small>{value ? t("renderer.tapToReplace") : type === "photo" ? t("renderer.gpsStamp") : t("renderer.imageOrPdf")}</small>
       </label>
-      {value && media.open && <button type="button" className="acta-btn is-quiet" onClick={() => media.open!(value)}>Ver</button>}
+      {value && media.open && <button type="button" className="acta-btn is-quiet" onClick={() => media.open!(value)}>{t("renderer.view")}</button>}
       {error && <small className="form-error-text" role="alert">{error}</small>}
     </div>
   );

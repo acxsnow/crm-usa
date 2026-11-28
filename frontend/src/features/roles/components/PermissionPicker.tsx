@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { PermissionCatalog } from "@/types/users";
+import { useTranslation } from "react-i18next";
 
 /**
  * Selector de permisos agrupado por módulo.
@@ -23,6 +24,7 @@ export function PermissionPicker({
   onChange: (codes: string[]) => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation("roles");
   const [openModules, setOpenModules] = useState<string[]>([]);
   const selectedSet = useMemo(() => new Set(selected), [selected]);
   const descriptions = useMemo(
@@ -90,7 +92,7 @@ export function PermissionPicker({
                 onClick={() => toggleModule(module.key)}
                 aria-expanded={abierto}
               >
-                {abierto ? "Ocultar detalle" : "Ver detalle"}
+                {abierto ? t("hideDetail") : t("showDetail")}
               </button>
             </div>
 

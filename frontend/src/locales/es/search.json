@@ -1,0 +1,12 @@
+{
+  "search": "Buscar",
+  "boxLabel": "Buscar en toda la aplicación",
+  "placeholder": "Buscar clientes, expedientes, obras, facturas…",
+  "close": "Cerrar",
+  "results": "Resultados de la búsqueda",
+  "minLength": "Escribe al menos {{count}} letras: nombre, dirección, número de expediente, factura, código de artículo…",
+  "searching": "Buscando…",
+  "failed": "No se pudo buscar. Revisa la conexión e inténtalo otra vez.",
+  "none": "Nada con «{{query}}».",
+  "seeAll": "Ver todos"
+}

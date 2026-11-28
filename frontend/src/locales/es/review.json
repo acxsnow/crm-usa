@@ -1,0 +1,33 @@
+{
+  "tabs": {
+    "documentos": "Documentos",
+    "actas": "Actas por confirmar",
+    "inspecciones": "Inspección municipal",
+    "cobros": "Cobros por crear"
+  },
+  "lead": {
+    "documentos": "Expedientes enviados con documentos pendientes o rechazados. Los que más llevan esperando, primero.",
+    "actas": "Instalaciones cerradas por el técnico que esperan la revisión de Administración.",
+    "inspecciones": "Instalaciones cerradas sin inspección municipal aprobada: por agendar, agendadas o por reagendar.",
+    "cobros": "Actas confirmadas que todavía no tienen cobro al programa. Radicar y registrar pagos sigue en Facturación."
+  },
+  "today": "Hoy",
+  "days_one": "{{count}} día",
+  "days_other": "{{count}} días",
+  "title": "Por revisar",
+  "tablist": "Bandejas por revisar",
+  "inspection": {
+    "unscheduled": "Sin agendar",
+    "failed": "Falló: reagendar",
+    "scheduled": "Agendada"
+  },
+  "loading": "Cargando…",
+  "allInspected": "Todas las instalaciones cerradas tienen su inspección aprobada.",
+  "closedOn": " · cerrada el {{date}}",
+  "inspectionOn": " · inspección el {{date}}",
+  "noClaims": "No hay cobros por crear. Aparecen cuando Administración confirma un acta.",
+  "installation": "Instalación",
+  "confirmedOn": " · acta confirmada el {{date}}",
+  "billingHint": "Para radicar, ver rechazos y registrar pagos:",
+  "billingLink": "Facturación y cobros"
+}

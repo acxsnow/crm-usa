@@ -1,6 +1,7 @@
 import { DataTable } from "@/components/DataTable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { deleteCustomer, getCustomerTimeline, updateCustomer } from "./api";
 import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
@@ -12,15 +13,19 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { formatDate } from "@/lib/format";
+import i18n from "@/i18n";
 
 type Pestana = "resumen" | "expedientes" | "contactos";
 
-const TIPO: Record<string, string> = { individual: "Persona", business: "Empresa" };
-const ACTIVIDAD: Record<string, string> = {
-  call: "Llamada", email: "Correo", meeting: "Reunión", note: "Nota", task: "Tarea", follow_up: "Seguimiento",
-};
+const TIPOS = ["individual", "business"] as const;
+const ACTIVIDADES = ["call", "email", "meeting", "note", "task", "follow_up"] as const;
+const tipo = (v: string) => ((TIPOS as readonly string[]).includes(v) ? i18n.t(`crm:type.${v as (typeof TIPOS)[number]}`) : v);
+const actividad = (v: string) =>
+  ((ACTIVIDADES as readonly string[]).includes(v) ? i18n.t(`crm:activity.${v as (typeof ACTIVIDADES)[number]}`) : v);
 
 export function CustomerDetailPage() {
+  const { t } = useTranslation("crm");
   const queryClient = useQueryClient();
   const { customerId } = useParams<{ customerId: string }>();
   const { data, isLoading } = useQuery({
@@ -46,7 +51,7 @@ export function CustomerDetailPage() {
     mutationFn: () => deleteCustomer(customerId!),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["customers"] }); navigate("/customers"); },
     onError: (err) => setErrorBorrar(apiErrorMessage(err)),
-    meta: { successMessage: "Cliente borrado." },
+    meta: { successMessage: t("detail.deleted") },
   });
   const [form, setForm] = useState({ legal_name: "", main_phone: "", email: "", billing_address: "", notes: "" });
   // La autorización de tratamiento de datos se pide al cambiar los datos
@@ -62,7 +67,7 @@ export function CustomerDetailPage() {
     },
   });
 
-  if (isLoading || !data) return <div className="customer-detail-page"><SkeletonRows rows={6} label="Cargando cliente…" /></div>;
+  if (isLoading || !data) return <div className="customer-detail-page"><SkeletonRows rows={6} label={t("detail.loading")} /></div>;
 
   const { customer, cases, activities } = data;
   const PERSONALES = ["legal_name", "main_phone", "email", "billing_address"] as const;
@@ -77,9 +82,9 @@ export function CustomerDetailPage() {
   };
 
   const pestanas: { id: Pestana; label: string; count?: number }[] = [
-    { id: "resumen", label: "Resumen" },
-    { id: "expedientes", label: "Expedientes", count: cases.length },
-    { id: "contactos", label: "Contactos", count: customer.contacts.length },
+    { id: "resumen", label: t("detail.tabSummary") },
+    { id: "expedientes", label: t("detail.tabProjects"), count: cases.length },
+    { id: "contactos", label: t("detail.tabContacts"), count: customer.contacts.length },
   ];
 
   return (
@@ -87,35 +92,48 @@ export function CustomerDetailPage() {
       <header className="ui-profile">
         <Avatar name={customer.legal_name} size="lg" />
         <div className="ui-profile-text">
-          <p className="eyebrow">Perfil del cliente</p>
+          <p className="eyebrow">{t("detail.eyebrow")}</p>
           <h1>{customer.legal_name}</h1>
           <div className="ui-profile-meta">
-            <StatusBadge tone={customer.status === "active" ? "ok" : "neutral"}>{customer.status === "active" ? "Activo" : "Inactivo"}</StatusBadge>
-            <span>{TIPO[customer.customer_type] ?? customer.customer_type}</span>
+            <StatusBadge tone={customer.status === "active" ? "ok" : "neutral"}>{customer.status === "active" ? t("status.active") : t("status.inactive")}</StatusBadge>
+            <span>{tipo(customer.customer_type)}</span>
             {customer.source === "companycam" && customer.has_consent === false && (
-              <StatusBadge tone="warn">Importado · sin autorización registrada</StatusBadge>
+              <StatusBadge tone="warn">{t("detail.importedNoConsent")}</StatusBadge>
             )}
           </div>
         </div>
-        {canEdit && <button className="primary-button ui-profile-action" onClick={alternarEdicion}>{editing ? "Cancelar" : "Editar cliente"}</button>}
+        {canEdit && <button className="primary-button ui-profile-action" onClick={alternarEdicion}>{editing ? t("detail.cancel") : t("detail.edit")}</button>}
         {canDelete && (
           <button type="button" className="secondary-button ui-profile-action" disabled={borrar.isPending}
             onClick={async () => {
               setErrorBorrar(null);
               const ok = await confirmAction({
-                title: `¿Borrar a «${customer.legal_name}»?`,
-                message: "Solo se puede si no tiene expedientes, obras, facturas ni cotizaciones. No se puede deshacer; "
-                  + "las autorizaciones de datos que firmó se conservan.",
-                confirmLabel: "Borrar", cancelLabel: "Dejarlo",
+                title: t("detail.deleteTitle", { name: customer.legal_name }),
+                message: t("detail.deleteMessage"),
+                confirmLabel: t("detail.deleteConfirm"), cancelLabel: t("detail.deleteCancel"),
               });
               if (ok) borrar.mutate();
-            }}>Borrar cliente</button>
+            }}>{t("detail.delete")}</button>
         )}
       </header>
       {errorBorrar && <p className="form-error" role="alert">{errorBorrar}</p>}
-      {canEdit && editing && <form className="edit-card" onSubmit={(e) => { e.preventDefault(); if (cambianPersonales && !autoriza) return; updateMutation.mutate(); }}><div className="edit-grid"><label>Nombre completo<input value={form.legal_name} onChange={(e) => setForm({ ...form, legal_name: e.target.value })} required /></label><label>Teléfono<input value={form.main_phone} onChange={(e) => setForm({ ...form, main_phone: e.target.value })} /></label><label>Correo<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label><label>Dirección de facturación<input value={form.billing_address} onChange={(e) => setForm({ ...form, billing_address: e.target.value })} /></label><label className="wide-field">Notas<textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label></div>{cambianPersonales && <div className="ui-consent-block">{aviso.data && <DataConsentNotice notice={aviso.data} />}{aviso.data && <ConsentCheckbox notice={aviso.data} checked={autoriza} onChange={setAutoriza} />}</div>}<button className="primary-button" disabled={updateMutation.isPending || (cambianPersonales && !autoriza)}>{updateMutation.isPending ? "Guardando..." : "Guardar cambios"}</button>{cambianPersonales && !autoriza && <p className="form-help">Marca la autorización del cliente para guardar cambios en sus datos personales.</p>}{updateMutation.isError && <p className="form-error">No se pudieron guardar los cambios.</p>}</form>}
+      {canEdit && editing && (
+        <form className="edit-card" onSubmit={(e) => { e.preventDefault(); if (cambianPersonales && !autoriza) return; updateMutation.mutate(); }}>
+          <div className="edit-grid">
+            <label>{t("detail.fullName")}<input value={form.legal_name} onChange={(e) => setForm({ ...form, legal_name: e.target.value })} required /></label>
+            <label>{t("detail.phone")}<input value={form.main_phone} onChange={(e) => setForm({ ...form, main_phone: e.target.value })} /></label>
+            <label>{t("detail.email")}<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+            <label>{t("detail.billingAddress")}<input value={form.billing_address} onChange={(e) => setForm({ ...form, billing_address: e.target.value })} /></label>
+            <label className="wide-field">{t("detail.notes")}<textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
+          </div>
+          {cambianPersonales && <div className="ui-consent-block">{aviso.data && <DataConsentNotice notice={aviso.data} />}{aviso.data && <ConsentCheckbox notice={aviso.data} checked={autoriza} onChange={setAutoriza} />}</div>}
+          <button className="primary-button" disabled={updateMutation.isPending || (cambianPersonales && !autoriza)}>{updateMutation.isPending ? t("detail.saving") : t("detail.save")}</button>
+          {cambianPersonales && !autoriza && <p className="form-help">{t("detail.consentHint")}</p>}
+          {updateMutation.isError && <p className="form-error">{t("detail.saveFailed")}</p>}
+        </form>
+      )}
 
-      <div className="ui-tabs" role="tablist" aria-label="Secciones del cliente">
+      <div className="ui-tabs" role="tablist" aria-label={t("detail.sections")}>
         {pestanas.map((p) => (
           <button key={p.id} type="button" role="tab" id={`tab-${p.id}`} aria-controls={`panel-${p.id}`}
             aria-selected={pestana === p.id} className={pestana === p.id ? "ui-tab is-active" : "ui-tab"} onClick={() => setPestana(p.id)}>
@@ -126,16 +144,16 @@ export function CustomerDetailPage() {
 
       {pestana === "resumen" && (
         <div className="ui-profile-grid" role="tabpanel" id="panel-resumen" aria-labelledby="tab-resumen">
-          <section className="panel ui-info-card" aria-label="Datos de contacto">
-            <Dato icon="phone" label="Teléfono">{customer.main_phone}</Dato>
-            <Dato icon="mail" label="Correo">{customer.email}</Dato>
-            <Dato icon="pin" label="Dirección de facturación">{customer.billing_address}</Dato>
-            {customer.notes && <Dato icon="note" label="Notas">{customer.notes}</Dato>}
+          <section className="panel ui-info-card" aria-label={t("detail.contactData")}>
+            <Dato icon="phone" label={t("detail.phone")}>{customer.main_phone}</Dato>
+            <Dato icon="mail" label={t("detail.email")}>{customer.email}</Dato>
+            <Dato icon="pin" label={t("detail.billingAddress")}>{customer.billing_address}</Dato>
+            {customer.notes && <Dato icon="note" label={t("detail.notes")}>{customer.notes}</Dato>}
           </section>
           <section className="panel">
-            <h2 className="ui-card-title">Actividades</h2>
+            <h2 className="ui-card-title">{t("detail.activities")}</h2>
             {activities.length === 0 ? (
-              <EmptyState title="Sin actividades" description="Este cliente todavía no tiene actividades registradas." />
+              <EmptyState title={t("detail.noActivities")} description={t("detail.noActivitiesHint")} />
             ) : (
               <ul className="ui-timeline">
                 {activities.map((a) => (
@@ -143,7 +161,7 @@ export function CustomerDetailPage() {
                     <span className="ui-timeline-dot" aria-hidden="true" />
                     <div>
                       <strong>{a.subject}</strong>
-                      <small>{ACTIVIDAD[a.type] ?? a.type} · {new Date(a.created_at).toLocaleDateString("es-CO")}</small>
+                      <small>{actividad(a.type)} · {formatDate(a.created_at)}</small>
                     </div>
                   </li>
                 ))}
@@ -156,14 +174,14 @@ export function CustomerDetailPage() {
       {pestana === "expedientes" && (
         <section role="tabpanel" id="panel-expedientes" aria-labelledby="tab-expedientes">
           {cases.length === 0 ? (
-            <div className="panel"><EmptyState title="Sin expedientes" description="Este cliente todavía no tiene expedientes." /></div>
+            <div className="panel"><EmptyState title={t("detail.noProjects")} description={t("detail.noProjectsHint")} /></div>
           ) : (
             <DataTable rows={cases} isLoading={false} getRowKey={(c) => c.id}
               columns={[
-                { key: "expediente", header: "Expediente", render: (c) => c.case_number },
-                { key: "etapa", header: "Etapa", render: (c) => <StatusBadge tone="info">{c.stage_label}</StatusBadge> },
-                { key: "direccion", header: "Dirección", render: (c) => [c.address_street, c.address_unit].filter(Boolean).join(", ") },
-                { key: "abierto", header: "Abierto", render: (c) => new Date(c.created_at).toLocaleDateString("es-CO") },
+                { key: "expediente", header: t("detail.colProject"), render: (c) => c.case_number },
+                { key: "etapa", header: t("detail.colStage"), render: (c) => <StatusBadge tone="info">{c.stage_label}</StatusBadge> },
+                { key: "direccion", header: t("detail.colAddress"), render: (c) => [c.address_street, c.address_unit].filter(Boolean).join(", ") },
+                { key: "abierto", header: t("detail.colOpened"), render: (c) => formatDate(c.created_at) },
               ]} />
           )}
         </section>
@@ -172,15 +190,15 @@ export function CustomerDetailPage() {
       {pestana === "contactos" && (
         <section role="tabpanel" id="panel-contactos" aria-labelledby="tab-contactos">
           {customer.contacts.length === 0 ? (
-            <div className="panel"><EmptyState title="Sin contactos" description="Este cliente no tiene contactos adicionales." /></div>
+            <div className="panel"><EmptyState title={t("detail.noContacts")} description={t("detail.noContactsHint")} /></div>
           ) : (
             <ul className="ui-contact-list">
               {customer.contacts.map((c) => (
                 <li key={c.id} className="panel">
                   <Avatar name={c.full_name} />
                   <div>
-                    <strong>{c.full_name}</strong>{c.is_primary && <StatusBadge tone="info">Principal</StatusBadge>}
-                    <small>{[c.role_title, c.phone, c.email].filter(Boolean).join(" · ") || "Sin datos de contacto"}</small>
+                    <strong>{c.full_name}</strong>{c.is_primary && <StatusBadge tone="info">{t("detail.primary")}</StatusBadge>}
+                    <small>{[c.role_title, c.phone, c.email].filter(Boolean).join(" · ") || t("detail.noContact")}</small>
                   </div>
                 </li>
               ))}

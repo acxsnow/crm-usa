@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { formatDateTime } from "@/lib/format";
 import { activateUser, deactivateUser, inviteUser, listRoles, listUsersPage, regenerateInvitationLink } from "./api";
 import { FilterBar, type FilterFieldDef } from "@/components/FilterBar";
 import { PaginatedTable, type Column } from "@/components/DataTable";
@@ -16,6 +18,7 @@ const PAGE_SIZE = 20;
 const emptyForm = { email: "", full_name: "", role_codes: [] as string[] };
 
 export function UsersPage() {
+  const { t } = useTranslation("users");
   const queryClient = useQueryClient();
   const { filters, page, setFilters, clearFilters, setPage, extraParams } = useTableFilters();
   const { data, isLoading } = useQuery({
@@ -46,7 +49,7 @@ export function UsersPage() {
     },
     onError: (err: unknown) => {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(detail ?? "No se pudo invitar al usuario.");
+      setError(detail ?? t("page.inviteFailed"));
     },
   });
 
@@ -65,7 +68,7 @@ export function UsersPage() {
     onSuccess: (link, u) => { setError(null); mostrarEnlace(u.full_name, link); },
     onError: (err: unknown) => {
       const detail = (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail;
-      setError(detail ?? "No se pudo generar el enlace.");
+      setError(detail ?? t("page.linkFailed"));
     },
   });
 
@@ -87,7 +90,7 @@ export function UsersPage() {
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!form.email.trim() || !form.full_name.trim() || form.role_codes.length === 0) {
-      setError("Email, nombre y rol son obligatorios.");
+      setError(t("page.required"));
       return;
     }
     inviteMutation.mutate(form);
@@ -96,23 +99,23 @@ export function UsersPage() {
   const atLimit = data ? data.active_user_count >= data.max_active_users : false;
 
   const filterFields: FilterFieldDef[] = [
-    { key: "q", label: "Buscar", type: "text", placeholder: "Nombre o email" },
+    { key: "q", label: t("page.search"), type: "text", placeholder: t("page.searchPlaceholder") },
     {
       key: "status",
-      label: "Estado",
+      label: t("page.statusLabel"),
       type: "select",
       options: [
-        { value: "invited", label: "Invitado" },
-        { value: "active", label: "Activo" },
-        { value: "inactive", label: "Inactivo" },
-        { value: "locked", label: "Bloqueado" },
+        { value: "invited", label: t("status.invited") },
+        { value: "active", label: t("status.active") },
+        { value: "inactive", label: t("status.inactive") },
+        { value: "locked", label: t("status.locked") },
       ],
     },
     ...(roles && roles.length > 0
       ? [
           {
             key: "role",
-            label: "Rol",
+            label: t("page.role"),
             type: "select" as const,
             options: roles.map((r) => ({ value: r.code, label: r.name })),
           },
@@ -122,7 +125,7 @@ export function UsersPage() {
 
   const columns: Column<OrgUser>[] = [
     {
-      key: "full_name", header: "Nombre", render: (u) => (
+      key: "full_name", header: t("page.name"), render: (u) => (
         <span className="ui-person">
           <Avatar name={u.full_name} />
           <span className="ui-person-text">
@@ -132,46 +135,46 @@ export function UsersPage() {
         </span>
       ),
     },
-    { key: "email", header: "Email", className: "is-hide-mobile" },
+    { key: "email", header: t("page.email"), className: "is-hide-mobile" },
     {
       key: "roles",
-      header: "Roles",
+      header: t("page.roles"),
       // Se muestra la etiqueta ("Vendedor"), no el código ("salesperson").
       render: (u) =>
         u.roles.map((code) => roles?.find((r) => r.code === code)?.name ?? code).join(", "),
     },
     {
       key: "status",
-      header: "Estado",
+      header: t("page.statusLabel"),
       className: "is-corner",
       render: (u) => (
-        <StatusBadge tone={u.status === "active" ? "ok" : u.status === "invited" ? "info" : "neutral"}>{u.status === "active" ? "Activo" : u.status === "invited" ? "Invitado" : "Inactivo"}</StatusBadge>
+        <StatusBadge tone={u.status === "active" ? "ok" : u.status === "invited" ? "info" : "neutral"}>{u.status === "active" ? t("status.active") : u.status === "invited" ? t("status.invited") : t("status.inactive")}</StatusBadge>
       ),
     },
-    { key: "last_login_at", header: "Último acceso", render: (u) => (u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "—") },
+    { key: "last_login_at", header: t("page.lastLogin"), render: (u) => (u.last_login_at ? formatDateTime(u.last_login_at) : "—") },
     {
       key: "actions",
       header: "",
       render: (u) => (
         <span className="row-actions">
           <button className="link-button" onClick={() => { setEditando(null); setViendo(u); }}>
-            Ver ficha
+            {t("page.viewProfile")}
           </button>
           <button className="link-button" onClick={() => { setViendo(null); setEditando(u); }}>
-            Editar
+            {t("page.edit")}
           </button>
           {u.status === "invited" && (
             <button className="link-button" disabled={linkMutation.isPending} onClick={() => linkMutation.mutate(u)}>
-              Generar enlace nuevo
+              {t("page.newLink")}
             </button>
           )}
           {u.status === "active" ? (
             <button className="link-button" disabled={deactivateMutation.isPending} onClick={() => deactivateMutation.mutate(u.id)}>
-              Desactivar
+              {t("page.deactivate")}
             </button>
           ) : (
             <button className="link-button" disabled={activateMutation.isPending} onClick={() => activateMutation.mutate(u.id)}>
-              Activar
+              {t("page.activate")}
             </button>
           )}
         </span>
@@ -181,26 +184,26 @@ export function UsersPage() {
 
   return (
     <div>
-      <div className="page-heading"><div><p className="eyebrow">Administración</p><h1>Usuarios</h1>
-        <p className="page-subtitle">Administra el equipo y sus roles dentro de la organización.</p></div></div>
+      <div className="page-heading"><div><p className="eyebrow">{t("page.eyebrow")}</p><h1>{t("page.title")}</h1>
+        <p className="page-subtitle">{t("page.subtitle")}</p></div></div>
 
       {data && (
         <p className="page-subtitle">
-          {data.active_user_count} / {data.max_active_users} usuarios activos
-          {atLimit && <span className="warning-banner" style={{ marginLeft: "0.5rem" }}>Límite del plan alcanzado</span>}
+          {t("page.activeCount", { active: data.active_user_count, max: data.max_active_users })}
+          {atLimit && <span className="warning-banner" style={{ marginLeft: "0.5rem" }}>{t("page.limitReached")}</span>}
         </p>
       )}
 
       <form className="inline-form ui-invite" onSubmit={handleSubmit} style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
         <input
-          placeholder="Email"
+          placeholder={t("page.email")}
           type="email"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
           required
         />
         <input
-          placeholder="Nombre completo"
+          placeholder={t("page.fullName")}
           value={form.full_name}
           onChange={(e) => setForm({ ...form, full_name: e.target.value })}
           required
@@ -220,20 +223,19 @@ export function UsersPage() {
           ))}
         </div>
         <button type="submit" disabled={inviteMutation.isPending || atLimit}>
-          {inviteMutation.isPending ? "Invitando..." : "Invitar usuario"}
+          {inviteMutation.isPending ? t("page.inviting") : t("page.invite")}
         </button>
       </form>
       {error && <p className="warning-banner">{error}</p>}
       {enlace && (
         <div className="invite-link-box" role="status">
           <p>
-            <strong>Enlace de invitación de {enlace.nombre}.</strong> También se envió por correo. Si no le llega,
-            cópialo y mándaselo por WhatsApp: sirve una sola vez y vence en 72 horas. Generar otro apaga este.
+            <strong>{t("page.linkTitle", { name: enlace.nombre })}</strong> {t("page.linkHelp")}
           </p>
           <div className="invite-link-row">
-            <input readOnly aria-label="Enlace de invitación" value={enlace.link} onFocus={(e) => e.target.select()} />
-            <button type="button" className="acta-btn is-primary" onClick={copiarEnlace}>{copiado ? "¡Copiado!" : "Copiar enlace"}</button>
-            <button type="button" className="link-button" onClick={() => setEnlace(null)}>Cerrar</button>
+            <input readOnly aria-label={t("page.linkLabel")} value={enlace.link} onFocus={(e) => e.target.select()} />
+            <button type="button" className="acta-btn is-primary" onClick={copiarEnlace}>{copiado ? t("page.copied") : t("page.copy")}</button>
+            <button type="button" className="link-button" onClick={() => setEnlace(null)}>{t("page.close")}</button>
           </div>
         </div>
       )}
@@ -253,7 +255,7 @@ export function UsersPage() {
       {viendo && <UserProfilePanel key={viendo.id} user={viendo} onClose={() => setViendo(null)} />}
 
       <FilterBar fields={filterFields} values={filters} onApply={setFilters} onClear={clearFilters} />
-      <PaginatedTable columns={columns} getRowKey={(u) => u.id} emptyMessage="Sin usuarios para mostrar."
+      <PaginatedTable columns={columns} getRowKey={(u) => u.id} emptyMessage={t("page.empty")}
         list={{ items: data?.items ?? [], isLoading, controls: { page, pageSize: PAGE_SIZE, total: data?.total ?? 0, onPageChange: setPage } }} />
     </div>
   );

@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { PaginationControls } from "@/components/PaginationControls";
 import type { QueueList } from "@/features/review/ReviewInboxPage";
+import { formatDate } from "@/lib/format";
 
 import "../billing/billing.css";
 import "./sales.css";
-import { SUBSTATUS_LABELS } from "./CaseReviewPage";
+import { useSubstatusLabel } from "./CaseReviewPage";
 import { ApprovalDays } from "./ApprovalDays";
 import type { QueueRow } from "./api";
 
@@ -14,11 +16,13 @@ import type { QueueRow } from "./api";
  * pestaña «Documentos» de la bandeja «Por revisar» (`ReviewInboxPage`).
  */
 export function DocumentsQueue({ lista }: { lista: QueueList<QueueRow> }) {
+  const { t } = useTranslation("sales");
+  const subLabel = useSubstatusLabel();
   const { items: data, isLoading } = lista;
   return (
     <article className="acta">
-      {isLoading ? <p className="acta-empty">Cargando…</p> : data.length === 0 ? (
-        <p className="acta-empty">Todo revisado. Cuando un vendedor envíe un expediente, sus documentos aparecen aquí.</p>
+      {isLoading ? <p className="acta-empty">{t("common.loading")}</p> : data.length === 0 ? (
+        <p className="acta-empty">{t("queue.allReviewed")}</p>
       ) : (
         <ul className="sales-cases queue-list">
           {data.map((r) => (
@@ -28,15 +32,15 @@ export function DocumentsQueue({ lista }: { lista: QueueList<QueueRow> }) {
                   <strong>{r.customer_name ?? r.case_number}</strong>
                   <small>
                     {r.case_number}{r.program_name ? ` · ${r.program_name}` : ""}
-                    {r.substatus_code && SUBSTATUS_LABELS[r.substatus_code] ? ` · ${SUBSTATUS_LABELS[r.substatus_code]}` : ` · ${r.stage_label}`}
-                    {r.submitted_at && ` · enviado ${new Date(r.submitted_at).toLocaleDateString("es-CO", { dateStyle: "medium" })}`}
+                    {r.substatus_code && subLabel(r.substatus_code) ? ` · ${subLabel(r.substatus_code)}` : ` · ${r.stage_label}`}
+                    {r.submitted_at && t("queue.sent", { date: formatDate(r.submitted_at) })}
                   </small>
                 </span>
                 <span className="queue-counts">
                   <ApprovalDays wait={r.approval_wait} />
-                  {r.pending > 0 && <span className="billing-chip is-preparing">{r.pending} por revisar</span>}
-                  {r.rejected > 0 && <span className="billing-chip is-rejected">{r.rejected} rechazados</span>}
-                  <span className="billing-chip is-accepted">{r.accepted} aceptados</span>
+                  {r.pending > 0 && <span className="billing-chip is-preparing">{t("queue.toReview", { count: r.pending })}</span>}
+                  {r.rejected > 0 && <span className="billing-chip is-rejected">{t("queue.rejected", { count: r.rejected })}</span>}
+                  <span className="billing-chip is-accepted">{t("queue.accepted", { count: r.accepted })}</span>
                   <span aria-hidden="true">›</span>
                 </span>
               </Link>

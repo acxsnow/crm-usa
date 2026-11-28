@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { DataTable, RowAction, RowActions } from "@/components/DataTable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n";
+import { currentLocale, formatMoney } from "@/lib/format";
 
 import { PaginationControls } from "@/components/PaginationControls";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -16,18 +19,17 @@ import {
   type WarehouseItem,
 } from "./api";
 
-const MONEDA = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const POR_PAGINA = 10;
 
 function dinero(valor: string | null | undefined): string {
   if (!valor) return "—";
-  return MONEDA.format(Number(valor));
+  return formatMoney(valor);
 }
 
-/** «2026-10-21» → «miércoles, 21 de octubre». */
+/** «2026-10-21» → «Wednesday, October 21» o «miércoles, 21 de octubre». */
 function diaLargo(iso: string | null): string {
-  if (!iso) return "Sin fecha";
-  return new Date(`${iso}T12:00:00`).toLocaleDateString("es-CO", {
+  if (!iso) return i18n.t("warehouse:daylog.noDate");
+  return new Date(`${iso}T12:00:00`).toLocaleDateString(currentLocale(), {
     weekday: "long", day: "numeric", month: "long",
   });
 }
@@ -45,6 +47,7 @@ function diaLargo(iso: string | null): string {
  * existencia y cuenta como costo de la obra.
  */
 export function ProjectDayLogPanel({ projectId, soloLectura = false }: { projectId: string; soloLectura?: boolean }) {
+  const { t } = useTranslation("warehouse");
   const { hasPermission, user } = useAuth();
   const qc = useQueryClient();
   // Quien ve la obra en solo lectura (fue el responsable antes o va de ayudante)
@@ -77,14 +80,13 @@ export function ProjectDayLogPanel({ projectId, soloLectura = false }: { project
   return (
     <section className="annex-section" aria-labelledby="anexo-diario">
       <div className="annex-section-head">
-        <h3 id="anexo-diario">Diario de obra</h3>
+        <h3 id="anexo-diario">{t("daylog.title")}</h3>
         <span className="annex-count">
-          {lista.total} {lista.total === 1 ? "jornada" : "jornadas"}
+          {t("daylog.count", { count: lista.total })}
         </span>
       </div>
       <p className="acta-lead">
-        Cada día, con su técnico: qué se hizo, hasta dónde se avanzó, qué material se usó, qué faltó y
-        qué hay que llevar al día siguiente. Los gastos del día se leen de los gastos aprobados de la obra.
+        {t("daylog.lead")}
       </p>
 
       {editando ? (
@@ -102,15 +104,15 @@ export function ProjectDayLogPanel({ projectId, soloLectura = false }: { project
           {puedeRegistrar && (
             <div className="acta-actions">
               <button type="button" className="acta-btn is-primary" onClick={() => setEditando("nuevo")}>
-                Registrar la jornada
+                {t("daylog.register")}
               </button>
             </div>
           )}
 
           {lista.isLoading ? (
-            <p className="acta-empty">Cargando…</p>
+            <p className="acta-empty">{t("daylog.loading")}</p>
           ) : lista.items.length === 0 ? (
-            <p className="acta-empty">Esta obra todavía no tiene jornadas registradas.</p>
+            <p className="acta-empty">{t("daylog.empty")}</p>
           ) : (
             <ul className="plain-list">
               {lista.items.map((jornada) => (
@@ -129,44 +131,45 @@ export function ProjectDayLogPanel({ projectId, soloLectura = false }: { project
 
 /** Una jornada, como se lee en el diario: el día, quién, qué y con qué. */
 function Jornada({ jornada, onCorregir }: { jornada: DayLog; onCorregir?: () => void }) {
+  const { t } = useTranslation("warehouse");
   const gastos = jornada.expenses;
   return (
     <li className="fin-box">
       <div className="fin-card-head">
         <strong>{diaLargo(jornada.log_date)}</strong>
         {onCorregir && (
-          <button type="button" className="acta-link" onClick={onCorregir}>Corregir</button>
+          <button type="button" className="acta-link" onClick={onCorregir}>{t("daylog.fix")}</button>
         )}
       </div>
       <p className="acta-lead">
-        {jornada.technician_name ?? "Sin técnico asignado"}
-        {jornada.helpers.length > 0 ? ` · Con: ${jornada.helpers.map((h) => h.name ?? "Técnico").join(", ")}` : ""}
-        {jornada.crew ? ` · Cuadrilla: ${jornada.crew}` : ""}
-        {jornada.hours ? ` · ${jornada.hours} h` : ""}
-        {jornada.progress_note ? ` · Avance: ${jornada.progress_note}` : ""}
+        {jornada.technician_name ?? t("daylog.noTech")}
+        {jornada.helpers.length > 0 ? t("daylog.with", { list: jornada.helpers.map((h) => h.name ?? t("daylog.techFallback")).join(", ") }) : ""}
+        {jornada.crew ? t("daylog.crew", { crew: jornada.crew }) : ""}
+        {jornada.hours ? t("daylog.hoursVal", { hours: jornada.hours }) : ""}
+        {jornada.progress_note ? t("daylog.progress", { note: jornada.progress_note }) : ""}
         {gastos.count > 0
-          ? ` · Gastos del día: ${dinero(gastos.amount)} (${gastos.count} ${gastos.count === 1 ? "gasto" : "gastos"})`
-          : " · Sin gastos aprobados ese día"}
+          ? t("daylog.expenses", { amount: dinero(gastos.amount), count: gastos.count })
+          : t("daylog.noExpenses")}
       </p>
 
       <div className="fin-row">
-        {etiquetado("Qué se hizo", jornada.work_done)}
-        {etiquetado("Qué material faltó", jornada.missing_materials)}
-        {etiquetado("Qué llevar al día siguiente", jornada.next_day_plan)}
-        {etiquetado("Novedades del día", jornada.incidents)}
+        {etiquetado(t("daylog.workDone"), jornada.work_done)}
+        {etiquetado(t("daylog.missingMat"), jornada.missing_materials)}
+        {etiquetado(t("daylog.nextDay"), jornada.next_day_plan)}
+        {etiquetado(t("daylog.incidents"), jornada.incidents)}
       </div>
 
       {jornada.materials.length === 0 ? (
-        <p className="acta-empty">Ese día no se registró material.</p>
+        <p className="acta-empty">{t("daylog.noMaterial")}</p>
       ) : (
         <DataTable rows={jornada.materials} isLoading={false} getRowKey={(m) => m.id}
           columns={[
-            { key: "material", header: "Material del día", render: (m) => <><strong>{m.description}</strong>{m.sku && <small>Ref. {m.sku}</small>}</> },
-            { key: "cantidad", header: "Cantidad", className: "is-num", render: (m) => `${m.quantity} ${m.unit_label ?? ""}` },
-            { key: "origen", header: "De dónde salió", render: (m) => m.location_name ?? "Comprado en la obra" },
-            { key: "bodega", header: "Bodega", render: (m) => (
+            { key: "material", header: t("daylog.dayMaterial"), render: (m) => <><strong>{m.description}</strong>{m.sku && <small>{t("daylog.ref", { sku: m.sku })}</small>}</> },
+            { key: "cantidad", header: t("daylog.quantity"), className: "is-num", render: (m) => `${m.quantity} ${m.unit_label ?? ""}` },
+            { key: "origen", header: t("daylog.fromWhere"), render: (m) => m.location_name ?? t("daylog.boughtOnSite") },
+            { key: "bodega", header: t("daylog.warehouse"), render: (m) => (
               <span className={`status-pill ${m.descontada ? "status-completed" : "status-pending"}`}>
-                {m.descontada ? "Descontado" : "Solo anotado"}
+                {m.descontada ? t("daylog.deducted") : t("daylog.onlyNoted")}
               </span>
             ) },
           ]} />
@@ -230,6 +233,7 @@ function DayLogForm({ projectId, initial, puedeElegirTecnico, usuarioId, usuario
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useTranslation("warehouse");
   const { data: tecnicos } = useInstallers(puedeElegirTecnico);
   const [fecha, setFecha] = useState(initial?.log_date ?? localISODate());
   const [tecnicoId, setTecnicoId] = useState(initial?.technician_user_id ?? (puedeElegirTecnico ? "" : usuarioId));
@@ -299,133 +303,131 @@ function DayLogForm({ projectId, initial, puedeElegirTecnico, usuarioId, usuario
 
   return (
     <div className="fin-form fin-box">
-      <h3 className="acta-section-title">{initial ? "Corregir la jornada" : "Registrar la jornada"}</h3>
+      <h3 className="acta-section-title">{initial ? t("daylog.fixTitle") : t("daylog.registerTitle")}</h3>
       <p className="acta-lead">
-        Un día por obra. El material que sale de una camioneta descuenta la existencia y queda como costo
-        de la obra; lo que se anota sin ubicación solo queda escrito en el diario.
+        {t("daylog.formLead")}
       </p>
 
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="diario-fecha">Día</label>
+          <label className="form-label" htmlFor="diario-fecha">{t("daylog.day")}</label>
           <input id="diario-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
         </div>
         {puedeElegirTecnico ? (
           <div className="form-field">
-            <label className="form-label" htmlFor="diario-tecnico">Técnico del día</label>
+            <label className="form-label" htmlFor="diario-tecnico">{t("daylog.techOfDay")}</label>
             <select id="diario-tecnico" value={tecnicoId} onChange={(e) => setTecnicoId(e.target.value)}>
-              <option value="">— Sin asignar —</option>
-              {(tecnicos ?? []).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+              <option value="">{t("daylog.unassigned")}</option>
+              {(tecnicos ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
             </select>
           </div>
         ) : (
           <div className="form-field">
-            <span className="form-label">Técnico del día</span>
-            <span className="acta-lead">La jornada queda a nombre de {usuarioNombre ?? "ti"}.</span>
+            <span className="form-label">{t("daylog.techOfDay")}</span>
+            <span className="acta-lead">{t("daylog.inYourName", { name: usuarioNombre ?? t("daylog.you") })}</span>
           </div>
         )}
         {(posiblesAyudantes ?? []).length > 0 && (
           <fieldset className="form-field helpers-field">
-            <legend className="form-label">Ayudantes <span className="optional">(técnicos que fueron contigo)</span></legend>
+            <legend className="form-label">{t("daylog.helpers")} <span className="optional">{t("daylog.helpersHint")}</span></legend>
             <div className="helpers-options">
-              {(posiblesAyudantes ?? []).filter((t) => t.id !== tecnicoId).map((t) => (
-                <label key={t.id} className="billing-check">
-                  <input type="checkbox" checked={ayudantes.includes(t.id)}
-                    onChange={(e) => setAyudantes((a) => e.target.checked ? [...a, t.id] : a.filter((x) => x !== t.id))} />
-                  {t.full_name}
+              {(posiblesAyudantes ?? []).filter((u) => u.id !== tecnicoId).map((u) => (
+                <label key={u.id} className="billing-check">
+                  <input type="checkbox" checked={ayudantes.includes(u.id)}
+                    onChange={(e) => setAyudantes((a) => e.target.checked ? [...a, u.id] : a.filter((x) => x !== u.id))} />
+                  {u.full_name}
                 </label>
               ))}
             </div>
           </fieldset>
         )}
         <div className="form-field">
-          <label className="form-label" htmlFor="diario-cuadrilla">Cuadrilla <span className="optional">(opcional)</span></label>
-          <input id="diario-cuadrilla" value={cuadrilla} maxLength={255} placeholder="Con quién se trabajó"
+          <label className="form-label" htmlFor="diario-cuadrilla">{t("daylog.crewLabel")} <span className="optional">{t("daylog.optional")}</span></label>
+          <input id="diario-cuadrilla" value={cuadrilla} maxLength={255} placeholder={t("daylog.crewPlaceholder")}
             onChange={(e) => setCuadrilla(e.target.value)} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="diario-horas">Horas <span className="optional">(opcional)</span></label>
+          <label className="form-label" htmlFor="diario-horas">{t("daylog.hours")} <span className="optional">{t("daylog.optional")}</span></label>
           <input id="diario-horas" inputMode="decimal" value={horas} placeholder="8"
             onChange={(e) => setHoras(e.target.value)} />
         </div>
       </div>
 
       <div className="form-field">
-        <label className="form-label" htmlFor="diario-trabajo">Qué se hizo ese día</label>
+        <label className="form-label" htmlFor="diario-trabajo">{t("daylog.workLabel")}</label>
         <textarea id="diario-trabajo" value={trabajo} maxLength={4000}
           onChange={(e) => setTrabajo(e.target.value)} />
       </div>
       <div className="form-field">
-        <label className="form-label" htmlFor="diario-avance">Hasta dónde se avanzó <span className="optional">(opcional)</span></label>
-        <input id="diario-avance" value={avance} maxLength={255} placeholder="Ej.: quedó montada la evaporadora"
+        <label className="form-label" htmlFor="diario-avance">{t("daylog.progressLabel")} <span className="optional">{t("daylog.optional")}</span></label>
+        <input id="diario-avance" value={avance} maxLength={255} placeholder={t("daylog.progressPlaceholder")}
           onChange={(e) => setAvance(e.target.value)} />
       </div>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="diario-faltante">Qué material faltó <span className="optional">(opcional)</span></label>
+          <label className="form-label" htmlFor="diario-faltante">{t("daylog.missingLabel")} <span className="optional">{t("daylog.optional")}</span></label>
           <textarea id="diario-faltante" value={faltante} maxLength={4000}
             onChange={(e) => setFaltante(e.target.value)} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="diario-siguiente">Qué llevar al día siguiente <span className="optional">(opcional)</span></label>
+          <label className="form-label" htmlFor="diario-siguiente">{t("daylog.nextLabel")} <span className="optional">{t("daylog.optional")}</span></label>
           <textarea id="diario-siguiente" value={siguiente} maxLength={4000}
             onChange={(e) => setSiguiente(e.target.value)} />
         </div>
       </div>
       <div className="form-field">
-        <label className="form-label" htmlFor="diario-novedades">Novedades del día <span className="optional">(opcional)</span></label>
+        <label className="form-label" htmlFor="diario-novedades">{t("daylog.incidentsLabel")} <span className="optional">{t("daylog.optional")}</span></label>
         <textarea id="diario-novedades" value={novedades} maxLength={4000}
           onChange={(e) => setNovedades(e.target.value)} />
       </div>
 
-      <h4 className="acta-section-title">Material del día</h4>
+      <h4 className="acta-section-title">{t("daylog.materialTitle")}</h4>
       {hayBloqueadas && (
         <p className="acta-lead">
-          Las líneas que ya descontaron la camioneta no se editan: el movimiento quedó en el libro de
-          bodega. Para deshacerlo se registra la devolución a bodega.
+          {t("daylog.lockedNote")}
         </p>
       )}
       <DataTable rows={filas.map((f, i) => ({ ...f, i }))} isLoading={false} getRowKey={(f) => String(f.i)}
         columns={[
-          { key: "articulo", header: "Artículo", render: (f) => f.bloqueada
-            ? <><strong>{f.description}</strong><small>Ya descontó la camioneta</small></>
-            : <ItemPicker label={`Artículo del material ${f.i + 1}`} itemId={f.item_id}
-                clearLabel={`Dejar sin artículo el material ${f.i + 1}`} onChange={(a) => elegirArticulo(f.i, a)} /> },
-          { key: "cantidad", header: "Cantidad", render: (f) => f.bloqueada
+          { key: "articulo", header: t("daylog.item"), render: (f) => f.bloqueada
+            ? <><strong>{f.description}</strong><small>{t("daylog.alreadyDeducted")}</small></>
+            : <ItemPicker label={t("daylog.itemOf", { n: f.i + 1 })} itemId={f.item_id}
+                clearLabel={t("daylog.clearItem", { n: f.i + 1 })} onChange={(a) => elegirArticulo(f.i, a)} /> },
+          { key: "cantidad", header: t("daylog.quantity"), render: (f) => f.bloqueada
             ? `${f.quantity} ${f.unit_label ?? ""}`
-            : <input aria-label={`Cantidad del material ${f.i + 1}`} inputMode="decimal" value={f.quantity}
+            : <input aria-label={t("daylog.qtyOf", { n: f.i + 1 })} inputMode="decimal" value={f.quantity}
                 onChange={(e) => cambiar(f.i, { quantity: e.target.value })} /> },
-          { key: "origen", header: "De dónde sale", render: (f) => f.bloqueada ? (f.location_name ?? "—") : (
-            <select aria-label={`De dónde sale el material ${f.i + 1}`} value={f.location_id}
+          { key: "origen", header: t("daylog.fromWhereOut"), render: (f) => f.bloqueada ? (f.location_name ?? "—") : (
+            <select aria-label={t("daylog.fromOf", { n: f.i + 1 })} value={f.location_id}
               disabled={!f.item_id} onChange={(e) => cambiar(f.i, { location_id: e.target.value })}>
-              <option value="">— Solo anotar —</option>
+              <option value="">{t("daylog.onlyNote")}</option>
               {existencias(f).map((l) => (
                 <option key={l.location_id} value={l.location_id}>{l.name}: {l.quantity}</option>
               ))}
             </select>
           ) },
-          { key: "descripcion", header: "Descripción", render: (f) => f.bloqueada ? "—" : (
-            <input aria-label={`Descripción del material ${f.i + 1}`} value={f.description} maxLength={255}
-              placeholder={f.item_id ? "Del catálogo" : "Ej.: cinta de aluminio"}
+          { key: "descripcion", header: t("daylog.description"), render: (f) => f.bloqueada ? "—" : (
+            <input aria-label={t("daylog.descOf", { n: f.i + 1 })} value={f.description} maxLength={255}
+              placeholder={f.item_id ? t("daylog.fromCatalog") : t("daylog.descPlaceholder")}
               onChange={(e) => cambiar(f.i, { description: e.target.value })} />
           ) },
           { key: "acciones", header: "", render: (f) => !f.bloqueada && (
-            <RowActions><RowAction variant="danger" onClick={() => setFilas((a) => a.filter((_, j) => j !== f.i))}>Quitar</RowAction></RowActions>
+            <RowActions><RowAction variant="danger" onClick={() => setFilas((a) => a.filter((_, j) => j !== f.i))}>{t("daylog.remove")}</RowAction></RowActions>
           ) },
         ]} />
 
       <div className="acta-actions">
         <button type="button" className="acta-btn is-quiet"
-          onClick={() => setFilas((a) => [...a, { ...FILA_VACIA }])}>Agregar material</button>
+          onClick={() => setFilas((a) => [...a, { ...FILA_VACIA }])}>{t("daylog.addMaterial")}</button>
       </div>
 
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="acta-actions">
         <button type="button" className="acta-btn is-primary" disabled={guardar.isPending || !fecha}
           onClick={() => guardar.mutate()}>
-          {guardar.isPending ? "Guardando…" : "Guardar la jornada"}
+          {guardar.isPending ? t("daylog.saving") : t("daylog.save")}
         </button>
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cerrar</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("daylog.close")}</button>
       </div>
     </div>
   );

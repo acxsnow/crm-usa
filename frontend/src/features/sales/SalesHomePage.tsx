@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -14,6 +15,7 @@ import { Avatar } from "@/components/ui/Avatar";
  * tocar una puerta y lo que tiene pendiente (sin enviar o devuelto).
  */
 export function SalesHomePage() {
+  const { t } = useTranslation("sales");
   const { user } = useAuth();
   const { data: mios } = useQuery({ queryKey: salesKeys.mine, queryFn: myPrograms });
   const { data: tablero } = useQuery({ queryKey: salesKeys.board(false, true), queryFn: () => getBoard(false, true) });
@@ -24,33 +26,33 @@ export function SalesHomePage() {
   return (
     <div className="sales-page">
       <header className="sales-hello">
-        <p>Hola, {user?.full_name?.split(" ")[0] ?? "vendedor"}</p>
-        <h1>Mi día</h1>
+        <p>{t("home.hello", { name: user?.full_name?.split(" ")[0] ?? t("home.helloFallback") })}</p>
+        <h1>{t("common.myDay")}</h1>
       </header>
 
       <Link to="/sales/visit" className="sales-knock">
         <span className="sales-knock-icon" aria-hidden="true"><Icon name="door" size={26} /></span>
-        <span><strong>Tocar una puerta</strong><small>Registra la visita, aunque no abran</small></span>
+        <span><strong>{t("home.knock")}</strong><small>{t("home.knockHint")}</small></span>
       </Link>
 
       {devueltos.length > 0 && (
         <section className="acta sales-block is-alert">
-          <h2>Devueltos por Administración</h2>
-          <p className="acta-lead">Corrígelos y vuelve a enviar.</p>
+          <h2>{t("home.returnedTitle")}</h2>
+          <p className="acta-lead">{t("home.returnedLead")}</p>
           <CaseList items={devueltos} />
         </section>
       )}
 
       <section className="acta sales-block">
-        <div className="sales-block-head"><h2>Por terminar</h2><span className="billing-count">{prospectos.length}</span></div>
-        {prospectos.length === 0 ? <p className="acta-empty">Nada pendiente. Las puertas que abran aparecen aquí hasta que las envíes.</p>
+        <div className="sales-block-head"><h2>{t("home.toFinish")}</h2><span className="billing-count">{prospectos.length}</span></div>
+        {prospectos.length === 0 ? <p className="acta-empty">{t("home.nothingPending")}</p>
           : <CaseList items={prospectos} />}
-        {enviados > 0 && <p className="acta-empty">{enviados} {enviados === 1 ? "expediente enviado" : "expedientes enviados"} esperando revisión · <Link to="/cases">ver todos</Link></p>}
+        {enviados > 0 && <p className="acta-empty">{t("home.sentWaiting", { count: enviados })} · <Link to="/cases">{t("home.seeAll")}</Link></p>}
       </section>
 
       <section className="acta sales-block">
-        <h2>Mis programas y zonas</h2>
-        {mios && mios.length === 0 && <p className="acta-empty">Todavía no tienes zona asignada. Pídesela a Administración; mientras tanto puedes registrar visitas y elegir el programa en el expediente.</p>}
+        <h2>{t("home.myPrograms")}</h2>
+        {mios && mios.length === 0 && <p className="acta-empty">{t("home.noZone")}</p>}
         <ul className="sales-programs">
           {(mios ?? []).map((m) => (
             <li key={m.program.id}>
@@ -65,13 +67,14 @@ export function SalesHomePage() {
 }
 
 function CaseList({ items }: { items: { id: string; case_number: string; customer_name: string | null; address: string; program_name: string | null }[] }) {
+  const { t } = useTranslation("sales");
   return (
     <ul className="sales-cases">
       {items.map((c) => (
         <li key={c.id}>
           <Link to={`/cases/${c.id}/form`}>
             {c.customer_name ? <Avatar name={c.customer_name} size="sm" /> : <span className="ui-avatar is-sm is-door" aria-hidden="true"><Icon name="door" size={16} /></span>}
-            <span className="sales-case-text"><strong>{c.customer_name ?? c.address}</strong><small>{c.case_number}{c.program_name ? ` · ${c.program_name}` : " · sin programa"}</small></span>
+            <span className="sales-case-text"><strong>{c.customer_name ?? c.address}</strong><small>{c.case_number}{c.program_name ? ` · ${c.program_name}` : ` · ${t("common.noProgram")}`}</small></span>
             <span className="sales-case-go" aria-hidden="true"><Icon name="chevronRight" size={16} /></span>
           </Link>
         </li>

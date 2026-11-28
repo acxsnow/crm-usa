@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -11,13 +12,10 @@ import { VISIT_RESULTS, myPrograms, recordVisit, salesKeys } from "./api";
 import { useStates } from "@/features/programs/api";
 import { CitySuggestions } from "@/components/CitySuggestions";
 
-const MENSAJE: Record<string, string> = {
-  created: "Visita registrada.",
-  reopened: "Esta puerta ya tenía expediente: lo reabrimos.",
-  updated: "Visita registrada en el expediente de esta puerta.",
-  recorded: "Visita registrada en el expediente de esta puerta.",
-  in_progress: "Esta puerta ya va más adelante en el proceso; solo se registró la visita.",
-};
+// Qué pasó con la visita según el servidor (`outcome`). «recorded» dice lo mismo que «updated».
+const OUTCOMES = ["created", "reopened", "updated", "in_progress"] as const;
+type Outcome = (typeof OUTCOMES)[number];
+const outcomeKey = (o: string): Outcome => (o === "recorded" ? "updated" : (OUTCOMES as readonly string[]).includes(o) ? o as Outcome : "created");
 
 /**
  * Tocar una puerta (D6): dirección con el GPS del teléfono y el resultado en
@@ -25,6 +23,7 @@ const MENSAJE: Record<string, string> = {
  * directo al formulario del programa.
  */
 export function VisitPage() {
+  const { t } = useTranslation("sales");
   const navigate = useNavigate();
   const geo = useGeolocation();
   const { data: mios } = useQuery({ queryKey: salesKeys.mine, queryFn: myPrograms });
@@ -58,7 +57,7 @@ export function VisitPage() {
       setError(null);
       if (result === "opened" && r.case.stage_code === "new_prospect") navigate(`/cases/${r.case.id}/form`);
       else {
-        setHecho(MENSAJE[r.outcome] ?? "Visita registrada.");
+        setHecho(t(`visit.outcome.${outcomeKey(r.outcome)}`));
         setDir((d) => ({ ...d, address_street: "", address_unit: "" }));
         setNotas("");
       }
@@ -69,33 +68,34 @@ export function VisitPage() {
 
   return (
     <div className="sales-page">
-      <Link to="/sales" className="acta-back"><span aria-hidden="true">‹</span> Mi día</Link>
+      <Link to="/sales" className="acta-back"><span aria-hidden="true">‹</span> {t("common.myDay")}</Link>
       <article className="acta sales-visit">
         <header className="acta-header">
-          <h1 className="acta-title">Tocar una puerta</h1>
+          <h1 className="acta-title">{t("visit.title")}</h1>
           <p className={`sales-gps is-${geo.status}`}>
-            {geo.status === "granted" && geo.coords ? `GPS listo · ${geo.coords.latitude.toFixed(4)}, ${geo.coords.longitude.toFixed(4)}`
-              : geo.status === "requesting" ? "Buscando GPS…" : "Sin GPS: la visita se guarda sin ubicación"}
+            {geo.status === "granted" && geo.coords
+              ? t("visit.gpsReady", { lat: geo.coords.latitude.toFixed(4), lng: geo.coords.longitude.toFixed(4) })
+              : geo.status === "requesting" ? t("visit.gpsSearching") : t("visit.gpsNone")}
           </p>
         </header>
-        {hecho && <p className="info-banner" role="status">{hecho} Puedes seguir con la siguiente puerta.</p>}
+        {hecho && <p className="info-banner" role="status">{hecho} {t("visit.nextDoor")}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
 
         {(mios ?? []).length > 0 && (
           <div className="sales-fields">
-            <div className="form-field"><label className="form-label" htmlFor="v-prog">Programa</label>
+            <div className="form-field"><label className="form-label" htmlFor="v-prog">{t("visit.program")}</label>
               <select id="v-prog" value={programa} onChange={(e) => { setPrograma(e.target.value); setZona(""); }}>
-                <option value="">Lo elijo después</option>
+                <option value="">{t("visit.pickLater")}</option>
                 {(mios ?? []).map((m) => <option key={m.program.id} value={m.program.id}>{m.program.name}</option>)}
               </select></div>
             {zonas.length > 0 && (
-              <div className="form-field"><label className="form-label" htmlFor="v-zona">Parque o zona</label>
+              <div className="form-field"><label className="form-label" htmlFor="v-zona">{t("visit.zone")}</label>
                 <select id="v-zona" value={zona} onChange={(e) => {
                   setZona(e.target.value);
                   const z = zonas.find((x) => x.id === e.target.value);
                   if (z) setDir((d) => ({ ...d, address_city: z.city ?? d.address_city, address_state: z.state ?? d.address_state }));
                 }}>
-                  <option value="">Elige…</option>
+                  <option value="">{t("visit.choose")}</option>
                   {zonas.map((z) => <option key={z.id} value={z.id}>{z.name}</option>)}
                 </select></div>
             )}
@@ -103,36 +103,37 @@ export function VisitPage() {
         )}
 
         <div className="sales-fields">
-          <div className="form-field is-wide"><label className="form-label" htmlFor="v-calle">Dirección <span className="form-req">*</span></label>
+          <div className="form-field is-wide"><label className="form-label" htmlFor="v-calle">{t("visit.street")} <span className="form-req">*</span></label>
             <input id="v-calle" autoComplete="street-address" value={dir.address_street} placeholder="1200 W Sunrise Dr"
               onChange={(e) => setDir({ ...dir, address_street: e.target.value })} /></div>
-          <div className="form-field"><label className="form-label" htmlFor="v-unidad">Espacio o unidad</label>
+          <div className="form-field"><label className="form-label" htmlFor="v-unidad">{t("visit.unit")}</label>
             <input id="v-unidad" value={dir.address_unit} placeholder="Spc 14" onChange={(e) => setDir({ ...dir, address_unit: e.target.value })} /></div>
           {/* El estado va primero: las ciudades sugeridas dependen de él. */}
-          <div className="form-field"><label className="form-label" htmlFor="v-estado">Estado</label>
+          <div className="form-field"><label className="form-label" htmlFor="v-estado">{t("visit.state")}</label>
             <select id="v-estado" value={dir.address_state} onChange={(e) => setDir({ ...dir, address_state: e.target.value })}>
               <option value="">—</option>
               {estados.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
             </select></div>
-          <div className="form-field"><label className="form-label" htmlFor="v-ciudad">Ciudad</label>
+          <div className="form-field"><label className="form-label" htmlFor="v-ciudad">{t("visit.city")}</label>
             <input id="v-ciudad" list="v-ciudad-options" value={dir.address_city} onChange={(e) => setDir({ ...dir, address_city: e.target.value })} />
             <CitySuggestions id="v-ciudad-options" state={dir.address_state || undefined} value={dir.address_city} /></div>
-          <div className="form-field"><label className="form-label" htmlFor="v-zip">ZIP</label>
+          <div className="form-field"><label className="form-label" htmlFor="v-zip">{t("visit.zip")}</label>
             <input id="v-zip" inputMode="numeric" value={dir.address_zip} onChange={(e) => setDir({ ...dir, address_zip: e.target.value })} /></div>
-          <div className="form-field is-wide"><label className="form-label" htmlFor="v-notas">Notas (opcional)</label>
-            <input id="v-notas" value={notas} placeholder="Perro en el patio, volver después de las 5" onChange={(e) => setNotas(e.target.value)} /></div>
+          <div className="form-field is-wide"><label className="form-label" htmlFor="v-notas">{t("visit.notes")}</label>
+            <input id="v-notas" value={notas} placeholder={t("visit.notesPlaceholder")} onChange={(e) => setNotas(e.target.value)} /></div>
         </div>
 
-        <h2 className="sales-question">¿Qué pasó en la puerta?</h2>
+        <h2 className="sales-question">{t("visit.question")}</h2>
         <div className="sales-results">
           {VISIT_RESULTS.map((r) => (
             <button key={r.value} type="button" className={`sales-result is-${r.value}`} disabled={!listo || registrar.isPending}
               onClick={() => registrar.mutate(r.value)}>
-              <strong>{r.label}</strong>{r.hint && <small>{r.hint}</small>}
+              <strong>{t(`visit.results.${r.value}`)}</strong>
+              {r.hint && <small>{t(r.value === "opened" ? "visit.results.openedHint" : "visit.results.no_contactHint")}</small>}
             </button>
           ))}
         </div>
-        {!listo && <p className="acta-empty">Escribe la dirección para registrar la visita.</p>}
+        {!listo && <p className="acta-empty">{t("visit.needAddress")}</p>}
       </article>
     </div>
   );

@@ -8,6 +8,26 @@ import esCommon from "./locales/es/common.json";
 import esNav from "./locales/es/nav.json";
 import esAuth from "./locales/es/auth.json";
 import esDashboard from "./locales/es/dashboard.json";
+import enSales from "./locales/en/sales.json";
+import esSales from "./locales/es/sales.json";
+import enCrm from "./locales/en/crm.json";
+import esCrm from "./locales/es/crm.json";
+import enUsers from "./locales/en/users.json";
+import esUsers from "./locales/es/users.json";
+import enRoles from "./locales/en/roles.json";
+import esRoles from "./locales/es/roles.json";
+import enAudit from "./locales/en/audit.json";
+import esAudit from "./locales/es/audit.json";
+import enReview from "./locales/en/review.json";
+import esReview from "./locales/es/review.json";
+import enSearch from "./locales/en/search.json";
+import esSearch from "./locales/es/search.json";
+import enMap from "./locales/en/map.json";
+import esMap from "./locales/es/map.json";
+import enPrograms from "./locales/en/programs.json";
+import esPrograms from "./locales/es/programs.json";
+import enWarehouse from "./locales/en/warehouse.json";
+import esWarehouse from "./locales/es/warehouse.json";
 
 /**
  * i18n de la app (plan docs/plan-ingles-espanol.md). Las traducciones van
@@ -35,8 +55,30 @@ function detectLanguage(): Language {
 }
 
 export const resources = {
-  en: { common: enCommon, nav: enNav, auth: enAuth, dashboard: enDashboard },
-  es: { common: esCommon, nav: esNav, auth: esAuth, dashboard: esDashboard },
+  en: { common: enCommon, nav: enNav, auth: enAuth, dashboard: enDashboard,
+    sales: enSales,
+    crm: enCrm,
+    users: enUsers,
+    roles: enRoles,
+    audit: enAudit,
+    review: enReview,
+    search: enSearch,
+    map: enMap,
+    programs: enPrograms,
+    warehouse: enWarehouse,
+  },
+  es: { common: esCommon, nav: esNav, auth: esAuth, dashboard: esDashboard,
+    sales: esSales,
+    crm: esCrm,
+    users: esUsers,
+    roles: esRoles,
+    audit: esAudit,
+    review: esReview,
+    search: esSearch,
+    map: esMap,
+    programs: esPrograms,
+    warehouse: esWarehouse,
+  },
 } as const;
 
 void i18n.use(initReactI18next).init({
@@ -45,7 +87,18 @@ void i18n.use(initReactI18next).init({
   fallbackLng: DEFAULT_LANGUAGE,
   supportedLngs: [...LANGUAGES],
   defaultNS: "common",
-  ns: ["common", "nav", "auth", "dashboard"],
+  ns: ["common", "nav", "auth", "dashboard",
+    "sales",
+    "crm",
+    "users",
+    "roles",
+    "audit",
+    "review",
+    "search",
+    "map",
+    "programs",
+    "warehouse",
+  ],
   interpolation: { escapeValue: false },
   returnNull: false,
 });

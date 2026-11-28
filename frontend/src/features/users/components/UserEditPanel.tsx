@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useUpdateUser, useUpdateUserRoles } from "../queries";
 import { useAuth } from "@/features/auth/AuthContext";
 import { toast } from "@/lib/toast";
+import { useTranslation } from "react-i18next";
 import type { OrgUser, Role } from "@/types/users";
 
 /**
@@ -49,6 +50,7 @@ export function UserEditPanel({
   roles: Role[];
   onClose: () => void;
 }) {
+  const { t } = useTranslation("users");
   const [nombre, setNombre] = useState(user.full_name);
   // Vacío solo si a la persona le borraron el rol que tenía; `guardar` lo exige.
   const [seleccionado, setSeleccionado] = useState<string>(user.roles[0] ?? "");
@@ -74,18 +76,18 @@ export function UserEditPanel({
 
     const nombreLimpio = nombre.trim();
     if (!nombreLimpio) {
-      setError("El nombre es obligatorio.");
+      setError(t("edit.nameRequired"));
       return;
     }
     if (!seleccionado) {
-      setError("Hay que elegir un rol.");
+      setError(t("edit.roleRequired"));
       return;
     }
 
     const cambioNombre = nombreLimpio !== persistido.nombre;
     const cambioRol = seleccionado !== persistido.rol;
     if (!cambioNombre && !cambioRol) {
-      setAviso("No hay cambios que guardar.");
+      setAviso(t("edit.noChanges"));
       return;
     }
 
@@ -100,30 +102,30 @@ export function UserEditPanel({
         await guardarNombre.mutateAsync({ userId: user.id, fullName: nombreLimpio });
       }
       setPersistido({ nombre: nombreLimpio, rol: seleccionado });
-      toast("Cambios guardados.");
+      toast(t("edit.saved"));
     } catch (err) {
-      setError(mensajeDeError(err, "No se pudieron guardar los cambios."));
+      setError(mensajeDeError(err, t("edit.saveFailed")));
     }
   }
 
   return (
     <div className="user-edit-panel">
       <div className="user-edit-header">
-        <h2>Editar a {persistido.nombre}</h2>
+        <h2>{t("edit.title", { name: persistido.nombre })}</h2>
         <button className="ghost-button" onClick={onClose}>
-          Cerrar
+          {t("edit.close")}
         </button>
       </div>
 
       <p className="user-edit-email">{user.email}</p>
 
       <label className="field">
-        <span>Nombre completo</span>
+        <span>{t("edit.fullName")}</span>
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} />
       </label>
 
       <fieldset className="field">
-        <legend>Rol</legend>
+        <legend>{t("edit.role")}</legend>
         <div className="role-checkboxes">
           {asignables.map((role) => (
             <label key={role.code}>
@@ -139,8 +141,7 @@ export function UserEditPanel({
           ))}
         </div>
         <small>
-          Cada persona tiene un solo rol. Los permisos de cada uno se configuran en Roles y
-          permisos; el cambio aplica en la siguiente carga de la persona.
+          {t("edit.roleHelp")}
         </small>
       </fieldset>
 
@@ -149,7 +150,7 @@ export function UserEditPanel({
 
       <div className="role-actions">
         <button className="primary-button" onClick={guardar} disabled={guardando}>
-          {guardando ? "Guardando…" : "Guardar"}
+          {guardando ? t("edit.saving") : t("edit.save")}
         </button>
       </div>
     </div>

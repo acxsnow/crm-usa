@@ -1,5 +1,7 @@
 import { Fragment, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { formatNumber } from "@/lib/format";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -33,6 +35,7 @@ const PAGE_SIZE = 25;
  * lo que ya se pidió.
  */
 export function WarehouseKitsPage() {
+  const { t } = useTranslation("warehouse");
   const { hasPermission } = useAuth();
   const qc = useQueryClient();
   const puede = hasPermission("warehouse.kits_manage");
@@ -55,10 +58,10 @@ export function WarehouseKitsPage() {
   });
 
   const campos: FilterFieldDef[] = [
-    { key: "q", label: "Buscar", type: "text", placeholder: "Nombre de la lista" },
+    { key: "q", label: t("kits.search"), type: "text", placeholder: t("kits.searchPlaceholder") },
     {
-      key: "active", label: "Estado", type: "select",
-      options: [{ value: "1", label: "Activas" }, { value: "0", label: "Inactivas" }],
+      key: "active", label: t("kits.status"), type: "select",
+      options: [{ value: "1", label: t("kits.activePl") }, { value: "0", label: t("kits.inactivePl") }],
     },
   ];
 
@@ -66,12 +69,12 @@ export function WarehouseKitsPage() {
     <div className="billing-page notices-page fin-page">
       <header className="billing-head">
         <div>
-          <h1>Listas predefinidas</h1>
-          <p>Lo que cada tipo de trabajo siempre lleva. El técnico aplica la lista al pedir la salida y ajusta cantidades y calibres en su orden.</p>
+          <h1>{t("kits.title")}</h1>
+          <p>{t("kits.lead")}</p>
         </div>
         {puede && editando === null && (
           <div className="acta-actions">
-            <button type="button" className="acta-btn is-primary" onClick={() => setEditando("new")}>Nueva lista</button>
+            <button type="button" className="acta-btn is-primary" onClick={() => setEditando("new")}>{t("kits.new")}</button>
           </div>
         )}
       </header>
@@ -89,27 +92,27 @@ export function WarehouseKitsPage() {
       <article className="acta">
         <FilterBar fields={campos} values={filtros} onApply={setFiltros} onClear={() => setFiltros({})} />
         <PaginatedTable list={lista} getRowKey={(k) => k.id}
-          emptyMessage="Todavía no hay listas. El cliente envía su listado por tipo de trabajo; mientras tanto se pueden armar aquí."
+          emptyMessage={t("kits.empty")}
           expandable={{ render: (k) => <KitLines kit={k} /> }}
           columns={[
-            { key: "lista", header: "Lista", render: (k) => (
+            { key: "lista", header: t("kits.kit"), render: (k) => (
               <>
                 <strong>{k.name}</strong>
                 {k.description && <small>{k.description}</small>}
               </>
             ) },
-            { key: "tipo", header: "Tipo de trabajo", render: (k) => k.project_type ?? "—" },
-            { key: "material", header: "Material", render: (k, fila) => (
-              <ExpandToggle expanded={fila.expanded} onToggle={fila.toggle}>{k.items.length} renglones</ExpandToggle>
+            { key: "tipo", header: t("kits.jobType"), render: (k) => k.project_type ?? "—" },
+            { key: "material", header: t("kits.material"), render: (k, fila) => (
+              <ExpandToggle expanded={fila.expanded} onToggle={fila.toggle}>{t("kits.rows", { count: k.items.length })}</ExpandToggle>
             ) },
-            { key: "estado", header: "Estado", render: (k) => (k.active ? "Activa" : "Inactiva") },
+            { key: "estado", header: t("kits.status"), render: (k) => (k.active ? t("kits.active") : t("kits.inactive")) },
             { key: "acciones", header: "", render: (k) => puede && (
               <RowActions>
-                <RowAction onClick={() => setEditando(k)}>Editar</RowAction>
+                <RowAction onClick={() => setEditando(k)}>{t("kits.edit")}</RowAction>
                 <RowAction variant="danger" disabled={borrar.isPending} onClick={() => {
-                  void confirmAction({ title: `¿Borrar «${k.name}»?`, message: "Las órdenes que ya la usaron no cambian.", confirmLabel: "Borrar", danger: true })
+                  void confirmAction({ title: t("kits.deleteTitle", { name: k.name }), message: t("kits.deleteMessage"), confirmLabel: t("kits.delete"), danger: true })
                     .then((ok) => { if (ok) borrar.mutate(k.id); });
-                }}>Borrar</RowAction>
+                }}>{t("kits.delete")}</RowAction>
               </RowActions>
             ) },
           ]} />
@@ -125,6 +128,7 @@ export function WarehouseKitsPage() {
  */
 function KitForm({ initial, onClose }: { initial: WarehouseKit | null; onClose: () => void }) {
   const qc = useQueryClient();
+  const { t } = useTranslation("warehouse");
   const [nombre, setNombre] = useState(initial?.name ?? "");
   const [tipo, setTipo] = useState(initial?.project_type ?? "");
   const [descripcion, setDescripcion] = useState(initial?.description ?? "");
@@ -166,52 +170,52 @@ function KitForm({ initial, onClose }: { initial: WarehouseKit | null; onClose: 
 
   return (
     <form className="acta fin-form fin-box" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
-      <h3 className="acta-section-title">{initial ? `Editar «${initial.name}»` : "Nueva lista predefinida"}</h3>
+      <h3 className="acta-section-title">{initial ? t("kits.editTitle", { name: initial.name }) : t("kits.newTitle")}</h3>
       <p className="acta-lead">
-        Las órdenes que ya usaron esta lista se quedan como están: al aplicarla, cada orden recibe su propia copia.
+        {t("kits.formLead")}
       </p>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="kit-nombre">Nombre</label>
+          <label className="form-label" htmlFor="kit-nombre">{t("kits.name")}</label>
           <input id="kit-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={255}
-            placeholder="Instalación de aire — estándar" />
+            placeholder={t("kits.namePlaceholder")} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="kit-tipo">Tipo de trabajo</label>
+          <label className="form-label" htmlFor="kit-tipo">{t("kits.jobType")}</label>
           <input id="kit-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} maxLength={100}
             placeholder="hvac_install" />
         </div>
       </div>
       <div className="form-field">
-        <label className="form-label" htmlFor="kit-desc">Para qué sirve</label>
+        <label className="form-label" htmlFor="kit-desc">{t("kits.purpose")}</label>
         <input id="kit-desc" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={500} />
       </div>
 
       <DataTable rows={renglones.map((r, i) => ({ ...r, i }))} isLoading={false} getRowKey={(r) => String(r.i)}
         columns={[
-          { key: "articulo", header: "Artículo", render: (r) => (
-            <ItemPicker label={`Artículo del renglón ${r.i + 1}`} itemId={r.item_id}
+          { key: "articulo", header: t("kits.item"), render: (r) => (
+            <ItemPicker label={t("kits.itemRow", { n: r.i + 1 })} itemId={r.item_id}
               onChange={(a) => cambiar(r.i, { item_id: a?.id ?? "" })} />
           ) },
-          { key: "cantidad", header: "Cantidad", render: (r) => (
-            <input aria-label={`Cantidad del renglón ${r.i + 1}`} inputMode="decimal" value={r.quantity}
+          { key: "cantidad", header: t("kits.quantity"), render: (r) => (
+            <input aria-label={t("kits.qtyRow", { n: r.i + 1 })} inputMode="decimal" value={r.quantity}
               onChange={(e) => cambiar(r.i, { quantity: e.target.value })} />
           ) },
-          { key: "medida", header: "Medida / calibre", render: (r) => (
-            <input aria-label={`Medida del renglón ${r.i + 1}`} placeholder="1/4, 3/8, 12.000 BTU…"
+          { key: "medida", header: t("kits.size"), render: (r) => (
+            <input aria-label={t("kits.sizeRow", { n: r.i + 1 })} placeholder={t("kits.sizePlaceholder")}
               value={r.spec_label ?? ""} onChange={(e) => cambiar(r.i, { spec_label: e.target.value })} />
           ) },
-          { key: "seccion", header: "Sección", render: (r) => (
-            <input aria-label={`Sección del renglón ${r.i + 1}`} placeholder="Líneas, unidad exterior…"
+          { key: "seccion", header: t("kits.section"), render: (r) => (
+            <input aria-label={t("kits.sectionRow", { n: r.i + 1 })} placeholder={t("kits.sectionPlaceholder")}
               value={r.section ?? ""} onChange={(e) => cambiar(r.i, { section: e.target.value })} />
           ) },
-          { key: "notas", header: "Notas", render: (r) => (
-            <input aria-label={`Notas del renglón ${r.i + 1}`} value={r.notes ?? ""}
+          { key: "notas", header: t("kits.notes"), render: (r) => (
+            <input aria-label={t("kits.notesRow", { n: r.i + 1 })} value={r.notes ?? ""}
               onChange={(e) => cambiar(r.i, { notes: e.target.value })} />
           ) },
           { key: "acciones", header: "", render: (r) => renglones.length > 1 && (
             <RowActions>
-              <RowAction variant="danger" onClick={() => setRenglones((a) => a.filter((_, j) => j !== r.i))}>Quitar</RowAction>
+              <RowAction variant="danger" onClick={() => setRenglones((a) => a.filter((_, j) => j !== r.i))}>{t("kits.remove")}</RowAction>
             </RowActions>
           ) },
         ]} />
@@ -219,19 +223,19 @@ function KitForm({ initial, onClose }: { initial: WarehouseKit | null; onClose: 
       <div className="acta-actions">
         <button type="button" className="acta-btn is-quiet"
           onClick={() => setRenglones((a) => [...a, { item_id: "", quantity: "1", spec_label: "", section: "", notes: "" }])}>
-          Agregar renglón
+          {t("kits.addRow")}
         </button>
         <label className="billing-check">
-          <input type="checkbox" checked={activa} onChange={(e) => setActiva(e.target.checked)} /> Lista activa
+          <input type="checkbox" checked={activa} onChange={(e) => setActiva(e.target.checked)} /> {t("kits.activeKit")}
         </label>
       </div>
 
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="acta-actions">
         <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || !nombre.trim() || conMaterial.length === 0}>
-          {guardar.isPending ? "Guardando…" : "Guardar la lista"}
+          {guardar.isPending ? t("kits.saving") : t("kits.save")}
         </button>
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cancelar</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("kits.cancel")}</button>
       </div>
     </form>
   );
@@ -239,6 +243,7 @@ function KitForm({ initial, onClose }: { initial: WarehouseKit | null; onClose: 
 
 /** Los renglones de una lista, por sección (mismo formato que los de una salida). */
 function KitLines({ kit }: { kit: WarehouseKit }) {
+  const { t } = useTranslation("warehouse");
   return (
     <div className="release-lines">
       <ul>
@@ -249,13 +254,13 @@ function KitLines({ kit }: { kit: WarehouseKit }) {
             )}
             <li>
               <span className="release-line-text">
-                <strong>{r.item_name ?? "Artículo"}</strong>{r.spec_label ? ` (${r.spec_label})` : ""}
+                <strong>{r.item_name ?? t("kits.itemFallback")}</strong>{r.spec_label ? ` (${r.spec_label})` : ""}
                 <span className="release-qty">
-                  {Number(r.quantity).toLocaleString("es-CO", { maximumFractionDigits: 2 })} {r.unit_label ?? ""}
+                  {formatNumber(r.quantity, { maximumFractionDigits: 2 })} {r.unit_label ?? ""}
                 </span>
                 {r.is_required
-                  ? <span className="billing-chip is-required">Obligatorio</span>
-                  : <span className="billing-chip">Opcional</span>}
+                  ? <span className="billing-chip is-required">{t("kits.required")}</span>
+                  : <span className="billing-chip">{t("kits.optional")}</span>}
               </span>
             </li>
           </Fragment>

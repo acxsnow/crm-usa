@@ -1,0 +1,15 @@
+{
+  "viewChanges": "Ver cambios ({{count}})",
+  "before": "(antes)",
+  "from": "Desde {{ip}}",
+  "system": "Sistema",
+  "action": "Acción",
+  "actionPlaceholder": "Ej. login, invited",
+  "actor": "Actor",
+  "date": "Fecha",
+  "entity": "Entidad",
+  "changes": "Cambios",
+  "title": "Registro de auditoría",
+  "subtitle": "Historial de acciones relevantes: inicios de sesión, cambios de contraseña, invitaciones, activaciones y cambios de configuración.",
+  "empty": "Sin eventos para mostrar."
+}

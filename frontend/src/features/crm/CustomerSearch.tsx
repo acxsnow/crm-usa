@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import type { Customer } from "@/types/crm";
 import { listCustomersPage } from "./api";
+import { useTranslation } from "react-i18next";
 
 /** Espera tras la última tecla antes de consultar. */
 const ESPERA_MS = 300;
@@ -18,11 +19,12 @@ export function CustomerSearch({ id, value, onChange }: {
   value: Customer | null;
   onChange: (c: Customer | null) => void;
 }) {
+  const { t } = useTranslation("crm");
   const [texto, setTexto] = useState("");
   const [buscado, setBuscado] = useState("");
   useEffect(() => {
-    const t = setTimeout(() => setBuscado(texto.trim()), ESPERA_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setBuscado(texto.trim()), ESPERA_MS);
+    return () => clearTimeout(timer);
   }, [texto]);
   const { data, isFetching } = useQuery({
     queryKey: ["customers-search", buscado],
@@ -36,17 +38,17 @@ export function CustomerSearch({ id, value, onChange }: {
         <span><strong>{value.legal_name}</strong>
           {(value.billing_address || value.main_phone) && <small>{[value.billing_address, value.main_phone].filter(Boolean).join(" · ")}</small>}
         </span>
-        <button type="button" className="acta-btn is-quiet" onClick={() => { onChange(null); setTexto(""); }}>Cambiar</button>
+        <button type="button" className="acta-btn is-quiet" onClick={() => { onChange(null); setTexto(""); }}>{t("search.change")}</button>
       </div>
     );
   }
   const resultados = buscado.length >= 2 ? data?.items ?? [] : [];
   return (
     <div className="customer-search">
-      <input id={id} type="search" autoComplete="off" value={texto} placeholder="Nombre, teléfono o dirección"
+      <input id={id} type="search" autoComplete="off" value={texto} placeholder={t("search.placeholder")}
         onChange={(e) => setTexto(e.target.value)} />
       {buscado.length >= 2 && (
-        <ul className="customer-search-results" role="listbox" aria-label="Clientes encontrados">
+        <ul className="customer-search-results" role="listbox" aria-label={t("search.results")}>
           {resultados.map((c) => (
             <li key={c.id}>
               <button type="button" role="option" aria-selected={false} onClick={() => onChange(c)}>
@@ -55,7 +57,7 @@ export function CustomerSearch({ id, value, onChange }: {
               </button>
             </li>
           ))}
-          {!isFetching && resultados.length === 0 && <li className="customer-search-empty">Ningún cliente con «{buscado}».</li>}
+          {!isFetching && resultados.length === 0 && <li className="customer-search-empty">{t("search.none", { query: buscado })}</li>}
         </ul>
       )}
     </div>

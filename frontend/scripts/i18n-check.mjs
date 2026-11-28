@@ -48,7 +48,8 @@ const isPending = (rel) => pending.some((p) => rel === p || rel.startsWith(`${p}
 const SPANISH = /[áéíóúñÁÉÍÓÚÑ¿¡]/;
 
 function stripComments(text) {
-  return text
+  // Sin \r: en Windows git deja los archivos con CRLF y `.*$` no pasaba del \r.
+  return text.replace(/\r\n/g, "\n")
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
     .split("\n")
     .map((line) => line.replace(/(^|[\s;,{}()])\/\/.*$/, "$1"))

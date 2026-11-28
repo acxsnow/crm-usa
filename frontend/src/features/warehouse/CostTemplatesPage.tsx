@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { formatMoney } from "@/lib/format";
 
 import { PaginationControls } from "@/components/PaginationControls";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
@@ -17,20 +19,14 @@ import {
   type CostTemplateLine,
 } from "./api";
 import { confirmAction } from "@/components/ui/ConfirmDialog";
+import i18n from "@/i18n";
 
-const CATEGORIAS: Record<string, string> = {
-  target_profit: "Ganancia objetivo",
-  sales_rep: "Representante",
-  permit: "Permisos",
-  materials: "Materiales",
-  equipment: "Equipo",
-  consumables: "Consumibles",
-  labor: "Mano de obra (propia)",
-  contractor: "Subcontratista",
-  services: "Servicios",
-  other: "Otro",
-};
-const APLICA: Record<string, string> = { both: "Rebate y particular", rebate: "Rebate", particular: "Particular" };
+// Conceptos y a qué aplica: `warehouse:templates.categories.*` y `warehouse:templates.appliesTo.*`.
+const CATEGORIAS = ["target_profit", "sales_rep", "permit", "materials", "equipment", "consumables", "labor",
+  "contractor", "services", "other"] as const;
+const categoria = (c: string) => ((CATEGORIAS as readonly string[]).includes(c)
+  ? i18n.t(`warehouse:templates.categories.${c as (typeof CATEGORIAS)[number]}`) : c);
+const APLICA = ["both", "rebate", "particular"] as const;
 const LINEA_VACIA: CostTemplateLine = { category: "materials", description: "", mode: "percent", value: "" };
 
 /**
@@ -40,6 +36,7 @@ const LINEA_VACIA: CostTemplateLine = { category: "materials", description: "", 
  * estimado de cada trabajo; después se ajusta a mano.
  */
 export function CostTemplatesPage() {
+  const { t } = useTranslation("warehouse");
   const [editando, setEditando] = useState<CostTemplate | "nueva" | null>(null);
   const lista = usePaginatedQuery<CostTemplate>({
     key: warehouseKeys.costTemplates,
@@ -51,14 +48,13 @@ export function CostTemplatesPage() {
     <div className="billing-page notices-page fin-page">
       <header className="billing-head">
         <div>
-          <h1>Plantillas de costo</h1>
+          <h1>{t("templates.title")}</h1>
           <p>
-            Cómo se reparte el precio de cada tipo de trabajo. Al armar el estimado de una obra se elige una
-            plantilla y después se ajusta a mano, porque cada trabajo es distinto.
+            {t("templates.lead")}
           </p>
         </div>
         {!editando && (
-          <button type="button" className="acta-btn is-primary" onClick={() => setEditando("nueva")}>Nueva plantilla</button>
+          <button type="button" className="acta-btn is-primary" onClick={() => setEditando("nueva")}>{t("templates.new")}</button>
         )}
       </header>
 
@@ -68,17 +64,17 @@ export function CostTemplatesPage() {
       )}
 
       <article className="acta">
-        {lista.isLoading ? <p className="acta-empty">Cargando…</p> : (
+        {lista.isLoading ? <p className="acta-empty">{t("templates.loading")}</p> : (
           <ul className="fin-cards">
-            {lista.items.map((t) => (
-              <li key={t.id} className={t.active ? undefined : "fin-inactive"}>
+            {lista.items.map((tpl) => (
+              <li key={tpl.id} className={tpl.active ? undefined : "fin-inactive"}>
                 <div className="fin-card-head">
-                  <strong>{t.name}</strong>
-                  <button type="button" className="acta-btn" onClick={() => setEditando(t)}>Editar</button>
+                  <strong>{tpl.name}</strong>
+                  <button type="button" className="acta-btn" onClick={() => setEditando(tpl)}>{t("templates.edit")}</button>
                 </div>
-                <small>{APLICA[t.applies_to]}{t.job_type ? ` · ${t.job_type}` : ""}{t.active ? "" : " · inactiva"}</small>
+                <small>{t(`templates.appliesTo.${tpl.applies_to}`)}{tpl.job_type ? ` · ${tpl.job_type}` : ""}{tpl.active ? "" : t("templates.inactive")}</small>
                 <small>
-                  {t.lines.map((l) => `${CATEGORIAS[l.category] ?? l.category} ${l.mode === "percent" ? `${Number(l.value)}%` : `$${Number(l.value).toLocaleString("en-US")}`}`).join(" · ")}
+                  {tpl.lines.map((l) => `${categoria(l.category)} ${l.mode === "percent" ? `${Number(l.value)}%` : formatMoney(l.value, { decimals: 0 })}`).join(" · ")}
                 </small>
               </li>
             ))}
@@ -91,6 +87,7 @@ export function CostTemplatesPage() {
 }
 
 function TemplateForm({ initial, onClose }: { initial: CostTemplate | null; onClose: () => void }) {
+  const { t } = useTranslation("warehouse");
   const qc = useQueryClient();
   const [datos, setDatos] = useState<CostTemplateInput>({
     name: initial?.name ?? "", job_type: initial?.job_type ?? "", applies_to: initial?.applies_to ?? "both",
@@ -123,29 +120,29 @@ function TemplateForm({ initial, onClose }: { initial: CostTemplate | null; onCl
 
   return (
     <article className="acta fin-form">
-      <h2 className="fin-h2">{initial ? `Editar «${initial.name}»` : "Nueva plantilla"}</h2>
+      <h2 className="fin-h2">{initial ? t("templates.editTitle", { name: initial.name }) : t("templates.newTitle")}</h2>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="ct-nombre">Nombre</label>
+          <label className="form-label" htmlFor="ct-nombre">{t("templates.name")}</label>
           <input id="ct-nombre" value={datos.name} maxLength={120} onChange={(e) => setDatos({ ...datos, name: e.target.value })} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="ct-tipo">Tipo de trabajo</label>
-          <input id="ct-tipo" value={datos.job_type ?? ""} maxLength={100} placeholder="Pedestal, minisplit…"
+          <label className="form-label" htmlFor="ct-tipo">{t("templates.jobType")}</label>
+          <input id="ct-tipo" value={datos.job_type ?? ""} maxLength={100} placeholder={t("templates.jobTypePlaceholder")}
             onChange={(e) => setDatos({ ...datos, job_type: e.target.value })} />
         </div>
       </div>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="ct-aplica">Aplica a</label>
+          <label className="form-label" htmlFor="ct-aplica">{t("templates.appliesLabel")}</label>
           <select id="ct-aplica" value={datos.applies_to}
             onChange={(e) => setDatos({ ...datos, applies_to: e.target.value as CostTemplate["applies_to"] })}>
-            {Object.entries(APLICA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {APLICA.map((k) => <option key={k} value={k}>{t(`templates.appliesTo.${k}`)}</option>)}
           </select>
         </div>
         <label className="fin-checks">
-          <input type="checkbox" checked={datos.active} onChange={(e) => setDatos({ ...datos, active: e.target.checked })} /> Activa
+          <input type="checkbox" checked={datos.active} onChange={(e) => setDatos({ ...datos, active: e.target.checked })} /> {t("templates.active")}
         </label>
       </div>
 
@@ -153,18 +150,18 @@ function TemplateForm({ initial, onClose }: { initial: CostTemplate | null; onCl
         {datos.lines.map((l, i) => (
           <div key={i} className="fin-line">
             <div className="form-field">
-              <label className="form-label" htmlFor={`ct-cat-${i}`}>Concepto</label>
+              <label className="form-label" htmlFor={`ct-cat-${i}`}>{t("templates.concept")}</label>
               <select id={`ct-cat-${i}`} value={l.category}
                 onChange={(e) => cambiar(i, { category: e.target.value, mode: e.target.value === "target_profit" ? "percent" : l.mode })}>
-                {Object.entries(CATEGORIAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                {CATEGORIAS.map((k) => <option key={k} value={k}>{t(`templates.categories.${k}`)}</option>)}
               </select>
             </div>
             <div className="form-field">
-              <label className="form-label" htmlFor={`ct-modo-${i}`}>Cómo</label>
+              <label className="form-label" htmlFor={`ct-modo-${i}`}>{t("templates.how")}</label>
               <select id={`ct-modo-${i}`} value={l.mode} disabled={l.category === "target_profit"}
                 onChange={(e) => cambiar(i, { mode: e.target.value as CostTemplateLine["mode"] })}>
-                <option value="percent">% del precio</option>
-                <option value="amount">Monto fijo</option>
+                <option value="percent">{t("templates.percentOfPrice")}</option>
+                <option value="amount">{t("templates.fixedAmount")}</option>
               </select>
             </div>
             <div className="form-field">
@@ -172,30 +169,30 @@ function TemplateForm({ initial, onClose }: { initial: CostTemplate | null; onCl
               <input id={`ct-valor-${i}`} inputMode="decimal" value={l.value} onChange={(e) => cambiar(i, { value: e.target.value })} />
             </div>
             <div className="form-field">
-              <label className="form-label" htmlFor={`ct-desc-${i}`}>Detalle</label>
+              <label className="form-label" htmlFor={`ct-desc-${i}`}>{t("templates.detail")}</label>
               <input id={`ct-desc-${i}`} value={l.description} maxLength={255} onChange={(e) => cambiar(i, { description: e.target.value })} />
             </div>
             <button type="button" className="acta-btn is-quiet fin-center"
-              onClick={() => setDatos((d) => ({ ...d, lines: d.lines.filter((_, j) => j !== i) }))}>Quitar</button>
+              onClick={() => setDatos((d) => ({ ...d, lines: d.lines.filter((_, j) => j !== i) }))}>{t("templates.remove")}</button>
           </div>
         ))}
       </div>
-      <p className={`fin-note${porcentaje > 100 ? " is-bad" : ""}`}>Porcentajes: {porcentaje}% (no pueden pasar de 100%).</p>
+      <p className={`fin-note${porcentaje > 100 ? " is-bad" : ""}`}>{t("templates.percentages", { pct: porcentaje })}</p>
       <div className="acta-actions">
         <button type="button" className="acta-btn is-quiet" onClick={() => setDatos((d) => ({ ...d, lines: [...d.lines, { ...LINEA_VACIA }] }))}>
-          Agregar renglón
+          {t("templates.addRow")}
         </button>
       </div>
       <div className="acta-actions">
         <button type="button" className="acta-btn is-primary" disabled={!datos.name.trim() || guardar.isPending}
-          onClick={() => guardar.mutate()}>{guardar.isPending ? "Guardando…" : "Guardar plantilla"}</button>
+          onClick={() => guardar.mutate()}>{guardar.isPending ? t("templates.saving") : t("templates.save")}</button>
         {initial && (
           <button type="button" className="acta-btn is-quiet" disabled={borrar.isPending}
-            onClick={async () => { if (await confirmAction({ title: "¿Borrar la plantilla?", message: "Deja de salir para armar estimados; los que ya la usaron no cambian.", confirmLabel: "Borrar", danger: true })) borrar.mutate(); }}>
-            Borrar
+            onClick={async () => { if (await confirmAction({ title: t("templates.deleteTitle"), message: t("templates.deleteMessage"), confirmLabel: t("templates.delete"), danger: true })) borrar.mutate(); }}>
+            {t("templates.delete")}
           </button>
         )}
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cerrar</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("templates.close")}</button>
       </div>
     </article>
   );

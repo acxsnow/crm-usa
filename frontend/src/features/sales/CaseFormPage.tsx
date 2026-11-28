@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -13,6 +14,7 @@ import { previewVersion } from "@/features/programs/api";
 import { FormRenderer, type MediaSupport } from "@/features/programs/FormRenderer";
 import { apiClient } from "@/lib/apiClient";
 import { toast } from "@/lib/toast";
+import { formatDateTime } from "@/lib/format";
 import { useGeolocation } from "@/lib/useGeolocation";
 import { CasePrograms } from "./CasePrograms";
 import type { Evaluation } from "@/types/programs";
@@ -39,6 +41,7 @@ const REVIEW = "__review__";
  * guarda al avanzar: si se cae la señal, lo guardado no se pierde.
  */
 export function CaseFormPage() {
+  const { t } = useTranslation("sales");
   const { caseId } = useParams<{ caseId: string }>();
   const qc = useQueryClient();
   // La evaluación en vivo exige `programs.read`. Contabilidad y Gerencia solo
@@ -80,8 +83,8 @@ export function CaseFormPage() {
   useEffect(() => {
     if (!versionId || !evaluaEnVivo) return;
     let vivo = true;
-    const t = setTimeout(() => previewVersion(versionId, answers).then((r) => vivo && setEvaluacion(r)).catch(() => undefined), 300);
-    return () => { vivo = false; clearTimeout(t); };
+    const timer = setTimeout(() => previewVersion(versionId, answers).then((r) => vivo && setEvaluacion(r)).catch(() => undefined), 300);
+    return () => { vivo = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [versionId, firma]);
 
@@ -148,7 +151,7 @@ export function CaseFormPage() {
       setError(null);
       const def = pasos.find((st) => st.code === actual);
       if (def) setSucio((s) => { const n = new Set(s); def.fields.forEach((f) => n.delete(f.key)); return n; });
-      if (guardo) toast("Paso guardado.");
+      if (guardo) toast(t("form.stepSaved"));
       await refrescar();
       if (siguiente) { setAvisoFaltan(null); setPaso(siguiente); window.scrollTo({ top: 0 }); }
     },
@@ -163,7 +166,7 @@ export function CaseFormPage() {
     guardar.mutate(siguiente);
   };
 
-  if (isLoading) return <p>Cargando…</p>;
+  if (isLoading) return <p>{t("common.loading")}</p>;
   if (errCarga) {
     const sinPrograma = (errCarga as { response?: { data?: { code?: string } } })?.response?.data?.code === "program_required";
     return sinPrograma ? <ChooseProgram caseId={caseId!} onDone={refrescar} /> : <p className="form-error">{apiErrorMessage(errCarga)}</p>;
@@ -200,44 +203,44 @@ export function CaseFormPage() {
 
   return (
     <div className="sales-page sales-form">
-      <Link to="/sales" className="acta-back"><span aria-hidden="true">‹</span> Mi día</Link>
+      <Link to="/sales" className="acta-back"><span aria-hidden="true">‹</span> {t("common.myDay")}</Link>
       <article className="acta">
         <header className="acta-header">
           <div className="acta-title-row">
-            <h1 className="acta-title">{(answers["customer.full_name"] as string) || c.address_street || "Expediente"}</h1>
+            <h1 className="acta-title">{(answers["customer.full_name"] as string) || c.address_street || t("form.projectFallback")}</h1>
             <span className={`billing-chip ${form.editable ? "is-draft" : "is-paid"}`}>{c.stage_label}</span>
           </div>
           <dl className="acta-meta">
-            <div><dt>Expediente</dt><dd className="acta-data">{c.case_number}</dd></div>
-            <div><dt>Dirección</dt><dd>{[c.address_street, c.address_unit, c.address_city].filter(Boolean).join(", ")}</dd></div>
-            <div><dt>Formulario</dt><dd>versión {form.definition.version}</dd></div>
-            <div><dt>Avance</dt><dd>{evaluacion.steps.filter((s) => s.complete).length} de {evaluacion.steps.length} pasos</dd></div>
+            <div><dt>{t("common.project")}</dt><dd className="acta-data">{c.case_number}</dd></div>
+            <div><dt>{t("common.address")}</dt><dd>{[c.address_street, c.address_unit, c.address_city].filter(Boolean).join(", ")}</dd></div>
+            <div><dt>{t("common.form")}</dt><dd>{t("common.formVersion", { version: form.definition.version })}</dd></div>
+            <div><dt>{t("form.progress")}</dt><dd>{t("form.progressValue", { done: evaluacion.steps.filter((s) => s.complete).length, total: evaluacion.steps.length })}</dd></div>
           </dl>
-          {devuelto && <p className="acta-note">Administración lo devolvió: {c.stage_reason ?? "revisa y corrige"}. Al terminar, vuelve a enviarlo.</p>}
-          {rechazado && <p className="acta-note">Administración lo rechazó: {c.stage_reason ?? "sin motivo"}. Si se puede corregir, ajústalo y vuelve a enviarlo a revisión.</p>}
+          {devuelto && <p className="acta-note">{t("form.returned", { reason: c.stage_reason ?? t("form.returnedFallback") })}</p>}
+          {rechazado && <p className="acta-note">{t("form.rejected", { reason: c.stage_reason ?? t("form.rejectedFallback") })}</p>}
           {rechazados.length > 0 && (
             <div className="sales-rejected" role="alert">
-              <strong>Documentos rechazados: súbelos de nuevo</strong>
+              <strong>{t("form.rejectedDocs")}</strong>
               <ul>{rechazados.map((r) => (
                 <li key={r.id}><button type="button" className="acta-link" onClick={() => setPaso(r.paso)}>{r.label}</button>: {r.notes}</li>
               ))}</ul>
             </div>
           )}
-          {!form.editable && <p className="acta-note">Ya está enviado; se corrige si Administración lo devuelve.</p>}
+          {!form.editable && <p className="acta-note">{t("form.alreadySent")}</p>}
         </header>
 
         <ol className="preview-steps sales-steps">
           {evaluacion.steps.map((s, n) => { const listo = s.complete && !sinGuardar.has(s.code); return (
             <li key={s.code}>
               <button type="button" className={`${s.code === actual ? "is-on" : ""}${listo ? " is-complete" : ""}`}
-                title={sinGuardar.has(s.code) ? "Tiene cambios sin guardar" : undefined}
+                title={sinGuardar.has(s.code) ? t("form.unsavedChanges") : undefined}
                 onClick={() => form.editable ? guardar.mutate(s.code) : setPaso(s.code)}>
                 {listo ? "✓" : n + 1}<span>{s.title}</span>
               </button>
             </li>
           ); })}
           <li><button type="button" className={actual === REVIEW ? "is-on" : ""} onClick={() => form.editable ? guardar.mutate(REVIEW) : setPaso(REVIEW)}>
-            {evaluacion.can_submit && sinGuardar.size === 0 ? "✓" : "→"}<span>Enviar</span></button></li>
+            {evaluacion.can_submit && sinGuardar.size === 0 ? "✓" : "→"}<span>{t("form.send")}</span></button></li>
         </ol>
 
         {error && <p className="form-error" role="alert">{error}</p>}
@@ -249,7 +252,7 @@ export function CaseFormPage() {
           <CasePrograms caseId={caseId!} stage={c.stage_code} canEdit={c.stage_code === "new_prospect"} canDecide={false}
             onDone={refrescar} />
           <Review caseId={caseId!} evaluation={evaluacion} unsaved={sinGuardar} editable={form.editable} resubmit={devuelto || rechazado}
-            onGo={(code) => setPaso(code)} onSent={async () => { setAviso("Enviado a revisión. Administración lo revisa y te avisa si hay que corregir."); await refrescar(); }}
+            onGo={(code) => setPaso(code)} onSent={async () => { setAviso(t("form.sentNotice")); await refrescar(); }}
             onError={setError} />
           </>
         ) : (
@@ -261,9 +264,9 @@ export function CaseFormPage() {
             )}
             {direccionLista && (
               <div className="sales-address-known" role="status">
-                <span><strong>Dirección de la visita:</strong> {direccionTexto}</span>
+                <span><strong>{t("form.visitAddress")}</strong> {direccionTexto}</span>
                 {form.editable && (
-                  <button type="button" className="acta-btn is-quiet" onClick={() => setEditarDireccion(true)}>Cambiar</button>
+                  <button type="button" className="acta-btn is-quiet" onClick={() => setEditarDireccion(true)}>{t("form.change")}</button>
                 )}
               </div>
             )}
@@ -273,25 +276,25 @@ export function CaseFormPage() {
               if (esAutorizacion && form.terms) fields = fields.filter((f) => !isAuthField(f));
               // La dirección de la visita se muestra arriba en una línea, no campo por campo.
               if (direccionLista) fields = fields.filter((f) => !camposDireccion.includes(f.key));
-              return { ...st, fields, ...(esAutorizacion && form.terms ? { title: "Otros datos" } : {}) };
+              return { ...st, fields, ...(esAutorizacion && form.terms ? { title: t("form.otherData"), hideIfEmpty: true } : {}) };
             }) }}
               answers={answers} stepCode={actual} media={media} disabled={!form.editable}
               onChange={cambiar} />
             {form.editable && avisoFaltan === actual && faltanAqui.length > 0 && (
               <div className="sales-missing" role="alert">
-                <strong>{faltanAqui.length === 1 ? "Falta 1 dato obligatorio" : `Faltan ${faltanAqui.length} datos obligatorios`} en este paso</strong>
+                <strong>{t("form.missing", { count: faltanAqui.length })}</strong>
                 <span>{faltanAqui.map((m) => m.label).join(", ")}.</span>
-                <span>Puedes completarlos ahora o seguir y completarlos antes de enviar.</span>
+                <span>{t("form.missingHint")}</span>
                 <button type="button" className="acta-btn is-quiet" disabled={guardar.isPending} onClick={() => guardar.mutate(siguiente)}>
-                  Seguir sin completarlos ›
+                  {t("form.continueAnyway")}
                 </button>
               </div>
             )}
             {form.editable && (
               <div className="sales-nav">
-                <button type="button" className="acta-btn is-quiet" disabled={idx <= 0} onClick={() => guardar.mutate(pasos[idx - 1]?.code ?? null)}>‹ Anterior</button>
+                <button type="button" className="acta-btn is-quiet" disabled={idx <= 0} onClick={() => guardar.mutate(pasos[idx - 1]?.code ?? null)}>{t("form.previous")}</button>
                 <button type="button" className="acta-btn is-primary" disabled={guardar.isPending} onClick={guardarYSeguir}>
-                  {guardar.isPending ? "Guardando…" : siguiente === REVIEW ? "Guardar y revisar" : "Guardar y seguir"}
+                  {guardar.isPending ? t("common.saving") : siguiente === REVIEW ? t("form.saveAndReview") : t("form.saveAndContinue")}
                 </button>
               </div>
             )}
@@ -303,6 +306,7 @@ export function CaseFormPage() {
 }
 
 function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void }) {
+  const { t } = useTranslation("sales");
   const { hasPermission } = useAuth();
   const puedeElegir = hasPermission("cases.create");
   const { data: c } = useQuery({ queryKey: ["case", caseId], queryFn: () => getCase(caseId) });
@@ -312,8 +316,8 @@ function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void 
     mutationFn: ({ p, z }: { p: string; z?: string }) => setCaseProgram(caseId, p, z),
     onSuccess: onDone, onError: (e) => setError(apiErrorMessage(e)),
   });
-  const atras = <Link to={puedeElegir ? "/sales" : "/cases"} className="acta-back"><span aria-hidden="true">‹</span> {puedeElegir ? "Mi día" : "Expedientes"}</Link>;
-  if (!c) return <p>Cargando…</p>;
+  const atras = <Link to={puedeElegir ? "/sales" : "/cases"} className="acta-back"><span aria-hidden="true">‹</span> {puedeElegir ? t("common.myDay") : t("common.projects")}</Link>;
+  if (!c) return <p>{t("common.loading")}</p>;
   // Un expediente que ya avanzó sin programa (creado antes del formulario por
   // programa o por otra vía) no tiene formulario que llenar.
   if (c.stage_code !== "new_prospect") {
@@ -322,9 +326,9 @@ function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void 
         <article className="acta">
           <h1 className="acta-title">{c.address_street ?? c.case_number}</h1>
           <p className="acta-lead">{c.case_number} · {c.stage_label}</p>
-          <p className="acta-note">Este expediente no tiene programa ni formulario: se creó antes del formulario por programa o por otra vía.</p>
+          <p className="acta-note">{t("choose.noProgramForm")}</p>
           {(hasPermission("cases.review") || hasPermission("cases.approve")) && (
-            <Link to={`/cases/${caseId}/review`} className="acta-btn is-line">Ver revisión e historial</Link>
+            <Link to={`/cases/${caseId}/review`} className="acta-btn is-line">{t("choose.seeReview")}</Link>
           )}
         </article>
       </div>
@@ -335,8 +339,8 @@ function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void 
       <div className="sales-page">{atras}
         <article className="acta">
           <h1 className="acta-title">{c.address_street ?? c.case_number}</h1>
-          <p className="acta-lead">{c.case_number} · Nuevo prospecto</p>
-          <p className="acta-empty">El vendedor todavía no elige el programa ni llena el formulario de este expediente.</p>
+          <p className="acta-lead">{c.case_number} · {t("choose.newLead")}</p>
+          <p className="acta-empty">{t("choose.notChosen")}</p>
         </article>
       </div>
     );
@@ -345,18 +349,18 @@ function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void 
   return (
     <div className="sales-page">{atras}
       <article className="acta">
-        <h1 className="acta-title">¿Para qué programa es?</h1>
-        <p className="acta-lead">El formulario depende del programa. Una vez que guardes respuestas, ya no se cambia.</p>
+        <h1 className="acta-title">{t("choose.title")}</h1>
+        <p className="acta-lead">{t("choose.lead")}</p>
         {opciones && !opciones.assigned && lista.length > 0 && (
-          <p className="acta-note">No tienes zona asignada: se muestran todos los programas. Pídele a Administración que te asigne la tuya.</p>
+          <p className="acta-note">{t("choose.noZone")}</p>
         )}
         {error && <p className="form-error">{error}</p>}
-        {opciones && lista.length === 0 && <p className="acta-empty">No hay programas activos con formulario publicado. Pídele a Administración que publique uno.</p>}
+        {opciones && lista.length === 0 && <p className="acta-empty">{t("choose.noPrograms")}</p>}
         <div className="sales-results">
           {lista.map((m) => (
             <button key={m.program.id} type="button" className="sales-result is-opened" disabled={elegir.isPending}
               onClick={() => elegir.mutate({ p: m.program.id, z: m.zones.length === 1 ? m.zones[0].id : undefined })}>
-              <strong>{m.program.name}</strong><small>{m.zones.map((z) => z.name).join(" · ") || "Sin zonas"}</small>
+              <strong>{m.program.name}</strong><small>{m.zones.map((z) => z.name).join(" · ") || t("choose.noZones")}</small>
             </button>
           ))}
         </div>
@@ -370,6 +374,7 @@ const AUTH_TYPES = new Set(["terms_checkbox", "signature", "system_datetime"]);
 const isAuthField = (f: { key: string; type: string }) => AUTH_TYPES.has(f.type) || f.key === "authorization.customer_name";
 
 export function SignatureImage({ caseId, version }: { caseId: string; version: string }) {
+  const { t } = useTranslation("sales");
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let vivo = true;
@@ -378,7 +383,7 @@ export function SignatureImage({ caseId, version }: { caseId: string; version: s
       .then((r) => { obj = URL.createObjectURL(r.data); if (vivo) setUrl(obj); }).catch(() => undefined);
     return () => { vivo = false; if (obj) URL.revokeObjectURL(obj); };
   }, [caseId, version]);
-  return url ? <img src={url} alt="Firma del cliente" className="sales-signed-img" /> : <div className="sales-signed-img is-loading" />;
+  return url ? <img src={url} alt={t("common.customerSignature")} className="sales-signed-img" /> : <div className="sales-signed-img is-loading" />;
 }
 
 /**
@@ -394,6 +399,7 @@ function TermsAndSignature({ caseId, terms, consent, acceptance, editable, defau
   coords: { latitude: number; longitude: number } | null; onSigned: () => void; onError: (m: string | null) => void;
   registerPending: (firmar: (() => Promise<unknown>) | null) => void;
 }) {
+  const { t } = useTranslation("sales");
   const [nombre, setNombre] = useState(acceptance?.customer_name ?? defaultName);
   const [leido, setLeido] = useState(false);
   const [repitiendo, setRepitiendo] = useState(false);
@@ -414,36 +420,36 @@ function TermsAndSignature({ caseId, terms, consent, acceptance, editable, defau
   return (
     <section className={`sales-terms${firmado ? " is-signed" : ""}`}>
       <h2>{terms.title}</h2>
-      <div className="sales-terms-body"><p>{terms.body}</p><small>Versión {terms.version} · {terms.language === "es" ? "español" : "inglés"}</small></div>
+      <div className="sales-terms-body"><p>{terms.body}</p><small>{t("terms.version", { version: terms.version, language: terms.language === "es" ? t("terms.spanish") : t("terms.english") })}</small></div>
       {cubre.length > 1 && (
-        <p className="info-banner" role="note">Esta firma vale para todos los programas del expediente: {cubre.map((p) => p.name).join(", ")}.</p>
+        <p className="info-banner" role="note">{t("terms.coversAll", { list: cubre.map((p) => p.name).join(", ") })}</p>
       )}
       {consent && <DataConsentNotice notice={consent} />}
       {firmado && acceptance ? (
         <div className="sales-signed">
           <SignatureImage caseId={caseId} version={acceptance.accepted_at} />
           <div>
-            <strong>✓ Aceptó y firmó {acceptance.customer_name}</strong>
-            <span>{new Date(acceptance.accepted_at).toLocaleString("es-CO", { dateStyle: "long", timeStyle: "short" })}</span>
-            <span>Términos versión {terms.version}</span>
-            {editable && <button type="button" className="acta-btn is-quiet" onClick={() => setRepitiendo(true)}>Repetir la firma</button>}
+            <strong>{t("common.signedBy", { name: acceptance.customer_name })}</strong>
+            <span>{formatDateTime(acceptance.accepted_at)}</span>
+            <span>{t("terms.termsVersion", { version: terms.version })}</span>
+            {editable && <button type="button" className="acta-btn is-quiet" onClick={() => setRepitiendo(true)}>{t("terms.redo")}</button>}
           </div>
         </div>
       ) : editable ? (
         <>
           <label className={`form-choice is-terms${leido ? " is-on" : ""}`}>
-            <input type="checkbox" checked={leido} onChange={(e) => setLeido(e.target.checked)} /> El cliente leyó y acepta la autorización
+            <input type="checkbox" checked={leido} onChange={(e) => setLeido(e.target.checked)} /> {t("terms.customerAccepts")}
           </label>
-          <div className="form-field"><label className="form-label" htmlFor="firma-nombre">Nombre de quien firma</label>
+          <div className="form-field"><label className="form-label" htmlFor="firma-nombre">{t("terms.signerName")}</label>
             <input id="firma-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} /></div>
           {listo ? (
-            <div className="sales-sign"><p className="form-label">Firma del cliente</p>
+            <div className="sales-sign"><p className="form-label">{t("common.customerSignature")}</p>
               <SignaturePad onCapture={(png) => firmar.mutate(png)} onDraw={setDibujo} hideCapture disabled={firmar.isPending} />
-              <small className="form-help">La firma se guarda al tocar «Guardar y seguir».</small></div>
-          ) : <p className="acta-empty">Marca la aceptación y escribe el nombre para habilitar la firma.</p>}
-          {repitiendo && <button type="button" className="acta-btn is-quiet" onClick={() => setRepitiendo(false)}>Cancelar, dejar la firma anterior</button>}
+              <small className="form-help">{t("terms.savedOnContinue")}</small></div>
+          ) : <p className="acta-empty">{t("terms.enableHint")}</p>}
+          {repitiendo && <button type="button" className="acta-btn is-quiet" onClick={() => setRepitiendo(false)}>{t("terms.keepPrevious")}</button>}
         </>
-      ) : <p className="acta-empty">El cliente todavía no ha firmado.</p>}
+      ) : <p className="acta-empty">{t("terms.notSigned")}</p>}
     </section>
   );
 }
@@ -452,6 +458,7 @@ function Review({ caseId, evaluation: evaluada, unsaved, editable, resubmit, onG
   caseId: string; evaluation: Evaluation; unsaved: Set<string>; editable: boolean; resubmit: boolean;
   onGo: (step: string) => void; onSent: () => void; onError: (m: string | null) => void;
 }) {
+  const { t } = useTranslation("sales");
   const { hasPermission } = useAuth();
   const enviar = useMutation({ mutationFn: () => submitCase(caseId), onSuccess: () => { onError(null); onSent(); },
     onError: (e) => onError(apiErrorMessage(e)) });
@@ -462,24 +469,24 @@ function Review({ caseId, evaluation: evaluada, unsaved, editable, resubmit, onG
   const porPaso = evaluation.steps.map((s) => ({ ...s, faltan: evaluation.missing.filter((m) => m.step === s.code) }));
   return (
     <section className="sales-review">
-      <h2>{!editable ? "Enviado a revisión" : evaluation.can_submit ? "Todo listo para enviar" : evaluation.missing.length ? `Faltan ${evaluation.missing.length} para enviar` : "Hay pasos sin guardar"}</h2>
-      {!editable && <p className="acta-lead">Administración lo está revisando. Si hay algo que corregir, te lo devuelve con el motivo y vuelve a aparecer en «Mi día».</p>}
+      <h2>{!editable ? t("review.sent") : evaluation.can_submit ? t("review.ready") : evaluation.missing.length ? t("review.missing", { count: evaluation.missing.length }) : t("review.unsaved")}</h2>
+      {!editable && <p className="acta-lead">{t("review.sentLead")}</p>}
       <ul className="billing-req">
         {porPaso.map((s) => (
           <li key={s.code} className={s.complete ? "is-met" : undefined}>
             <span className="acta-tick" aria-hidden="true">{s.complete ? "✓" : ""}</span>
             <span className="billing-req-label">{s.title}
-              {unsaved.has(s.code) && <small>Tiene cambios sin guardar: ábrelo y toca «Guardar y seguir»</small>}
-              {s.faltan.length > 0 && <small>Falta: {s.faltan.map((m) => m.label).join(", ")}</small>}
-              {Object.keys(evaluation.errors).some((k) => s.fields.some((f) => f.key === k)) && <small>Hay valores por corregir</small>}
+              {unsaved.has(s.code) && <small>{t("review.unsavedStep")}</small>}
+              {s.faltan.length > 0 && <small>{t("review.missingList", { list: s.faltan.map((m) => m.label).join(", ") })}</small>}
+              {Object.keys(evaluation.errors).some((k) => s.fields.some((f) => f.key === k)) && <small>{t("review.toFix")}</small>}
             </span>
-            {!s.complete && <button type="button" className="acta-btn is-line" onClick={() => onGo(s.code)}>Completar</button>}
+            {!s.complete && <button type="button" className="acta-btn is-line" onClick={() => onGo(s.code)}>{t("review.complete")}</button>}
           </li>
         ))}
       </ul>
       {editable && hasPermission("cases.submit") && (
         <button type="button" className="acta-btn is-primary sales-submit" disabled={!evaluation.can_submit || enviar.isPending}
-          onClick={() => enviar.mutate()}>{enviar.isPending ? "Enviando…" : resubmit ? "Reenviar a revisión" : "Enviar a revisión"}</button>
+          onClick={() => enviar.mutate()}>{enviar.isPending ? t("review.sending") : resubmit ? t("review.resend") : t("review.sendForReview")}</button>
       )}
     </section>
   );

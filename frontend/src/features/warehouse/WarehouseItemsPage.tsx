@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { formatMoney as money } from "@/lib/format";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -9,7 +11,6 @@ import { PaginatedTable, RowAction, RowActions } from "@/components/DataTable";
 import { FilterBar, type FilterFieldDef } from "@/components/FilterBar";
 import { useAuth } from "@/features/auth/AuthContext";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
-import { money } from "@/features/finance/api";
 import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
 import { useSearchTextFromUrl } from "@/lib/useSearchTextFromUrl";
 import {
@@ -32,6 +33,7 @@ const PAGE_SIZE = 25;
  * predefinidas, el presupuesto y el price book para cotizar rápido.
  */
 export function WarehouseItemsPage() {
+  const { t } = useTranslation("warehouse");
   const { hasPermission } = useAuth();
   const puede = hasPermission("warehouse.manage");
   const { data: cat } = useQuery({ queryKey: warehouseKeys.catalogs, queryFn: warehouseCatalogs, staleTime: Infinity });
@@ -50,14 +52,14 @@ export function WarehouseItemsPage() {
   });
 
   const campos: FilterFieldDef[] = [
-    { key: "q", label: "Buscar", type: "text", placeholder: "Nombre, código, fabricante o marca" },
+    { key: "q", label: t("items.search"), type: "text", placeholder: t("items.searchPlaceholder") },
     {
-      key: "category", label: "Categoría", type: "select",
+      key: "category", label: t("items.category"), type: "select",
       options: Object.entries(cat?.categories ?? {}).map(([value, label]) => ({ value, label })),
     },
     {
-      key: "active", label: "Estado", type: "select",
-      options: [{ value: "1", label: "Activos" }, { value: "0", label: "Inactivos" }],
+      key: "active", label: t("items.status"), type: "select",
+      options: [{ value: "1", label: t("items.activePl") }, { value: "0", label: t("items.inactivePl") }],
     },
   ];
 
@@ -65,14 +67,14 @@ export function WarehouseItemsPage() {
     <div className="billing-page notices-page fin-page">
       <header className="billing-head">
         <div>
-          <h1>Artículos de bodega</h1>
-          <p>El catálogo de materiales: referencia, categoría, unidad, costo, precio de venta y el mínimo desde el que hay que reponer.</p>
+          <h1>{t("items.title")}</h1>
+          <p>{t("items.lead")}</p>
         </div>
         {puede && editando === null && (
           <div className="acta-actions">
             <button type="button" className="acta-btn" aria-expanded={categorias}
-              onClick={() => setCategorias((v) => !v)}>{categorias ? "Cerrar categorías" : "Categorías"}</button>
-            <button type="button" className="acta-btn is-primary" onClick={() => setEditando("new")}>Nuevo artículo</button>
+              onClick={() => setCategorias((v) => !v)}>{categorias ? t("items.closeCategories") : t("items.categories")}</button>
+            <button type="button" className="acta-btn is-primary" onClick={() => setEditando("new")}>{t("items.new")}</button>
           </div>
         )}
       </header>
@@ -89,28 +91,28 @@ export function WarehouseItemsPage() {
 
       <article className="acta">
         <FilterBar fields={campos} values={filtros} onApply={setFiltros} onClear={() => setFiltros({})} />
-        <PaginatedTable list={lista} getRowKey={(i) => i.id} emptyMessage="Ningún artículo con este filtro."
+        <PaginatedTable list={lista} getRowKey={(i) => i.id} emptyMessage={t("items.empty")}
           rowClassName={(i) => (i.active ? undefined : "fin-inactive")}
           columns={[
-            { key: "articulo", header: "Artículo", render: (i) => (
+            { key: "articulo", header: t("items.item"), render: (i) => (
               <>
                 <strong>{i.name}</strong>
-                <small>{[i.sku ? `Ref. ${i.sku}` : null, i.manufacturer_part ? `Fab. ${i.manufacturer_part}` : null,
+                <small>{[i.sku ? t("items.ref", { sku: i.sku }) : null, i.manufacturer_part ? t("items.mfg", { part: i.manufacturer_part }) : null,
                   i.brand, i.supplier_name].filter(Boolean).join(" · ") || "—"}</small>
-                {i.has_serial && <small>Con serial</small>}
+                {i.has_serial && <small>{t("items.serialized")}</small>}
               </>
             ) },
-            { key: "categoria", header: "Categoría", render: (i) => i.category_label },
-            { key: "unidad", header: "Unidad", render: (i) => i.unit_label },
-            { key: "costo", header: "Costo", className: "mono", render: (i) => money(i.unit_cost) },
-            { key: "venta", header: "Venta", className: "mono", render: (i) => (i.sale_price ? money(i.sale_price) : "—") },
-            { key: "margen", header: "Margen", className: "mono", render: (i) => (i.margin_pct == null ? "—" : `${i.margin_pct.toFixed(1)}%`) },
-            { key: "minimo", header: "Mínimo", className: "mono", render: (i) => i.min_quantity ?? "—" },
-            { key: "existencia", header: "Existencia", className: "mono", render: (i) => (
-              <>{i.total_quantity}{i.below_minimum && <span className="billing-chip is-rejected">Bajo mínimo</span>}</>
+            { key: "categoria", header: t("items.category"), render: (i) => i.category_label },
+            { key: "unidad", header: t("items.unit"), render: (i) => i.unit_label },
+            { key: "costo", header: t("items.cost"), className: "mono", render: (i) => money(i.unit_cost) },
+            { key: "venta", header: t("items.sale"), className: "mono", render: (i) => (i.sale_price ? money(i.sale_price) : "—") },
+            { key: "margen", header: t("items.margin"), className: "mono", render: (i) => (i.margin_pct == null ? "—" : `${i.margin_pct.toFixed(1)}%`) },
+            { key: "minimo", header: t("items.minimum"), className: "mono", render: (i) => i.min_quantity ?? "—" },
+            { key: "existencia", header: t("items.stock"), className: "mono", render: (i) => (
+              <>{i.total_quantity}{i.below_minimum && <span className="billing-chip is-rejected">{t("items.belowMin")}</span>}</>
             ) },
             { key: "acciones", header: "", render: (i) => puede && (
-              <RowActions><RowAction onClick={() => setEditando(i)}>Editar</RowAction></RowActions>
+              <RowActions><RowAction onClick={() => setEditando(i)}>{t("items.edit")}</RowAction></RowActions>
             ) },
           ]} />
       </article>
@@ -123,6 +125,7 @@ function ItemForm({ initial, catalogs, onClose }: {
   catalogs: WarehouseCatalogs;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("warehouse");
   const qc = useQueryClient();
   const [item, setItem] = useState<Partial<WarehouseItem>>(initial ?? {
     name: "", sku: "", brand: "", manufacturer_part: "", category: "other", unit: "unit", unit_cost: "0",
@@ -133,7 +136,7 @@ function ItemForm({ initial, catalogs, onClose }: {
   // esté desactivada: editarlo no lo obliga a cambiar de categoría.
   const opcionesCategoria = { ...catalogs.categories };
   if (initial && !(initial.category in opcionesCategoria)) {
-    opcionesCategoria[initial.category] = `${initial.category_label} (desactivada)`;
+    opcionesCategoria[initial.category] = t("items.inactiveCat", { label: initial.category_label });
   }
   const guardar = useMutation({
     mutationFn: () => saveItem(initial?.id ?? null, {
@@ -161,39 +164,39 @@ function ItemForm({ initial, catalogs, onClose }: {
   });
   return (
     <form className="acta fin-form fin-box" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
-      <h3 className="acta-section-title">{initial ? `Editar ${initial.name}` : "Nuevo artículo"}</h3>
+      <h3 className="acta-section-title">{initial ? t("items.editTitle", { name: initial.name }) : t("items.newTitle")}</h3>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="it-name">Nombre del material</label>
+          <label className="form-label" htmlFor="it-name">{t("items.name")}</label>
           <input id="it-name" value={item.name ?? ""} onChange={(e) => setItem({ ...item, name: e.target.value })} required />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="it-sku">Código AC Pro / referencia</label>
-          <input id="it-sku" value={item.sku ?? ""} placeholder="Ej.: 3496" maxLength={80}
+          <label className="form-label" htmlFor="it-sku">{t("items.sku")}</label>
+          <input id="it-sku" value={item.sku ?? ""} placeholder={t("items.skuPlaceholder")} maxLength={80}
             onChange={(e) => setItem({ ...item, sku: e.target.value })} />
         </div>
       </div>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="it-mfg">Número del fabricante</label>
-          <input id="it-mfg" value={item.manufacturer_part ?? ""} placeholder="Ej.: TH4110U2005" maxLength={80}
+          <label className="form-label" htmlFor="it-mfg">{t("items.mfgNumber")}</label>
+          <input id="it-mfg" value={item.manufacturer_part ?? ""} placeholder={t("items.mfgPlaceholder")} maxLength={80}
             onChange={(e) => setItem({ ...item, manufacturer_part: e.target.value })} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="it-brand">Marca</label>
-          <input id="it-brand" value={item.brand ?? ""} placeholder="Ej.: Honeywell" maxLength={120}
+          <label className="form-label" htmlFor="it-brand">{t("items.brand")}</label>
+          <input id="it-brand" value={item.brand ?? ""} placeholder={t("items.brandPlaceholder")} maxLength={120}
             onChange={(e) => setItem({ ...item, brand: e.target.value })} />
         </div>
       </div>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="it-cat">Categoría</label>
+          <label className="form-label" htmlFor="it-cat">{t("items.category")}</label>
           <select id="it-cat" value={item.category ?? "other"} onChange={(e) => setItem({ ...item, category: e.target.value })}>
             {Object.entries(opcionesCategoria).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="it-unit">Unidad</label>
+          <label className="form-label" htmlFor="it-unit">{t("items.unit")}</label>
           <select id="it-unit" value={item.unit ?? "unit"} onChange={(e) => setItem({ ...item, unit: e.target.value })}>
             {Object.entries(catalogs.units).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
@@ -201,47 +204,47 @@ function ItemForm({ initial, catalogs, onClose }: {
       </div>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="it-cost">Costo unitario (USD)</label>
+          <label className="form-label" htmlFor="it-cost">{t("items.unitCost")}</label>
           <input id="it-cost" inputMode="decimal" value={item.unit_cost ?? "0"} onChange={(e) => setItem({ ...item, unit_cost: e.target.value })} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="it-sale">Precio de venta (USD)</label>
-          <input id="it-sale" inputMode="decimal" placeholder="Vacío = sin price book" value={item.sale_price ?? ""}
+          <label className="form-label" htmlFor="it-sale">{t("items.salePrice")}</label>
+          <input id="it-sale" inputMode="decimal" placeholder={t("items.salePlaceholder")} value={item.sale_price ?? ""}
             onChange={(e) => setItem({ ...item, sale_price: e.target.value })} />
         </div>
       </div>
       <div className="fin-row">
         <div className="form-field">
-          <label className="form-label" htmlFor="it-min">Cantidad mínima (avisa al llegar aquí)</label>
-          <input id="it-min" inputMode="decimal" placeholder="Vacío = sin aviso" value={item.min_quantity ?? ""} onChange={(e) => setItem({ ...item, min_quantity: e.target.value })} />
+          <label className="form-label" htmlFor="it-min">{t("items.minQty")}</label>
+          <input id="it-min" inputMode="decimal" placeholder={t("items.minPlaceholder")} value={item.min_quantity ?? ""} onChange={(e) => setItem({ ...item, min_quantity: e.target.value })} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="it-margin">Margen estimado</label>
+          <label className="form-label" htmlFor="it-margin">{t("items.estMargin")}</label>
           <input id="it-margin" value={marginLabel(item.unit_cost, item.sale_price)} readOnly />
         </div>
       </div>
       <div className="form-field">
-        <label className="form-label" htmlFor="it-sup">Proveedor habitual</label>
+        <label className="form-label" htmlFor="it-sup">{t("items.supplier")}</label>
         <input id="it-sup" value={item.supplier_name ?? ""} onChange={(e) => setItem({ ...item, supplier_name: e.target.value })} />
       </div>
       <div className="form-field">
-        <label className="form-label" htmlFor="it-notes">Notas</label>
+        <label className="form-label" htmlFor="it-notes">{t("items.notes")}</label>
         <textarea id="it-notes" rows={2} value={item.notes ?? ""} onChange={(e) => setItem({ ...item, notes: e.target.value })} />
       </div>
       <label className="billing-check">
         <input type="checkbox" checked={!!item.has_serial} onChange={(e) => setItem({ ...item, has_serial: e.target.checked })} />
-        Lleva serial: cada unidad se rastrea por separado
+        {t("items.hasSerial")}
       </label>
       <label className="billing-check">
         <input type="checkbox" checked={item.active ?? true} onChange={(e) => setItem({ ...item, active: e.target.checked })} />
-        Activo (aparece en las existencias)
+        {t("items.activeCheck")}
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="acta-actions">
         <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || !item.name?.trim()}>
-          {guardar.isPending ? "Guardando…" : "Guardar"}
+          {guardar.isPending ? t("items.saving") : t("items.save")}
         </button>
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cancelar</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("items.cancel")}</button>
       </div>
     </form>
   );
@@ -261,6 +264,7 @@ function marginLabel(cost?: string | null, sale?: string | null): string {
  * categoría; desactivarla solo la saca de las opciones para artículos nuevos.
  */
 function CategoriesPanel() {
+  const { t } = useTranslation("warehouse");
   const qc = useQueryClient();
   const { data: categorias, isLoading } = useQuery({ queryKey: warehouseKeys.categories, queryFn: listCategories });
   const [nueva, setNueva] = useState("");
@@ -285,25 +289,24 @@ function CategoriesPanel() {
 
   return (
     <article className="acta fin-form fin-box">
-      <h3 className="acta-section-title">Categorías del catálogo</h3>
+      <h3 className="acta-section-title">{t("items.catTitle")}</h3>
       <p className="acta-lead">
-        Renombrar cambia cómo se ven en todos los artículos. Desactivar una la saca de las opciones para artículos
-        nuevos; los que ya la tienen la conservan. «Otro» queda siempre activa.
+        {t("items.catLead")}
       </p>
       <form className="fin-row" onSubmit={(e) => { e.preventDefault(); if (nueva.trim()) crear.mutate(); }}>
         <div className="form-field">
-          <label className="form-label" htmlFor="cat-nueva">Nueva categoría</label>
-          <input id="cat-nueva" value={nueva} maxLength={80} placeholder="Ej.: Bombas de condensado"
+          <label className="form-label" htmlFor="cat-nueva">{t("items.newCat")}</label>
+          <input id="cat-nueva" value={nueva} maxLength={80} placeholder={t("items.newCatPlaceholder")}
             onChange={(e) => setNueva(e.target.value)} />
         </div>
         <div className="acta-actions">
           <button type="submit" className="acta-btn is-primary" disabled={!nueva.trim() || crear.isPending}>
-            {crear.isPending ? "Agregando…" : "Agregar"}
+            {crear.isPending ? t("items.adding") : t("items.add")}
           </button>
         </div>
       </form>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {isLoading ? <p className="acta-empty">Cargando…</p> : (
+      {isLoading ? <p className="acta-empty">{t("items.loading")}</p> : (
         <ul className="category-list">
             {(categorias ?? []).map((c: WarehouseCategory) => (
               <li key={c.id} className={c.active ? "" : "is-inactive"}>
@@ -313,15 +316,15 @@ function CategoriesPanel() {
                       e.preventDefault();
                       if (renombrando.label.trim()) cambiar.mutate({ id: c.id, data: { label: renombrando.label.trim() } });
                     }}>
-                      <input aria-label={`Nuevo nombre de ${c.label}`} value={renombrando.label} maxLength={80} autoFocus
+                      <input aria-label={t("items.newNameOf", { label: c.label })} value={renombrando.label} maxLength={80} autoFocus
                         onChange={(e) => setRenombrando({ id: c.id, label: e.target.value })} />
-                      <button type="submit" className="acta-btn is-primary" disabled={cambiar.isPending}>Guardar</button>
-                      <button type="button" className="acta-btn is-quiet" onClick={() => setRenombrando(null)}>Cancelar</button>
+                      <button type="submit" className="acta-btn is-primary" disabled={cambiar.isPending}>{t("items.save")}</button>
+                      <button type="button" className="acta-btn is-quiet" onClick={() => setRenombrando(null)}>{t("items.cancel")}</button>
                     </form>
                   ) : (
                     <>
                       <strong>{c.label}</strong>
-                      <small>{c.item_count} {c.item_count === 1 ? "artículo" : "artículos"} · {c.active ? "Activa" : "Desactivada"}</small>
+                      <small>{t("items.itemCount", { count: c.item_count })} · {c.active ? t("items.catActive") : t("items.catInactive")}</small>
                     </>
                   )}
                 </div>
@@ -329,12 +332,12 @@ function CategoriesPanel() {
                   {renombrando?.id !== c.id && (
                     <>
                       <button type="button" className="acta-link" onClick={() => setRenombrando({ id: c.id, label: c.label })}>
-                        Renombrar
+                        {t("items.rename")}
                       </button>
                       {c.code !== "other" && (
                         <button type="button" className="acta-link" disabled={cambiar.isPending}
                           onClick={() => cambiar.mutate({ id: c.id, data: { active: !c.active } })}>
-                          {c.active ? "Desactivar" : "Activar"}
+                          {c.active ? t("items.deactivate") : t("items.activate")}
                         </button>
                       )}
                     </>

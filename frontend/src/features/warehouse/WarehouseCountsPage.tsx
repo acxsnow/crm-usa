@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { formatMoney } from "@/lib/format";
+import { hasComma, parseQuantity as num } from "./quantity";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -8,16 +11,11 @@ import "../finance/finance.css";
 import "./receipts.css";
 import { useAuth } from "@/features/auth/AuthContext";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
-import { money } from "@/features/finance/api";
 import { warehouseCatalogs, warehouseKeys } from "./api";
 import { PaginationControls } from "@/components/PaginationControls";
 import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
 import { listActiveLocations, receiptKeys, registerCount, type CountResult, type CountSheetRow } from "./receiptsApi";
 
-const num = (v: string) => {
-  const n = Number(String(v).replace(",", "."));
-  return Number.isFinite(n) ? n : NaN;
-};
 const cant = (n: number) => String(Math.round(n * 100) / 100);
 const POR_PAGINA = 50;
 
@@ -33,6 +31,7 @@ const POR_PAGINA = 50;
  * inicial (no como ganancia) y se le puede poner el costo con que arranca.
  */
 export function WarehouseCountsPage() {
+  const { t } = useTranslation("warehouse");
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const veCostos = hasPermission("warehouse.read") || hasPermission("warehouse.manage");
@@ -57,8 +56,8 @@ export function WarehouseCountsPage() {
     if (lista.items.length) setVistos((v) => ({ ...v, ...Object.fromEntries(lista.items.map((f) => [f.item_id, f])) }));
   }, [lista.items]);
   useEffect(() => {
-    const t = setTimeout(() => setBuscado(buscar.trim()), 350);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setBuscado(buscar.trim()), 350);
+    return () => clearTimeout(timer);
   }, [buscar]);
   const isLoading = lista.isLoading;
   const [inicial, setInicial] = useState(false);
@@ -98,69 +97,68 @@ export function WarehouseCountsPage() {
     onError: (e) => { setConfirmar(false); setError(apiErrorMessage(e)); },
   });
 
-  const nombreLugar = lugares.find((l) => l.id === ubicacion)?.name ?? "Bodega";
+  const nombreLugar = lugares.find((l) => l.id === ubicacion)?.name ?? t("counts.warehouse");
 
   return (
     <div className="billing-page notices-page fin-page">
       <header className="billing-head">
         <div>
-          <h1>Conteo físico</h1>
-          <p>Escribe lo que contaste; la pantalla muestra la diferencia con el sistema. Puedes contar por partes: solo se registran los artículos con cantidad escrita.</p>
+          <h1>{t("counts.title")}</h1>
+          <p>{t("counts.lead")}</p>
         </div>
       </header>
 
       {resultado && (
         <div className="info-banner" role="status">
-          Conteo {resultado.initial ? "inicial " : ""}de {resultado.location_name} registrado: {resultado.revisados} artículos revisados,{" "}
-          {resultado.sin_cambio} sin diferencia y {resultado.ajustes.length} con {resultado.initial ? "entrada o ajuste" : "ajuste"}.
+          {t("counts.result", { kind: resultado.initial ? t("counts.kindInitial") : t("counts.kindCount"), place: resultado.location_name, reviewed: resultado.revisados, same: resultado.sin_cambio, changed: resultado.ajustes.length, what: resultado.initial ? t("counts.receiptOrAdjust") : t("counts.adjustment") })}
           {resultado.ajustes.length > 0 && (
             <ul>{resultado.ajustes.slice(0, 15).map((a) => (
               <li key={a.item_id}>{a.item_name}: {cant(Number(a.antes))} → {cant(Number(a.contado))} ({Number(a.diferencia) > 0 ? "+" : ""}{cant(Number(a.diferencia))})</li>
             ))}</ul>
           )}
-          {resultado.ajustes.length > 15 && <p>…y {resultado.ajustes.length - 15} más (están en Movimientos).</p>}
+          {resultado.ajustes.length > 15 && <p>{t("counts.more", { count: resultado.ajustes.length - 15 })}</p>}
         </div>
       )}
 
       <article className="acta">
         <div className="count-toolbar">
           <div className="form-field">
-            <label className="form-label" htmlFor="cnt-lugar">Qué se cuenta</label>
+            <label className="form-label" htmlFor="cnt-lugar">{t("counts.what")}</label>
             <select id="cnt-lugar" value={ubicacion} onChange={(e) => { setLugar(e.target.value); setContado({}); setCostos({}); setSeriales({}); setVistos({}); }}>
               {lugares.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           </div>
           <div className="form-field">
-            <label className="form-label" htmlFor="cnt-buscar">Buscar</label>
-            <input id="cnt-buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Nombre, código o marca" />
+            <label className="form-label" htmlFor="cnt-buscar">{t("counts.search")}</label>
+            <input id="cnt-buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder={t("counts.searchPlaceholder")} />
           </div>
           <div className="form-field">
-            <label className="form-label" htmlFor="cnt-cat">Categoría</label>
+            <label className="form-label" htmlFor="cnt-cat">{t("counts.category")}</label>
             <select id="cnt-cat" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-              <option value="">Todas</option>
+              <option value="">{t("counts.all")}</option>
               {Object.entries(cat?.categories ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
         </div>
         <label className="billing-check">
           <input type="checkbox" checked={inicial} onChange={(e) => setInicial(e.target.checked)} />
-          Es el conteo inicial (el del arranque): lo que aparece entra como inventario inicial y puedo escribir su costo
+          {t("counts.initialCheck")}
         </label>
         <label className="billing-check">
           <input type="checkbox" checked={soloDif} onChange={(e) => setSoloDif(e.target.checked)} />
-          Ver solo los que tienen diferencia
+          {t("counts.onlyDiff")}
         </label>
 
-        {isLoading ? <p>Cargando artículos…</p> : (
+        {isLoading ? <p>{t("counts.loadingItems")}</p> : (
           <table className="count-sheet">
             <thead>
               <tr>
-                <th>Artículo</th>
-                <th className="num">Sistema</th>
-                <th>Contado</th>
-                <th className="num">Diferencia</th>
-                {inicial && veCostos && <th>Costo unitario</th>}
-                {inicial && <th>Seriales (si aplica)</th>}
+                <th>{t("counts.item")}</th>
+                <th className="num">{t("counts.system")}</th>
+                <th>{t("counts.counted")}</th>
+                <th className="num">{t("counts.diff")}</th>
+                {inicial && veCostos && <th>{t("counts.unitCost")}</th>}
+                {inicial && <th>{t("counts.serials")}</th>}
               </tr>
             </thead>
             <tbody>
@@ -174,25 +172,25 @@ export function WarehouseCountsPage() {
                       <strong>{f.name}</strong>
                       <small> {[f.sku, f.category_label, f.unit_label].filter(Boolean).join(" · ")}</small>
                     </td>
-                    <td className="num" data-label="Sistema">{cant(sistema)}</td>
-                    <td data-label="Contado">
-                      <input inputMode="decimal" aria-label={`Contado de ${f.name}`} value={escrito}
+                    <td className="num" data-label={t("counts.system")}>{cant(sistema)}</td>
+                    <td data-label={t("counts.counted")}>
+                      <input inputMode="decimal" aria-label={t("counts.countedOf", { name: f.name })} value={escrito}
                         onChange={(e) => setContado((v) => ({ ...v, [f.item_id]: e.target.value }))} />
                     </td>
-                    <td className="num" data-label="Diferencia">
+                    <td className="num" data-label={t("counts.diff")}>
                       {dif === null || Number.isNaN(dif) ? "—" : dif === 0 ? "0" : (
                         <span className={dif > 0 ? "count-diff-up" : "count-diff-down"}>{dif > 0 ? "+" : ""}{cant(dif)}</span>
                       )}
                     </td>
                     {inicial && veCostos && (
-                      <td data-label="Costo unitario">
-                        <input inputMode="decimal" aria-label={`Costo de ${f.name}`} placeholder={f.unit_cost ? String(Number(f.unit_cost)) : ""}
+                      <td data-label={t("counts.unitCost")}>
+                        <input inputMode="decimal" aria-label={t("counts.costOf", { name: f.name })} placeholder={f.unit_cost ? String(Number(f.unit_cost)) : ""}
                           value={costos[f.item_id] ?? ""} onChange={(e) => setCostos((v) => ({ ...v, [f.item_id]: e.target.value }))} />
                       </td>
                     )}
                     {inicial && f.has_serial && (
-                      <td data-label="Seriales">
-                        <textarea rows={2} aria-label={`Seriales de ${f.name}`} placeholder="Uno por línea"
+                      <td data-label={t("counts.serialsShort")}>
+                        <textarea rows={2} aria-label={t("counts.serialsOf", { name: f.name })} placeholder={t("counts.onePerLine")}
                           value={seriales[f.item_id] ?? ""}
                           onChange={(e) => setSeriales((v) => ({ ...v, [f.item_id]: e.target.value }))} />
                       </td>
@@ -200,44 +198,42 @@ export function WarehouseCountsPage() {
                   </tr>
                 );
               })}
-              {visibles.length === 0 && <tr><td colSpan={5}>Ningún artículo con este filtro.</td></tr>}
+              {visibles.length === 0 && <tr><td colSpan={5}>{t("counts.empty")}</td></tr>}
             </tbody>
           </table>
         )}
         {!soloDif && <PaginationControls {...lista.controls} />}
 
         <div className="count-footer">
-          <span>{escritos.length} contados · {conDiferencia.length} con diferencia</span>
+          <span>{t("counts.footer", { counted: escritos.length, diff: conDiferencia.length })}</span>
           <div className="acta-actions">
             <button type="button" className="acta-btn is-primary" disabled={escritos.length === 0 || malos.length > 0 || guardar.isPending}
               onClick={() => setConfirmar(true)}>
-              Registrar conteo
+              {t("counts.register")}
             </button>
           </div>
         </div>
-        {malos.length > 0 && <p className="form-error" role="alert">Revisa la cantidad de «{malos[0].name}»: debe ser un número mayor o igual a cero.</p>}
+        {malos.length > 0 && <p className="form-error" role="alert">{hasComma(contado[malos[0].item_id]) ? t("counts.noComma", { name: malos[0].name }) : t("counts.badQty", { name: malos[0].name })}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
 
         {confirmar && (
-          <div className="fin-box" role="dialog" aria-label="Confirmar conteo">
+          <div className="fin-box" role="dialog" aria-label={t("counts.confirmLabel")}>
             <p>
-              Vas a registrar el conteo {inicial ? "inicial " : ""}de <strong>{nombreLugar}</strong>: {escritos.length} artículos,{" "}
-              {conDiferencia.length} con diferencia. Cada diferencia queda en el libro de movimientos y no se puede borrar
-              (si te equivocas, se corrige con otro conteo).
+              {t("counts.confirmA", { kind: inicial ? t("counts.kindInitialLower") : t("counts.kindCountLower") })} <strong>{nombreLugar}</strong>{t("counts.confirmB", { counted: escritos.length, diff: conDiferencia.length })}
               {veCostos && conDiferencia.length > 0 && (
-                <> Valor aproximado de las diferencias: {money(conDiferencia.reduce((s, f) =>
-                  s + Math.abs(num(contado[f.item_id]) - Number(f.system_quantity)) * Number(costos[f.item_id] || f.unit_cost || 0), 0).toFixed(2))}.</>
+                <>{t("counts.approxValue", { value: formatMoney(conDiferencia.reduce((s, f) =>
+                  s + Math.abs(num(contado[f.item_id]) - Number(f.system_quantity)) * Number(costos[f.item_id] || f.unit_cost || 0), 0).toFixed(2)) })}</>
               )}
             </p>
             <div className="form-field">
-              <label className="form-label" htmlFor="cnt-nota">Nota (opcional)</label>
-              <input id="cnt-nota" value={nota} maxLength={1000} onChange={(e) => setNota(e.target.value)} placeholder="Ej. Conteo de noviembre, estante A" />
+              <label className="form-label" htmlFor="cnt-nota">{t("counts.note")}</label>
+              <input id="cnt-nota" value={nota} maxLength={1000} onChange={(e) => setNota(e.target.value)} placeholder={t("counts.notePlaceholder")} />
             </div>
             <div className="acta-actions">
               <button type="button" className="acta-btn is-primary" disabled={guardar.isPending} onClick={() => guardar.mutate()}>
-                {guardar.isPending ? "Registrando…" : "Confirmar"}
+                {guardar.isPending ? t("counts.registering") : t("counts.confirm")}
               </button>
-              <button type="button" className="acta-btn is-quiet" onClick={() => setConfirmar(false)}>Volver</button>
+              <button type="button" className="acta-btn is-quiet" onClick={() => setConfirmar(false)}>{t("counts.back")}</button>
             </div>
           </div>
         )}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -9,6 +10,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { CaseElectricalInspection } from "@/features/field-ops/ElectricalInspections";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { FormRenderer } from "@/features/programs/FormRenderer";
+import { formatDateTime } from "@/lib/format";
 import { SignatureImage } from "./CaseFormPage";
 import { ApprovalDays } from "./ApprovalDays";
 import { CasePrograms } from "./CasePrograms";
@@ -31,12 +33,19 @@ import {
   type CaseDocument,
 } from "./api";
 
-export const SUBSTATUS_LABELS: Record<string, string> = {
-  pending_review: "En revisión", returned: "Devuelto al vendedor", ready_to_submit: "Listo para el programa",
-  submitted_to_program: "Sometido al programa", program_review: "En revisión del programa",
-};
+// Sub-estados de «Pendiente de aprobación» con etiqueta propia (`sales:substatus.*`).
+const SUBSTATUSES = ["pending_review", "returned", "ready_to_submit", "submitted_to_program", "program_review"] as const;
+type Substatus = (typeof SUBSTATUSES)[number];
+const isSubstatus = (s: string): s is Substatus => (SUBSTATUSES as readonly string[]).includes(s);
+
+/** Etiqueta del sub-estado en el idioma activo; vacío si no tiene. */
+export function useSubstatusLabel() {
+  const { t } = useTranslation("sales");
+  return (code: string | null | undefined) => (code && isSubstatus(code) ? t(`substatus.${code}`) : "");
+}
+
 // El avance con el programa, en orden (sub-estados de "Pendiente de aprobación").
-const AVANCE = ["pending_review", "ready_to_submit", "submitted_to_program", "program_review"];
+const AVANCE: Substatus[] = ["pending_review", "ready_to_submit", "submitted_to_program", "program_review"];
 
 /**
  * Revisión del expediente por Administración (módulos 3 y 4): los documentos
@@ -44,6 +53,8 @@ const AVANCE = ["pending_review", "ready_to_submit", "submitted_to_program", "pr
  * programa y la decisión (aprobar, devolver, poner en espera o rechazar).
  */
 export function CaseReviewPage() {
+  const { t } = useTranslation("sales");
+  const subLabel = useSubstatusLabel();
   const { caseId } = useParams<{ caseId: string }>();
   const { hasPermission } = useAuth();
   const qc = useQueryClient();
@@ -66,20 +77,20 @@ export function CaseReviewPage() {
     qc.invalidateQueries({ queryKey: ["case-board"] }),
   ]);
 
-  if (isLoading) return <p>Cargando…</p>;
+  if (isLoading) return <p>{t("common.loading")}</p>;
   if (!form && !sinFormulario) return <p className="form-error">{apiErrorMessage(error)}</p>;
   const c = form?.case ?? caseData;
-  if (!c) return <p>Cargando…</p>;
+  if (!c) return <p>{t("common.loading")}</p>;
   const lista = docs ?? [];
   const pendientes = lista.filter((d) => d.review_status === "pending").length;
   const rechazados = lista.filter((d) => d.review_status === "rejected").length;
   const enRevision = ["pending_approval", "on_hold"].includes(c.stage_code);
-  const nombre = (form?.answers["customer.full_name"] as string) || c.address_street || "Expediente";
+  const nombre = (form?.answers["customer.full_name"] as string) || c.address_street || t("common.project");
   const importado = c.source === "companycam";
 
   return (
     <div className="review-page">
-      <Link to="/cases" className="acta-back"><span aria-hidden="true">‹</span> Expedientes</Link>
+      <Link to="/cases" className="acta-back"><span aria-hidden="true">‹</span> {t("common.projects")}</Link>
       <div className="review-grid">
         <div className="review-main">
           <article className="acta">
@@ -88,33 +99,33 @@ export function CaseReviewPage() {
                 <h1 className="acta-title">{nombre}</h1>
                 {importado && <ImportedBadge />}
                 <span className={`billing-chip ${c.substatus_code === "returned" ? "is-rejected" : enRevision ? "is-submitted" : "is-paid"}`}>
-                  {c.stage_label}{c.substatus_code && SUBSTATUS_LABELS[c.substatus_code] ? ` · ${SUBSTATUS_LABELS[c.substatus_code]}` : ""}
+                  {c.stage_label}{subLabel(c.substatus_code) ? ` · ${subLabel(c.substatus_code)}` : ""}
                 </span>
               </div>
               <dl className="acta-meta">
-                <div><dt>Expediente</dt><dd className="acta-data">{c.case_number}</dd></div>
-                <div><dt>Dirección</dt><dd>{[c.address_street, c.address_unit, c.address_city, c.address_state].filter(Boolean).join(", ")}</dd></div>
-                <div><dt>Enviado</dt><dd>{c.submitted_at ? fecha(c.submitted_at) : "—"}
+                <div><dt>{t("common.project")}</dt><dd className="acta-data">{c.case_number}</dd></div>
+                <div><dt>{t("common.address")}</dt><dd>{[c.address_street, c.address_unit, c.address_city, c.address_state].filter(Boolean).join(", ")}</dd></div>
+                <div><dt>{t("caseReview.sent")}</dt><dd>{c.submitted_at ? formatDateTime(c.submitted_at) : "—"}
                   {form?.approval_wait && <><br /><ApprovalDays wait={form.approval_wait} /></>}</dd></div>
-                <div><dt>Formulario</dt><dd>{form ? `versión ${form.definition.version}` : "sin formulario"}</dd></div>
-                {proyecto && <div><dt>Instalación</dt><dd><Link to={`/projects/${proyecto.id}`} className="acta-link">{proyecto.title} ›</Link></dd></div>}
-                {c.approval_code && <div><dt>Código de aprobación</dt><dd className="acta-data">{c.approval_code}</dd></div>}
-                {c.application_number && <div><dt>N.º de solicitud</dt><dd className="acta-data">{c.application_number}</dd></div>}
+                <div><dt>{t("common.form")}</dt><dd>{form ? t("common.formVersion", { version: form.definition.version }) : t("common.noForm")}</dd></div>
+                {proyecto && <div><dt>{t("caseReview.installation")}</dt><dd><Link to={`/projects/${proyecto.id}`} className="acta-link">{proyecto.title} ›</Link></dd></div>}
+                {c.approval_code && <div><dt>{t("caseReview.approvalCode")}</dt><dd className="acta-data">{c.approval_code}</dd></div>}
+                {c.application_number && <div><dt>{t("caseReview.applicationNumber")}</dt><dd className="acta-data">{c.application_number}</dd></div>}
               </dl>
               {c.stage_reason && (c.substatus_code === "returned" || ["on_hold", "rejected"].includes(c.stage_code)) && (
-                <p className="acta-note">Motivo: {c.stage_reason}</p>
+                <p className="acta-note">{t("common.reason", { reason: c.stage_reason })}</p>
               )}
             </header>
 
             <section className="review-section" aria-labelledby="rev-docs">
               <div className="review-section-head">
-                <h2 id="rev-docs">Documentos</h2>
+                <h2 id="rev-docs">{t("caseReview.documents")}</h2>
                 <span className="review-tally">
-                  <span className="billing-chip is-preparing">{pendientes} por revisar</span>
-                  {rechazados > 0 && <span className="billing-chip is-rejected">{rechazados} rechazados</span>}
+                  <span className="billing-chip is-preparing">{t("caseReview.toReview", { count: pendientes })}</span>
+                  {rechazados > 0 && <span className="billing-chip is-rejected">{t("caseReview.rejected", { count: rechazados })}</span>}
                 </span>
               </div>
-              {lista.length === 0 && <p className="acta-empty">Este expediente no tiene documentos.</p>}
+              {lista.length === 0 && <p className="acta-empty">{t("caseReview.noDocuments")}</p>}
               <DocumentGroups docs={lista} canReview={enRevision && hasPermission("documents.review")} onDone={refrescar} />
               {hasPermission("documents.manage") && !["closed"].includes(c.stage_code) && <ExtraDocument caseId={caseId!} onDone={refrescar} />}
             </section>
@@ -128,25 +139,24 @@ export function CaseReviewPage() {
             {importado && <ImportedNotes caseId={caseId!} />}
 
             {sinFormulario && (
-              <p className="acta-note">Este expediente no tiene programa ni formulario: se creó antes del formulario por programa o por otra vía.
-                Se puede revisar su historial, decidir y cerrar{proyecto ? ", y su instalación está en el enlace de arriba" : ""}.</p>
+              <p className="acta-note">{t("caseReview.noForm")}{proyecto ? t("caseReview.noFormProject") : ""}.</p>
             )}
 
             {form?.acceptance && (
               <section className="review-section">
-                <h2>Términos y firma</h2>
+                <h2>{t("caseReview.termsTitle")}</h2>
                 <div className="sales-signed">
                   <SignatureImage caseId={caseId!} version={form.acceptance.accepted_at} />
                   <div>
-                    <strong>✓ Aceptó y firmó {form.acceptance.customer_name}</strong>
-                    <span>{fecha(form.acceptance.accepted_at)}{form.acceptance.terms_version ? ` · términos ${form.acceptance.terms_version}` : ""}</span>
+                    <strong>{t("common.signedBy", { name: form.acceptance.customer_name })}</strong>
+                    <span>{formatDateTime(form.acceptance.accepted_at)}{form.acceptance.terms_version ? t("caseReview.terms", { version: form.acceptance.terms_version }) : ""}</span>
                   </div>
                 </div>
               </section>
             )}
 
             {form && <section className="review-section">
-              <h2>Lo que respondió el cliente</h2>
+              <h2>{t("caseReview.answers")}</h2>
               <FormRenderer evaluation={form.evaluation} answers={form.answers} onChange={() => undefined} disabled
                 media={{ upload: async () => "", open: openCaseFile,
                   fileName: (id) => form.files.find((f) => f.id === id)?.original_filename ?? undefined }} />
@@ -165,7 +175,7 @@ export function CaseReviewPage() {
             <CloseCase caseId={caseId!} onDone={refrescar} />
           )}
           <article className="acta review-history">
-            <h2>Historial</h2>
+            <h2>{t("caseReview.history")}</h2>
             <ol className="acta-history">
               {[...(eventos ?? [])].reverse().map((e) => (
                 <li key={e.id} className={e.to_substatus_code === "returned" || e.to_stage_code === "rejected" ? "is-returned"
@@ -173,7 +183,7 @@ export function CaseReviewPage() {
                   {e.from_stage_code === e.to_stage_code && e.to_substatus_label
                     ? e.to_substatus_label
                     : e.to_stage_label}
-                  <span>{fecha(e.occurred_at)}</span>
+                  <span>{formatDateTime(e.occurred_at)}</span>
                   {e.reason && <p>{e.reason}</p>}
                 </li>
               ))}
@@ -183,14 +193,6 @@ export function CaseReviewPage() {
       </div>
     </div>
   );
-}
-
-/** «8 oct 2026, 5:33 a. m.»: con el mes en letras no se confunde día y mes,
- *  que en EE. UU. se leen al revés («8/10/2026» es 10 de agosto allá). QA-REG-08. */
-function fecha(iso: string) {
-  return new Date(iso).toLocaleString("es-US", {
-    day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit",
-  });
 }
 
 // ---------------------------------------------------------------------------
@@ -214,6 +216,7 @@ function DocumentGroups({ docs, canReview, onDone }: { docs: CaseDocument[]; can
 }
 
 function DocumentCard({ doc, canReview, onDone }: { doc: CaseDocument; canReview: boolean; onDone: () => void }) {
+  const { t } = useTranslation("sales");
   const [rechazando, setRechazando] = useState(false);
   const [nota, setNota] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -232,32 +235,32 @@ function DocumentCard({ doc, canReview, onDone }: { doc: CaseDocument; canReview
           <span className={`billing-chip ${chip}`}>{doc.review_label}</span>
         </div>
         <small>
-          {doc.original_filename ?? "archivo"}
-          {doc.watermarked && " · marca GPS"}
+          {doc.original_filename ?? t("common.file")}
+          {doc.watermarked && t("caseReview.gpsMark")}
           {doc.latitude != null && doc.longitude != null && ` · ${doc.latitude.toFixed(4)}, ${doc.longitude.toFixed(4)}`}
-          {doc.captured_at && ` · ${fecha(doc.captured_at)}`}
+          {doc.captured_at && ` · ${formatDateTime(doc.captured_at)}`}
         </small>
         {doc.review_notes && <p className="review-doc-note">{doc.review_notes}</p>}
-        {doc.reviewed_by && <small>Revisó {doc.reviewed_by}{doc.reviewed_at ? `, ${fecha(doc.reviewed_at)}` : ""}</small>}
+        {doc.reviewed_by && <small>{t("caseReview.reviewedBy", { name: doc.reviewed_by })}{doc.reviewed_at ? `, ${formatDateTime(doc.reviewed_at)}` : ""}</small>}
         {error && <p className="form-error-text" role="alert">{error}</p>}
         {canReview && (rechazando ? (
           <form className="review-reject" onSubmit={(e) => { e.preventDefault(); revisar.mutate({ status: "rejected", notes: nota }); }}>
-            <label className="form-label" htmlFor={`nota-${doc.id}`}>¿Por qué se rechaza? El vendedor lo verá.</label>
+            <label className="form-label" htmlFor={`nota-${doc.id}`}>{t("caseReview.rejectWhy")}</label>
             <input id={`nota-${doc.id}`} value={nota} onChange={(e) => setNota(e.target.value)} autoFocus
-              placeholder="Ej.: la foto está borrosa, no se lee el número" />
+              placeholder={t("caseReview.rejectPlaceholder")} />
             <div className="acta-actions">
-              <button type="submit" className="acta-btn is-primary" disabled={!nota.trim() || revisar.isPending}>Rechazar</button>
-              <button type="button" className="acta-btn is-quiet" onClick={() => setRechazando(false)}>Cancelar</button>
+              <button type="submit" className="acta-btn is-primary" disabled={!nota.trim() || revisar.isPending}>{t("common.reject")}</button>
+              <button type="button" className="acta-btn is-quiet" onClick={() => setRechazando(false)}>{t("common.cancel")}</button>
             </div>
           </form>
         ) : (
           <div className="acta-actions">
             {doc.review_status !== "accepted" && (
               <button type="button" className="acta-btn is-line" disabled={revisar.isPending}
-                onClick={() => revisar.mutate({ status: "accepted" })}>✓ Aceptar</button>
+                onClick={() => revisar.mutate({ status: "accepted" })}>{t("caseReview.accept")}</button>
             )}
             {doc.review_status !== "rejected" && (
-              <button type="button" className="acta-btn is-quiet" onClick={() => setRechazando(true)}>Rechazar</button>
+              <button type="button" className="acta-btn is-quiet" onClick={() => setRechazando(true)}>{t("common.reject")}</button>
             )}
           </div>
         ))}
@@ -267,6 +270,7 @@ function DocumentCard({ doc, canReview, onDone }: { doc: CaseDocument; canReview
 }
 
 function Thumb({ doc }: { doc: CaseDocument }) {
+  const { t } = useTranslation("sales");
   const esImagen = (doc.mime_type ?? "").startsWith("image/");
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -278,13 +282,14 @@ function Thumb({ doc }: { doc: CaseDocument }) {
   }, [doc.id, esImagen]);
   const icono = doc.mime_type === "application/pdf" ? "PDF" : (doc.mime_type ?? "").startsWith("video/") ? "▶" : "🗎";
   return (
-    <button type="button" className="review-thumb" onClick={() => openCaseFile(doc.id)} aria-label={`Abrir ${doc.label}`}>
+    <button type="button" className="review-thumb" onClick={() => openCaseFile(doc.id)} aria-label={t("caseReview.open", { label: doc.label })}>
       {esImagen ? (url ? <img src={url} alt="" /> : <span className="is-loading" />) : <span>{icono}</span>}
     </button>
   );
 }
 
 function ExtraDocument({ caseId, onDone }: { caseId: string; onDone: () => void }) {
+  const { t } = useTranslation("sales");
   const [abierto, setAbierto] = useState(false);
   const [label, setLabel] = useState("");
   const [archivo, setArchivo] = useState<File | null>(null);
@@ -295,24 +300,24 @@ function ExtraDocument({ caseId, onDone }: { caseId: string; onDone: () => void 
     onError: (e) => setError(apiErrorMessage(e)),
   });
   if (!abierto) {
-    return <button type="button" className="acta-btn is-quiet review-add" onClick={() => setAbierto(true)}>+ Agregar documento</button>;
+    return <button type="button" className="acta-btn is-quiet review-add" onClick={() => setAbierto(true)}>{t("caseReview.addDocument")}</button>;
   }
   return (
     <form className="review-extra" onSubmit={(e) => { e.preventDefault(); subir.mutate(); }}>
       <div className="form-field">
-        <label className="form-label" htmlFor="extra-label">Nombre del documento</label>
-        <input id="extra-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ej.: Factura de luz de septiembre" />
+        <label className="form-label" htmlFor="extra-label">{t("caseReview.docName")}</label>
+        <input id="extra-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("caseReview.docNamePlaceholder")} />
       </div>
       <div className="form-field">
-        <label className="form-label" htmlFor="extra-file">Archivo (foto o PDF, hasta 15 MB)</label>
+        <label className="form-label" htmlFor="extra-file">{t("caseReview.docFile")}</label>
         <input id="extra-file" type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
       </div>
       {error && <p className="form-error-text" role="alert">{error}</p>}
       <div className="acta-actions">
         <button type="submit" className="acta-btn is-primary" disabled={!label.trim() || !archivo || subir.isPending}>
-          {subir.isPending ? "Subiendo…" : "Subir"}
+          {subir.isPending ? t("caseReview.uploading") : t("caseReview.upload")}
         </button>
-        <button type="button" className="acta-btn is-quiet" onClick={() => setAbierto(false)}>Cancelar</button>
+        <button type="button" className="acta-btn is-quiet" onClick={() => setAbierto(false)}>{t("common.cancel")}</button>
       </div>
     </form>
   );
@@ -327,6 +332,7 @@ type Accion = "return" | "approve" | "on_hold" | "reject" | null;
 function Decision({ caseId, stage, substatus, pendientes, rechazados, onDone }: {
   caseId: string; stage: string; substatus: string | null; pendientes: number; rechazados: number; onDone: () => void;
 }) {
+  const { t } = useTranslation("sales");
   const { hasPermission } = useAuth();
   const [accion, setAccion] = useState<Accion>(null);
   const [motivo, setMotivo] = useState("");
@@ -353,42 +359,42 @@ function Decision({ caseId, stage, substatus, pendientes, rechazados, onDone }: 
   if (!["pending_approval", "on_hold"].includes(stage)) {
     return (
       <article className="acta review-decision">
-        <h2>Decisión</h2>
-        <p className="acta-empty">{stage === "new_prospect" ? "El vendedor todavía no lo envía a revisión."
-          : stage === "rejected" ? "Rechazado. El vendedor puede corregirlo y volver a enviarlo a revisión."
-          : stage === "closed" ? "Cerrado. Ya no sigue en el flujo."
-          : "Este expediente ya pasó la revisión."}</p>
+        <h2>{t("caseReview.decision")}</h2>
+        <p className="acta-empty">{stage === "new_prospect" ? t("caseReview.notSentYet")
+          : stage === "rejected" ? t("caseReview.rejectedState")
+          : stage === "closed" ? t("caseReview.closedState")
+          : t("caseReview.passedReview")}</p>
       </article>
     );
   }
   const devuelto = substatus === "returned";
-  const bloqueoAprobar = rechazados ? `Hay ${rechazados} documento(s) rechazado(s): devuélvelo para que los reemplacen.`
-    : pendientes ? `Faltan ${pendientes} documento(s) por revisar.` : null;
+  const bloqueoAprobar = rechazados ? t("caseReview.blockRejected", { count: rechazados })
+    : pendientes ? t("caseReview.blockPending", { count: pendientes }) : null;
   const necesitaMotivo = accion === "return" || accion === "reject" || accion === "on_hold";
 
   return (
     <article className="acta review-decision">
-      <h2>Decisión</h2>
+      <h2>{t("caseReview.decision")}</h2>
       {enRevision && (
         <>
-          <h3 className="acta-section-title">Avance con el programa</h3>
+          <h3 className="acta-section-title">{t("caseReview.programProgress")}</h3>
           <ol className="review-progress">
             {AVANCE.map((s, i) => {
-              const actual = AVANCE.indexOf(substatus ?? "pending_review");
+              const actual = AVANCE.indexOf((substatus ?? "pending_review") as Substatus);
               const hechoPaso = !devuelto && i <= actual;
               return (
                 <li key={s} className={`${hechoPaso ? "is-done" : ""}${s === substatus ? " is-current" : ""}`}>
                   <span aria-hidden="true">{hechoPaso ? "✓" : i + 1}</span>
                   {puedeRevisar && !devuelto && i === actual + 1 ? (
                     <button type="button" className="acta-link" disabled={avance.isPending} onClick={() => avance.mutate(s)}>
-                      Marcar «{SUBSTATUS_LABELS[s]}»
+                      {t("caseReview.mark", { label: t(`substatus.${s}`) })}
                     </button>
-                  ) : SUBSTATUS_LABELS[s]}
+                  ) : t(`substatus.${s}`)}
                 </li>
               );
             })}
           </ol>
-          {devuelto && <p className="acta-note">Devuelto al vendedor: espera a que lo corrija y lo reenvíe.</p>}
+          {devuelto && <p className="acta-note">{t("caseReview.returnedWait")}</p>}
         </>
       )}
 
@@ -398,48 +404,46 @@ function Decision({ caseId, stage, substatus, pendientes, rechazados, onDone }: 
         <div className="review-actions">
           {puedeAprobar && (
             <button type="button" className="acta-btn is-primary" onClick={() => setAccion("approve")} disabled={!!bloqueoAprobar || devuelto}>
-              Aprobar
+              {t("common.approve")}
             </button>
           )}
           {bloqueoAprobar && puedeAprobar && <p className="review-hint">{bloqueoAprobar}</p>}
           {enRevision && puedeRevisar && !devuelto && (
-            <button type="button" className="acta-btn is-line" onClick={() => setAccion("return")}>Devolver al vendedor</button>
+            <button type="button" className="acta-btn is-line" onClick={() => setAccion("return")}>{t("caseReview.sendBack")}</button>
           )}
           {enRevision && puedeAprobar && (
-            <button type="button" className="acta-btn is-quiet" onClick={() => setAccion("on_hold")}>Poner en espera del programa</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => setAccion("on_hold")}>{t("caseReview.putOnHoldProgram")}</button>
           )}
-          {puedeAprobar && <button type="button" className="acta-btn is-quiet review-danger" onClick={() => setAccion("reject")}>Rechazar</button>}
+          {puedeAprobar && <button type="button" className="acta-btn is-quiet review-danger" onClick={() => setAccion("reject")}>{t("common.reject")}</button>}
         </div>
       ) : (
         <form className="review-form" onSubmit={(e) => { e.preventDefault(); decidir.mutate(); }}>
-          <h3 className="acta-section-title">
-            {{ approve: "Aprobar", return: "Devolver al vendedor", on_hold: "Poner en espera", reject: "Rechazar" }[accion]}
-          </h3>
+          <h3 className="acta-section-title">{t(`caseReview.action.${accion}`)}</h3>
           {accion === "approve" && (
             <>
               <div className="form-field">
-                <label className="form-label" htmlFor="ap-code">Código de aprobación del programa</label>
+                <label className="form-label" htmlFor="ap-code">{t("caseReview.approvalCodeLabel")}</label>
                 <input id="ap-code" value={codigo} onChange={(e) => setCodigo(e.target.value)} autoFocus />
               </div>
               <div className="form-field">
-                <label className="form-label" htmlFor="ap-app">Número de solicitud</label>
+                <label className="form-label" htmlFor="ap-app">{t("caseReview.applicationNumberLabel")}</label>
                 <input id="ap-app" value={solicitud} onChange={(e) => setSolicitud(e.target.value)} />
               </div>
-              <p className="review-hint">Al aprobar se crea el proyecto de instalación.</p>
+              <p className="review-hint">{t("caseReview.approveHint")}</p>
             </>
           )}
           <div className="form-field">
             <label className="form-label" htmlFor="dec-motivo">
-              {accion === "return" ? "Qué debe corregir el vendedor" : accion === "approve" ? "Nota (opcional)" : "Motivo"}
+              {accion === "return" ? t("caseReview.whatToFix") : accion === "approve" ? t("caseReview.noteOptional") : t("caseReview.reasonLabel")}
             </label>
             <textarea id="dec-motivo" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} autoFocus={accion !== "approve"} />
           </div>
           <div className="acta-actions">
             <button type="submit" className={`acta-btn ${accion === "reject" ? "is-line review-danger" : "is-primary"}`}
               disabled={decidir.isPending || (necesitaMotivo && !motivo.trim())}>
-              {decidir.isPending ? "Guardando…" : "Confirmar"}
+              {decidir.isPending ? t("common.saving") : t("common.confirm")}
             </button>
-            <button type="button" className="acta-btn is-quiet" onClick={() => { setAccion(null); setError(null); }}>Cancelar</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => { setAccion(null); setError(null); }}>{t("common.cancel")}</button>
           </div>
         </form>
       )}
@@ -452,6 +456,7 @@ const ELECTRICAL_STAGES = ["new_prospect", "pending_approval", "on_hold", "appro
 
 /** Cierre administrativo (desde cualquier etapa, con `cases.close_admin`). Pide motivo. */
 function CloseCase({ caseId, onDone }: { caseId: string; onDone: () => void }) {
+  const { t } = useTranslation("sales");
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -462,23 +467,23 @@ function CloseCase({ caseId, onDone }: { caseId: string; onDone: () => void }) {
   });
   return (
     <article className="acta review-close">
-      <h2>Cerrar expediente</h2>
+      <h2>{t("caseReview.closeTitle")}</h2>
       {!abierto ? (
         <>
-          <p className="review-hint">Lo saca del flujo en cualquier etapa (cliente se mudó, duplicado, desistió…). Queda en el historial con su motivo.</p>
-          <button type="button" className="acta-btn is-quiet review-danger" onClick={() => setAbierto(true)}>Cerrar expediente…</button>
+          <p className="review-hint">{t("caseReview.closeHint")}</p>
+          <button type="button" className="acta-btn is-quiet review-danger" onClick={() => setAbierto(true)}>{t("caseReview.closeOpen")}</button>
         </>
       ) : (
         <form className="review-form" onSubmit={(e) => { e.preventDefault(); cerrar.mutate(); }}>
           <div className="form-field">
-            <label className="form-label" htmlFor="close-motivo">Motivo del cierre</label>
+            <label className="form-label" htmlFor="close-motivo">{t("caseReview.closeReason")}</label>
             <textarea id="close-motivo" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} autoFocus />
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <div className="acta-actions">
             <button type="submit" className="acta-btn is-line review-danger" disabled={!motivo.trim() || cerrar.isPending}>
-              {cerrar.isPending ? "Cerrando…" : "Confirmar cierre"}</button>
-            <button type="button" className="acta-btn is-quiet" onClick={() => setAbierto(false)}>Cancelar</button>
+              {cerrar.isPending ? t("caseReview.closing") : t("caseReview.confirmClose")}</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => setAbierto(false)}>{t("common.cancel")}</button>
           </div>
         </form>
       )}

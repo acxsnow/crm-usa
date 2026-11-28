@@ -1,6 +1,8 @@
 import { Fragment, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { formatDate, formatNumber } from "@/lib/format";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -54,6 +56,7 @@ function invalidarBodega(qc: ReturnType<typeof useQueryClient>) {
  * arriba es el trabajo del supervisor; la lista de abajo, el histórico.
  */
 export function WarehouseReleasesPage() {
+  const { t } = useTranslation("warehouse");
   const { hasPermission, user } = useAuth();
   const qc = useQueryClient();
   const puedePedir = hasPermission("warehouse.request_release") || hasPermission("warehouse.manage");
@@ -91,9 +94,9 @@ export function WarehouseReleasesPage() {
   });
 
   const campos: FilterFieldDef[] = [
-    { key: "q", label: "Buscar", type: "text", placeholder: "Número (SAL-…) o nota" },
+    { key: "q", label: t("releases.search"), type: "text", placeholder: t("releases.searchPlaceholder") },
     {
-      key: "status", label: "Estado", type: "select",
+      key: "status", label: t("releases.status"), type: "select",
       options: Object.entries(cat?.release_statuses ?? {}).map(([value, label]) => ({ value, label })),
     },
   ];
@@ -143,12 +146,12 @@ export function WarehouseReleasesPage() {
     <div className="billing-page notices-page fin-page">
       <header className="billing-head">
         <div>
-          <h1>Salidas de bodega</h1>
-          <p>El material sale solo con una orden autorizada. El técnico la pide, el supervisor la autoriza y Bodega la entrega.</p>
+          <h1>{t("releases.title")}</h1>
+          <p>{t("releases.lead")}</p>
         </div>
         {puedePedir && !creando && (
           <div className="acta-actions">
-            <button type="button" className="acta-btn is-primary" onClick={() => setCreando(true)}>Nueva salida</button>
+            <button type="button" className="acta-btn is-primary" onClick={() => setCreando(true)}>{t("releases.new")}</button>
           </div>
         )}
       </header>
@@ -177,35 +180,35 @@ export function WarehouseReleasesPage() {
           className="acta fin-form fin-box"
           onSubmit={(e) => { e.preventDefault(); rechazar.mutate(); }}
         >
-          <h3 className="acta-section-title">{rechazando.anular ? "Anular" : "Rechazar"} {rechazando.numero}</h3>
+          <h3 className="acta-section-title">{rechazando.anular ? t("releases.void") : t("releases.reject")} {rechazando.numero}</h3>
           <p className="acta-lead">{rechazando.anular
-            ? "La salida queda anulada y no se puede autorizar ni entregar. No mueve existencias: nada salió de bodega."
-            : "El técnico recibe el motivo, así que conviene decir qué falta o por qué no se autoriza."}</p>
+            ? t("releases.voidLead")
+            : t("releases.rejectLead")}</p>
           <div className="form-field">
-            <label className="form-label" htmlFor="rel-motivo">Motivo</label>
+            <label className="form-label" htmlFor="rel-motivo">{t("releases.reason")}</label>
             <textarea id="rel-motivo" rows={2} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           </div>
           <div className="acta-actions">
             <button type="submit" className="acta-btn is-primary" disabled={rechazar.isPending || !motivo.trim()}>
-              {rechazar.isPending ? "Guardando…" : rechazando.anular ? "Anular la salida" : "Rechazar la salida"}
+              {rechazar.isPending ? t("releases.saving") : rechazando.anular ? t("releases.voidBtn") : t("releases.rejectBtn")}
             </button>
             <button type="button" className="acta-btn is-quiet" onClick={() => { setRechazando(null); setMotivo(""); }}>
-              Cancelar
+              {t("releases.cancel")}
             </button>
           </div>
         </form>
       )}
 
       {puedeAutorizar && (
-        <nav className="billing-tabs" role="tablist" aria-label="Salidas de bodega">
+        <nav className="billing-tabs" role="tablist" aria-label={t("releases.tablist")}>
           <button type="button" role="tab" aria-selected={tab === "pendientes"}
             className={`billing-tab${tab === "pendientes" ? " is-active" : ""}`} onClick={() => setTab("pendientes")}>
-            Salidas por autorizar
+            {t("releases.toApprove")}
             {pendientes.total > 0 && <span className="billing-count">{pendientes.total}</span>}
           </button>
           <button type="button" role="tab" aria-selected={tab === "todas"}
             className={`billing-tab${tab === "todas" ? " is-active" : ""}`} onClick={() => setTab("todas")}>
-            Todas las salidas
+            {t("releases.all")}
           </button>
         </nav>
       )}
@@ -217,7 +220,7 @@ export function WarehouseReleasesPage() {
           <FilterBar fields={campos} values={filtros} onApply={setFiltros} onClear={() => setFiltros({})} />
         )}
         <PaginatedTable list={lista} getRowKey={(o) => o.id} className="release-orders"
-          emptyMessage={tab === "pendientes" ? "Nada por autorizar: la bodega está al día." : "Todavía no hay órdenes de salida."}
+          emptyMessage={tab === "pendientes" ? t("releases.emptyPending") : t("releases.empty")}
           rowClassName={(o) => (o.status === "por_autorizar" ? "fin-overdue" : undefined)}
           expandable={{
             // La orden del técnico ya entregada, con cosas por cargar, se abre sola («Lo llevo»).
@@ -228,65 +231,64 @@ export function WarehouseReleasesPage() {
             ),
           }}
           columns={[
-            { key: "orden", header: "Orden", render: (o) => (
+            { key: "orden", header: t("releases.order"), render: (o) => (
               <>
-                <strong>{o.number ?? "Borrador sin número"}</strong>
+                <strong>{o.number ?? t("releases.draftNoNumber")}</strong>
                 {o.project_title && <small>{o.project_title}</small>}
                 <small>
-                  {o.technician_name ? `Para ${o.technician_name}` : (o.location_name ?? "Bodega")}
-                  {o.requested_by_name && o.requested_by_name !== o.technician_name ? ` · pidió ${o.requested_by_name}` : ""}
+                  {o.technician_name ? t("releases.forTech", { name: o.technician_name }) : (o.location_name ?? t("releases.warehouse"))}
+                  {o.requested_by_name && o.requested_by_name !== o.technician_name ? t("releases.requestedBy", { name: o.requested_by_name }) : ""}
                 </small>
                 {o.note && <small>{o.note}</small>}
               </>
             ) },
-            { key: "estado", header: "Estado", render: (o) => (
+            { key: "estado", header: t("releases.status"), render: (o) => (
               <>
                 {cat?.release_statuses[o.status] ?? o.status}
-                {o.reject_reason && <small>Motivo: {o.reject_reason}</small>}
-                {o.cancel_reason && <small>Anulada: {o.cancel_reason}</small>}
-                {o.shortage_note && <small>Al entregar: {o.shortage_note}</small>}
+                {o.reject_reason && <small>{t("releases.reasonVal", { reason: o.reject_reason })}</small>}
+                {o.cancel_reason && <small>{t("releases.voided", { reason: o.cancel_reason })}</small>}
+                {o.shortage_note && <small>{t("releases.onDelivery", { note: o.shortage_note })}</small>}
                 {o.loading && o.loading.loadable > 0 && (
                   <small className={o.loading.required_pending > 0 ? "release-load is-pending" : "release-load"}>
-                    Cargado {o.loading.loaded} de {o.loading.loadable}
-                    {o.loading.required_pending === 1 && " · falta 1 obligatorio"}
-                    {o.loading.required_pending > 1 && ` · faltan ${o.loading.required_pending} obligatorios`}
+                    {t("releases.loaded", { loaded: o.loading.loaded, total: o.loading.loadable })}
+                    {o.loading.required_pending > 0 && t("releases.requiredPending", { count: o.loading.required_pending })}
                   </small>
                 )}
               </>
             ) },
-            { key: "renglones", header: "Renglones", render: (o, fila) => (
+            { key: "renglones", header: t("releases.rows"), render: (o, fila) => (
               <>
                 <ExpandToggle expanded={fila.expanded} onToggle={fila.toggle}>
-                  {o.lines.length} {o.lines.length === 1 ? "renglón" : "renglones"}
+                  {t("releases.rowCount", { count: o.lines.length })}
                 </ExpandToggle>
                 {o.omissions.length > 0 && (
-                  <small>{o.omissions.length === 1 ? "1 obligatorio quitado" : `${o.omissions.length} obligatorios quitados`}</small>
+                  <small>{t("releases.requiredRemoved", { count: o.omissions.length })}</small>
                 )}
               </>
             ) },
-            { key: "necesaria", header: "Necesaria", render: (o) => o.needed_on ?? "—" },
-            { key: "pedida", header: "Pedida", render: (o) => (o.created_at ? o.created_at.slice(0, 10) : "—") },
+            { key: "necesaria", header: t("releases.needed"), render: (o) => (o.needed_on ? formatDate(o.needed_on) : "—") },
+            { key: "pedida", header: t("releases.requested"), render: (o) => (o.created_at ? formatDate(o.created_at.slice(0, 10)) : "—") },
             { key: "acciones", header: "", render: (o) => (
               <RowActions>
                 {o.status === "borrador" && puedePedir && (
-                  <RowAction variant="primary" disabled={enviar.isPending} onClick={() => enviar.mutate(o.id)}>Enviar a autorizar</RowAction>
+                  <RowAction variant="primary" disabled={enviar.isPending} onClick={() => enviar.mutate(o.id)}>{t("releases.submit")}</RowAction>
                 )}
                 {o.status === "por_autorizar" && puedeAutorizar && (
                   <>
-                    <RowAction variant="primary" disabled={autorizar.isPending} onClick={() => autorizar.mutate(o.id)}>Autorizar</RowAction>
-                    <RowAction onClick={() => { setRechazando({ id: o.id, numero: o.number ?? "la salida" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
-                      Rechazar</RowAction>
+                    <RowAction variant="primary" disabled={autorizar.isPending} onClick={() => autorizar.mutate(o.id)}>{t("releases.approve")}</RowAction>
+                    <RowAction onClick={() => { setRechazando({ id: o.id, numero: o.number ?? t("releases.theRelease") }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                      {t("releases.reject")}</RowAction>
                   </>
                 )}
                 {o.status === "autorizada" && puedeEntregar && (
-                  <RowAction variant="primary" disabled={entregar.isPending} onClick={() => setEntregando(o)}>Entregar</RowAction>
+                  <RowAction variant="primary" disabled={entregar.isPending} onClick={() => setEntregando(o)}>{t("releases.deliver")}</RowAction>
                 )}
                 {["borrador", "por_autorizar", "autorizada"].includes(o.status)
                   && (o.requested_by_user_id === user?.id || hasPermission("warehouse.manage")) && (
                   <RowAction variant="danger" onClick={() => {
-                    setMotivo(""); setRechazando({ id: o.id, numero: o.number ?? "el borrador", anular: true });
+                    setMotivo(""); setRechazando({ id: o.id, numero: o.number ?? t("releases.theDraft"), anular: true });
                     window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}>Anular</RowAction>
+                  }}>{t("releases.void")}</RowAction>
                 )}
               </RowActions>
             ) },
@@ -297,7 +299,7 @@ export function WarehouseReleasesPage() {
 }
 
 /** «1.00» → «1», «2.50» → «2.5»: en la lista de renglones no hacen falta los ceros. */
-const cantidad = (valor: string | number) => Number(valor).toLocaleString("es-CO", { maximumFractionDigits: 2 });
+const cantidad = (valor: string | number) => formatNumber(valor, { maximumFractionDigits: 2 });
 
 /**
  * Los renglones de una orden, por sección, con lo obligatorio marcado. En una
@@ -311,6 +313,7 @@ function OrderLines({ orden, marcable, onMarcar }: {
 }) {
   // La casilla cambia al tocarla, sin esperar al servidor: con la señal de los
   // parques, esperar la respuesta se siente como que no tomó. Si falla, vuelve.
+  const { t } = useTranslation("warehouse");
   const [marcas, setMarcas] = useState<Record<string, boolean>>({});
   async function marcar(l: ReleaseLine, valor: boolean) {
     setMarcas((m) => ({ ...m, [l.id]: valor }));
@@ -334,16 +337,16 @@ function OrderLines({ orden, marcable, onMarcar }: {
                   <label className="release-load-check">
                     <input type="checkbox" checked={l.id in marcas ? marcas[l.id] : l.loaded}
                       onChange={(e) => marcar(l, e.target.checked)} />
-                    <span>Lo llevo</span>
+                    <span>{t("releases.iTakeIt")}</span>
                   </label>
                 ) : null}
                 <span className="release-line-text">
-                  <strong>{l.item_name ?? "Artículo"}</strong>{l.spec_label ? ` (${l.spec_label})` : ""}
+                  <strong>{l.item_name ?? t("releases.item")}</strong>{l.spec_label ? ` (${l.spec_label})` : ""}
                   <span className="release-qty">
                     {cantidad(l.quantity_requested)} {l.unit_label ?? ""}
-                    {l.quantity_delivered !== null && ` · entregado ${cantidad(l.quantity_delivered)}`}
+                    {l.quantity_delivered !== null && t("releases.delivered", { qty: cantidad(l.quantity_delivered) })}
                   </span>
-                  {l.is_required && <span className="billing-chip is-required">Obligatorio</span>}
+                  {l.is_required && <span className="billing-chip is-required">{t("releases.required")}</span>}
                 </span>
               </li>
             </Fragment>
@@ -352,11 +355,11 @@ function OrderLines({ orden, marcable, onMarcar }: {
       </ul>
       {orden.omissions.length > 0 && (
         <div className="release-omissions">
-          <strong>Obligatorios que no se llevan:</strong>
+          <strong>{t("releases.notTaken")}</strong>
           <ul>
             {orden.omissions.map((o) => (
               <li key={`${o.item_id}-${o.spec_label ?? ""}`}>
-                {o.item_name ?? "Artículo"}{o.spec_label ? ` (${o.spec_label})` : ""}: {o.reason}
+                {o.item_name ?? t("releases.item")}{o.spec_label ? ` (${o.spec_label})` : ""}: {o.reason}
               </li>
             ))}
           </ul>
@@ -384,6 +387,7 @@ function DeliveryForm({ orden, enviando, onCancel, onSubmit }: {
   onCancel: () => void;
   onSubmit: (lines: DeliverLineInput[]) => void;
 }) {
+  const { t } = useTranslation("warehouse");
   const [cantidades, setCantidades] = useState<Record<string, string>>(
     () => Object.fromEntries(orden.lines.map((l) => [l.id, l.quantity_requested])));
   const [seriales, setSeriales] = useState<Record<string, string[]>>({});
@@ -414,31 +418,30 @@ function DeliveryForm({ orden, enviando, onCancel, onSubmit }: {
           ...(l.has_serial ? { serials: serialesDe(l.id, unidadesConSerial(cantidades[l.id])).map((s) => s.trim()) } : {}),
         })));
       }}>
-      <h3 className="acta-section-title">Entregar {orden.number ?? "la salida"}</h3>
+      <h3 className="acta-section-title">{t("releases.deliverTitle", { number: orden.number ?? t("releases.theRelease") })}</h3>
       <p className="acta-lead">
-        Confirma cuánto sale de cada renglón. Si en bodega hay menos, se entrega lo que hay y la diferencia queda
-        como faltante.
+        {t("releases.deliverLead")}
       </p>
       <DataTable rows={orden.lines} isLoading={false} getRowKey={(l) => l.id}
         columns={[
-          { key: "articulo", header: "Artículo", render: (l) => (
+          { key: "articulo", header: t("releases.item"), render: (l) => (
             <>
-              <strong>{l.item_name ?? "Artículo"}</strong>
+              <strong>{l.item_name ?? t("releases.item")}</strong>
               <small>{[l.spec_label, l.section].filter(Boolean).join(" · ")}</small>
-              {l.is_required && <span className="billing-chip is-required">Obligatorio</span>}
+              {l.is_required && <span className="billing-chip is-required">{t("releases.required")}</span>}
             </>
           ) },
-          { key: "pedido", header: "Pedido", className: "is-num", render: (l) => `${l.quantity_requested} ${l.unit_label ?? ""}` },
-          { key: "sale", header: "Sale", render: (l) => (
+          { key: "pedido", header: t("releases.ordered"), className: "is-num", render: (l) => `${l.quantity_requested} ${l.unit_label ?? ""}` },
+          { key: "sale", header: t("releases.goesOut"), render: (l) => (
             <>
-              <input aria-label={`Cantidad que sale de ${l.item_name ?? "el renglón"}`} inputMode="decimal"
+              <input aria-label={t("releases.qtyOut", { name: l.item_name ?? t("releases.theRow") })} inputMode="decimal"
                 value={cantidades[l.id]} onChange={(e) => setCantidades({ ...cantidades, [l.id]: e.target.value })} />
               {l.has_serial && unidadesConSerial(cantidades[l.id]) > 0 && (
                 <div className="serial-inputs">
-                  <small>Serial de cada unidad</small>
+                  <small>{t("releases.serialEach")}</small>
                   {serialesDe(l.id, unidadesConSerial(cantidades[l.id])).map((serial, n) => (
-                    <input key={n} aria-label={`Serial ${n + 1} de ${l.item_name ?? "el equipo"}`}
-                      autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder={`Serial ${n + 1}`}
+                    <input key={n} aria-label={t("releases.serialN", { n: n + 1, name: l.item_name ?? t("releases.theUnit") })}
+                      autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder={t("releases.serialPlaceholder", { n: n + 1 })}
                       value={serial} onChange={(e) => cambiarSerial(l.id, n, e.target.value)} />
                   ))}
                 </div>
@@ -448,17 +451,17 @@ function DeliveryForm({ orden, enviando, onCancel, onSubmit }: {
         ]} />
       {cantidadMala && (
         <p className="form-error" role="alert">
-          Cada cantidad va de 0 a lo pedido; un equipo con serial sale por unidades enteras.
+          {t("releases.badQty")}
         </p>
       )}
       {!cantidadMala && serialMalo && (
-        <p className="form-error" role="alert">Anota un serial distinto para cada unidad con serial que sale.</p>
+        <p className="form-error" role="alert">{t("releases.badSerial")}</p>
       )}
       <div className="acta-actions">
         <button type="submit" className="acta-btn is-primary" disabled={enviando || invalida}>
-          {enviando ? "Entregando…" : "Entregar"}
+          {enviando ? t("releases.delivering") : t("releases.deliver")}
         </button>
-        <button type="button" className="acta-btn is-quiet" onClick={onCancel}>Cancelar</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onCancel}>{t("releases.cancel")}</button>
       </div>
     </form>
   );
@@ -466,26 +469,27 @@ function DeliveryForm({ orden, enviando, onCancel, onSubmit }: {
 
 /** Lo que salió, lo que faltó y el aviso de que la obra ya lo tiene. */
 function EntregaBanner({ resultado, onClose }: { resultado: DeliverResult; onClose: () => void }) {
+  const { t } = useTranslation("warehouse");
   return (
     <div className={resultado.faltantes.length > 0 ? "warning-banner" : "info-banner"} role="status">
       <p>
-        <strong>{resultado.number ?? "La salida"}</strong> quedó entregada
-        {resultado.project_id ? " y lo entregado ya está en «Lo que la orden necesita» del proyecto." : "."}
+        <strong>{resultado.number ?? t("releases.theRelease")}</strong> {t("releases.deliveredTitle")}
+        {resultado.project_id ? t("releases.deliveredProject") : "."}
       </p>
       {resultado.lines.some((l) => l.serials.length > 0) && (
         <p>
-          Seriales entregados:{" "}
+          {t("releases.serialsDelivered")}{" "}
           {resultado.lines.filter((l) => l.serials.length > 0)
-            .map((l) => `${l.item_name ?? "Equipo"}: ${l.serials.join(", ")}`).join(" · ")}
+            .map((l) => `${l.item_name ?? t("releases.equipment")}: ${l.serials.join(", ")}`).join(" · ")}
         </p>
       )}
       {resultado.faltantes.length > 0 && (
         <>
-          <p>No se pudo entregar todo:</p>
+          <p>{t("releases.notAll")}</p>
           <ul>{resultado.faltantes.map((f) => <li key={f.line_id}>{f.motivo}</li>)}</ul>
         </>
       )}
-      <button type="button" className="acta-link" onClick={onClose}>Cerrar</button>
+      <button type="button" className="acta-link" onClick={onClose}>{t("releases.close")}</button>
     </div>
   );
 }
@@ -508,6 +512,7 @@ function ReleaseForm({ obraInicial, onClose, onCreated }: {
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const { t } = useTranslation("warehouse");
   const [obra, setObra] = useState<Project | null>(null);
   // Desde la ficha de la obra: la obra ya viene puesta.
   const { data: obraPedida } = useQuery({
@@ -564,10 +569,10 @@ function ReleaseForm({ obraInicial, onClose, onCreated }: {
     const fila = lineas[i];
     if (fila.is_required && fila.item_id) {
       const motivo = await askText({
-        title: `¿Por qué no se lleva «${fila.nombre ?? "este artículo"}»?`,
-        message: "Es obligatorio en la lista. El motivo queda en la orden y lo ve quien autoriza.",
-        label: "Motivo", required: true, placeholder: "Ej.: ya hay en la camioneta",
-        confirmLabel: "Quitar", cancelLabel: "Dejarlo",
+        title: t("releases.whyNot", { name: fila.nombre ?? t("releases.thisItem") }),
+        message: t("releases.whyNotMessage"),
+        label: t("releases.reason"), required: true, placeholder: t("releases.whyNotPlaceholder"),
+        confirmLabel: t("releases.remove"), cancelLabel: t("releases.keep"),
       });
       if (!motivo?.trim()) return;
       setOmisiones((a) => [...a, { item_id: fila.item_id, item_name: fila.nombre, spec_label: fila.spec_label,
@@ -608,31 +613,31 @@ function ReleaseForm({ obraInicial, onClose, onCreated }: {
 
   return (
     <form className="acta fin-form fin-box" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
-      <h3 className="acta-section-title">Nueva salida de bodega</h3>
-      <p className="acta-lead">Queda como borrador: puedes revisarla y enviarla a autorizar cuando esté completa.</p>
+      <h3 className="acta-section-title">{t("releases.newTitle")}</h3>
+      <p className="acta-lead">{t("releases.newLead")}</p>
 
       {(listas ?? []).length > 0 && (
         <div className="form-field">
-          <label className="form-label" htmlFor="rel-lista">Aplicar una lista predefinida</label>
+          <label className="form-label" htmlFor="rel-lista">{t("releases.applyKit")}</label>
           <select id="rel-lista" value="" onChange={(e) => aplicarLista(e.target.value)}>
-            <option value="">— Elegir una lista —</option>
+            <option value="">{t("releases.pickKit")}</option>
             {(listas ?? []).map((k) => (
-              <option key={k.id} value={k.id}>{k.name} ({k.items.length} renglones)</option>
+              <option key={k.id} value={k.id}>{t("releases.kitOption", { name: k.name, count: k.items.length })}</option>
             ))}
           </select>
           <small>
             {deLista
-              ? `Se agregaron los renglones de «${deLista}». Ajústalos abajo: cada orden se queda con su copia.`
-              : "Trae el material del tipo de trabajo; después se ajustan las cantidades y los calibres."}
+              ? t("releases.kitApplied", { name: deLista })
+              : t("releases.kitHint")}
           </small>
         </div>
       )}
 
       <div className="fin-row">
         <div className="form-field">
-          <span className="form-label">Obra (para cargar el material al proyecto)</span>
+          <span className="form-label">{t("releases.job")}</span>
           <SearchPicker<Project>
-            label="Obra"
+            label={t("releases.jobLabel")}
             value={obra}
             onChange={setObra}
             search={(q) => listProjectsPage(1, 20, q ? { q } : {}).then((p) => p.items)}
@@ -646,12 +651,12 @@ function ReleaseForm({ obraInicial, onClose, onCreated }: {
               </>
             )}
             pageSize={20}
-            placeholder="Busca la obra (vacío = uso interno)"
-            clearLabel="Quitar la obra"
+            placeholder={t("releases.jobPlaceholder")}
+            clearLabel={t("releases.removeJob")}
           />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="rel-fecha">Para cuándo se necesita</label>
+          <label className="form-label" htmlFor="rel-fecha">{t("releases.neededOn")}</label>
           <input id="rel-fecha" type="date" value={necesaria} onChange={(e) => setNecesaria(e.target.value)} />
         </div>
       </div>
@@ -659,44 +664,44 @@ function ReleaseForm({ obraInicial, onClose, onCreated }: {
       <DataTable rows={lineas.map((l, i) => ({ ...l, i }))} isLoading={false} getRowKey={(l) => l.clave}
         groupBy={(l) => l.section}
         columns={[
-          { key: "articulo", header: "Artículo", render: (l) => (
+          { key: "articulo", header: t("releases.item"), render: (l) => (
             <>
-              <ItemPicker label={`Artículo del renglón ${l.i + 1}`} itemId={l.item_id}
+              <ItemPicker label={t("releases.itemRow", { n: l.i + 1 })} itemId={l.item_id}
                 onChange={(a) => cambiar(l.i, { item_id: a?.id ?? "", nombre: a?.name })} />
-              {l.is_required && <span className="billing-chip is-required">Obligatorio</span>}
+              {l.is_required && <span className="billing-chip is-required">{t("releases.required")}</span>}
             </>
           ) },
-          { key: "cantidad", header: "Cantidad", render: (l) => (
-            <input aria-label={`Cantidad del renglón ${l.i + 1}`} inputMode="decimal" value={l.quantity}
+          { key: "cantidad", header: t("releases.quantity"), render: (l) => (
+            <input aria-label={t("releases.qtyRow", { n: l.i + 1 })} inputMode="decimal" value={l.quantity}
               onChange={(e) => cambiar(l.i, { quantity: e.target.value })} />
           ) },
-          { key: "medida", header: "Medida / calibre", render: (l) => (
-            <input aria-label={`Medida del renglón ${l.i + 1}`} placeholder="1/4, 3/8, 12.000 BTU…"
+          { key: "medida", header: t("releases.size"), render: (l) => (
+            <input aria-label={t("releases.sizeRow", { n: l.i + 1 })} placeholder={t("releases.sizePlaceholder")}
               value={l.spec_label ?? ""} onChange={(e) => cambiar(l.i, { spec_label: e.target.value })} />
           ) },
-          { key: "notas", header: "Notas", render: (l) => (
-            <input aria-label={`Notas del renglón ${l.i + 1}`} value={l.notes ?? ""}
+          { key: "notas", header: t("releases.notes"), render: (l) => (
+            <input aria-label={t("releases.notesRow", { n: l.i + 1 })} value={l.notes ?? ""}
               onChange={(e) => cambiar(l.i, { notes: e.target.value })} />
           ) },
           { key: "acciones", header: "", render: (l) => (lineas.length > 1 || l.item_id) && (
-            <RowActions><RowAction variant="danger" onClick={() => quitar(l.i)}>Quitar</RowAction></RowActions>
+            <RowActions><RowAction variant="danger" onClick={() => quitar(l.i)}>{t("releases.remove")}</RowAction></RowActions>
           ) },
         ]} />
       <div className="acta-actions">
         <button type="button" className="acta-btn is-quiet"
           onClick={() => setLineas((a) => [...a, { ...FILA_VACIA, clave: nuevaClave() }])}>
-          Agregar renglón
+          {t("releases.addRow")}
         </button>
       </div>
 
       {omisiones.length > 0 && (
         <div className="warning-banner" role="status">
-          <p><strong>Obligatorios que no se llevan</strong> (los ve quien autoriza):</p>
+          <p><strong>{t("releases.notTakenTitle")}</strong>{t("releases.approverSees")}</p>
           <ul>
             {omisiones.map((o, k) => (
               <li key={o.fila.clave}>
-                {o.item_name ?? "Artículo"}{o.spec_label ? ` (${o.spec_label})` : ""}: {o.reason}{" "}
-                <button type="button" className="acta-link" onClick={() => devolver(k)}>Volver a agregarlo</button>
+                {o.item_name ?? t("releases.item")}{o.spec_label ? ` (${o.spec_label})` : ""}: {o.reason}{" "}
+                <button type="button" className="acta-link" onClick={() => devolver(k)}>{t("releases.addBack")}</button>
               </li>
             ))}
           </ul>
@@ -704,20 +709,20 @@ function ReleaseForm({ obraInicial, onClose, onCreated }: {
       )}
 
       <div className="form-field">
-        <label className="form-label" htmlFor="rel-nota">Nota para quien entrega</label>
+        <label className="form-label" htmlFor="rel-nota">{t("releases.noteForDelivery")}</label>
         <textarea id="rel-nota" rows={2} value={nota} onChange={(e) => setNota(e.target.value)} />
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="acta-actions">
         <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || renglones.length === 0}
           onClick={() => setEnviarYa(true)}>
-          {guardar.isPending && enviarYa ? "Enviando…" : "Guardar y enviar a autorizar"}
+          {guardar.isPending && enviarYa ? t("releases.sending") : t("releases.saveAndSubmit")}
         </button>
         <button type="submit" className="acta-btn" disabled={guardar.isPending || renglones.length === 0}
           onClick={() => setEnviarYa(false)}>
-          {guardar.isPending && !enviarYa ? "Guardando…" : "Guardar el borrador"}
+          {guardar.isPending && !enviarYa ? t("releases.saving") : t("releases.saveDraft")}
         </button>
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cancelar</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("releases.cancel")}</button>
       </div>
     </form>
   );

@@ -1,0 +1,33 @@
+{
+  "tabs": {
+    "documentos": "Documents",
+    "actas": "Completion certificates to confirm",
+    "inspecciones": "City inspection",
+    "cobros": "Claims to create"
+  },
+  "lead": {
+    "documentos": "Projects sent with pending or rejected documents. The ones waiting longest come first.",
+    "actas": "Installations closed by the technician, waiting for the office's review.",
+    "inspecciones": "Closed installations without an approved city inspection: to schedule, scheduled or to reschedule.",
+    "cobros": "Confirmed completion certificates with no rebate claim yet. Submitting and recording payments stays in Billing."
+  },
+  "today": "Today",
+  "days_one": "{{count}} day",
+  "days_other": "{{count}} days",
+  "title": "To review",
+  "tablist": "Review queues",
+  "inspection": {
+    "unscheduled": "Not scheduled",
+    "failed": "Failed: reschedule",
+    "scheduled": "Scheduled"
+  },
+  "loading": "Loading…",
+  "allInspected": "Every closed installation has its inspection approved.",
+  "closedOn": " · closed on {{date}}",
+  "inspectionOn": " · inspection on {{date}}",
+  "noClaims": "No claims to create. They show up when the office confirms a completion certificate.",
+  "installation": "Installation",
+  "confirmedOn": " · certificate confirmed on {{date}}",
+  "billingHint": "To submit, see rejections and record payments:",
+  "billingLink": "Billing & payments"
+}

@@ -1,4 +1,5 @@
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { SearchPicker } from "@/components/SearchPicker";
 import { getItem, listItemsPage, warehouseKeys, type WarehouseItem } from "./api";
 
@@ -38,6 +39,7 @@ export function ItemPicker({ itemId, onChange, label, clearLabel, disabled }: {
   clearLabel?: string;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation("warehouse");
   const queryClient = useQueryClient();
   const { data: elegido, isLoading } = useQuery({
     queryKey: itemKey(itemId),
@@ -65,8 +67,8 @@ export function ItemPicker({ itemId, onChange, label, clearLabel, disabled }: {
         </>
       )}
       pageSize={POR_BUSQUEDA}
-      placeholder="Busca por nombre, código o marca"
-      pendingLabel={itemId && isLoading ? "Cargando…" : undefined}
+      placeholder={t("picker.placeholder")}
+      pendingLabel={itemId && isLoading ? t("picker.loading") : undefined}
       clearLabel={clearLabel}
       disabled={disabled}
     />

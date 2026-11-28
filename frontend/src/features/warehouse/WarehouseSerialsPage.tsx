@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { formatDate } from "@/lib/format";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -13,7 +15,7 @@ import { serialKeys, warehouseCatalogs, warehouseKeys, type WarehouseSerial } fr
 const PAGE_SIZE = 25;
 
 function dia(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" }) : "";
+  return iso ? formatDate(iso) : "";
 }
 
 /**
@@ -22,6 +24,7 @@ function dia(iso: string | null): string {
  * del artículo; es la respuesta a «¿dónde quedó la unidad con este serial?».
  */
 export function WarehouseSerialsPage() {
+  const { t } = useTranslation("warehouse");
   const { data: cat } = useQuery({ queryKey: warehouseKeys.catalogs, queryFn: warehouseCatalogs, staleTime: Infinity });
   const [filtros, setFiltros] = useState<Record<string, string>>({});
 
@@ -31,9 +34,9 @@ export function WarehouseSerialsPage() {
   });
 
   const campos: FilterFieldDef[] = [
-    { key: "q", label: "Serial o artículo", type: "text", placeholder: "Ej. 2304A12345" },
+    { key: "q", label: t("serials.search"), type: "text", placeholder: t("serials.searchPlaceholder") },
     {
-      key: "status", label: "Estado", type: "select",
+      key: "status", label: t("serials.status"), type: "select",
       options: Object.entries(cat?.serial_statuses ?? {}).map(([value, label]) => ({ value, label })),
     },
   ];
@@ -42,10 +45,9 @@ export function WarehouseSerialsPage() {
     <div className="billing-page notices-page fin-page">
       <header className="billing-head">
         <div>
-          <h1>Seriales</h1>
+          <h1>{t("serials.title")}</h1>
           <p>
-            Cada equipo con serial: si sigue en bodega, a qué obra salió y con qué orden, o si ya está instalado.
-            El serial se anota al entregar la orden de salida.
+            {t("serials.lead")}
           </p>
         </div>
       </header>
@@ -53,21 +55,21 @@ export function WarehouseSerialsPage() {
       <article className="acta">
         <FilterBar fields={campos} values={filtros} onApply={setFiltros} onClear={() => setFiltros({})} />
         <PaginatedTable list={lista} getRowKey={(s) => s.id}
-          emptyMessage={filtros.q || filtros.status ? "Ningún serial con este filtro." : "Todavía no hay seriales registrados."}
+          emptyMessage={filtros.q || filtros.status ? t("serials.emptyFilter") : t("serials.empty")}
           columns={[
-            { key: "serial", header: "Serial", className: "mono", render: (s) => <strong>{s.serial}</strong> },
-            { key: "articulo", header: "Artículo", render: (s) => (
-              <>{s.item_name ?? "Artículo"}<small>{[s.brand, s.manufacturer_part, s.sku].filter(Boolean).join(" · ")}</small></>
+            { key: "serial", header: t("serials.serial"), className: "mono", render: (s) => <strong>{s.serial}</strong> },
+            { key: "articulo", header: t("serials.item"), render: (s) => (
+              <>{s.item_name ?? t("serials.item")}<small>{[s.brand, s.manufacturer_part, s.sku].filter(Boolean).join(" · ")}</small></>
             ) },
-            { key: "estado", header: "Estado", render: (s) => (
+            { key: "estado", header: t("serials.status"), render: (s) => (
               <>
                 {s.status_label}
                 {s.status === "installed" && s.installed_at && <small>{dia(s.installed_at)}</small>}
                 {s.status === "delivered" && s.delivered_at && <small>{dia(s.delivered_at)}</small>}
               </>
             ) },
-            { key: "obra", header: "Obra", render: (s) => s.project_title ?? "—" },
-            { key: "orden", header: "Orden de salida", render: (s) => s.release_number ?? "—" },
+            { key: "obra", header: t("serials.job"), render: (s) => s.project_title ?? "—" },
+            { key: "orden", header: t("serials.release"), render: (s) => s.release_number ?? "—" },
           ]} />
       </article>
     </div>

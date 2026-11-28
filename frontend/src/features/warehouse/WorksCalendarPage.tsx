@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { currentLocale } from "@/lib/format";
 
 import "../billing/billing.css";
 import "../finance/finance.css";
@@ -40,7 +42,9 @@ interface Calendario {
   day_logs: JornadaCal[];
 }
 
-const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+/** «Mon»…«Sun» (o «lun»…«dom») en el idioma activo, de lunes a domingo. */
+const diasSemana = () => Array.from({ length: 7 }, (_, i) =>
+  new Date(2024, 0, 1 + i, 12).toLocaleDateString(currentLocale(), { weekday: "short" }));
 const TONOS = 6;
 
 function iso(d: Date): string {
@@ -72,7 +76,9 @@ function tono(id: string | null): number {
  * ayudantes. El técnico ve lo suyo; la oficina, todo y por técnico.
  */
 export function WorksCalendarPage() {
+  const { t } = useTranslation("warehouse");
   const { hasPermission } = useAuth();
+  const DIAS = diasSemana();
   const oficina = hasPermission("projects.read_all");
   const { data: tecnicos } = useInstallers(hasPermission("dispatch.manage"));
   const [vista, setVista] = useState<"mes" | "semana">(() =>
@@ -104,7 +110,7 @@ export function WorksCalendarPage() {
     // El día en que un técnico toma la obra (la primera vez o cuando el personal
     // rota). Lo demás lo cuentan las jornadas: repetir el turno todos los días
     // llenaba el mes de lo mismo.
-    const turnos = (data?.assignments ?? []).filter((t) => t.started_on === dia);
+    const turnos = (data?.assignments ?? []).filter((x) => x.started_on === dia);
     return { jornadas, turnos };
   };
 
@@ -112,51 +118,50 @@ export function WorksCalendarPage() {
     setAncla((a) => vista === "mes" ? new Date(a.getFullYear(), a.getMonth() + paso, 1, 12) : sumarDias(a, 7 * paso));
   }
   const titulo = vista === "mes"
-    ? ancla.toLocaleDateString("es-CO", { month: "long", year: "numeric" })
-    : `Semana del ${desdeIso(desde).toLocaleDateString("es-CO", { day: "numeric", month: "short" })} al ${desdeIso(hasta).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}`;
+    ? ancla.toLocaleDateString(currentLocale(), { month: "long", year: "numeric" })
+    : t("calendar.weekOf", { from: desdeIso(desde).toLocaleDateString(currentLocale(), { day: "numeric", month: "short" }), to: desdeIso(hasta).toLocaleDateString(currentLocale(), { day: "numeric", month: "short" }) });
   const mesActual = ancla.getMonth();
 
   return (
     <div className="billing-page fin-page works-calendar">
       <header className="billing-head">
         <div>
-          <h1>Calendario de obras</h1>
+          <h1>{t("calendar.title")}</h1>
           <p>
-            Quién estuvo en cada obra y qué se hizo cada día. Lo marcado es una jornada del diario; lo punteado,
-            el día en que un técnico toma la obra (la primera vez o cuando cambia el responsable).
+            {t("calendar.lead")}
           </p>
         </div>
         {/* Mapa del día: lee este mismo calendario (turnos, spec 2026-10-24). */}
-        {hasPermission("locations.view") && <Link className="acta-btn" to={`/operations-map?date=${hoy}`}>Ver en mapa</Link>}
+        {hasPermission("locations.view") && <Link className="acta-btn" to={`/operations-map?date=${hoy}`}>{t("calendar.seeMap")}</Link>}
       </header>
 
       <div className="works-calendar-bar">
         <div className="works-calendar-nav">
-          <button type="button" className="acta-btn is-quiet" onClick={() => mover(-1)} aria-label="Anterior">‹</button>
-          <button type="button" className="acta-btn" onClick={() => setAncla(new Date())}>Hoy</button>
-          <button type="button" className="acta-btn is-quiet" onClick={() => mover(1)} aria-label="Siguiente">›</button>
+          <button type="button" className="acta-btn is-quiet" onClick={() => mover(-1)} aria-label={t("calendar.previous")}>‹</button>
+          <button type="button" className="acta-btn" onClick={() => setAncla(new Date())}>{t("calendar.today")}</button>
+          <button type="button" className="acta-btn is-quiet" onClick={() => mover(1)} aria-label={t("calendar.next")}>›</button>
           <strong className="works-calendar-title">{titulo}</strong>
         </div>
         <div className="works-calendar-filters">
-          <div className="billing-tabs" role="tablist" aria-label="Vista">
+          <div className="billing-tabs" role="tablist" aria-label={t("calendar.view")}>
             {(["mes", "semana"] as const).map((v) => (
               <button key={v} type="button" role="tab" aria-selected={vista === v}
                 className={`billing-tab${vista === v ? " is-active" : ""}`} onClick={() => setVista(v)}>
-                {v === "mes" ? "Mes" : "Semana"}
+                {v === "mes" ? t("calendar.month") : t("calendar.week")}
               </button>
             ))}
           </div>
           {oficina && (tecnicos ?? []).length > 0 && (
-            <select aria-label="Técnico" value={tecnico} onChange={(e) => setTecnico(e.target.value)}>
-              <option value="">Todos los técnicos</option>
-              {(tecnicos ?? []).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+            <select aria-label={t("calendar.technician")} value={tecnico} onChange={(e) => setTecnico(e.target.value)}>
+              <option value="">{t("calendar.allTechs")}</option>
+              {(tecnicos ?? []).map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
             </select>
           )}
         </div>
       </div>
 
-      {isError && <p className="form-error" role="alert">No se pudo cargar el calendario.</p>}
-      {isLoading ? <p className="acta-empty">Cargando…</p> : (
+      {isError && <p className="form-error" role="alert">{t("calendar.loadFailed")}</p>}
+      {isLoading ? <p className="acta-empty">{t("calendar.loading")}</p> : (
         <div className={`works-calendar-grid is-${vista}`} role="grid" aria-label={titulo}>
           {DIAS.map((d) => <div key={d} className="works-calendar-head" role="columnheader">{d}</div>)}
           {dias.map((d) => {
@@ -173,20 +178,20 @@ export function WorksCalendarPage() {
                 </span>
                 {jornadas.map((j) => (
                   <Link key={j.id} to={`/projects/${j.project_id}`} className={`works-chip is-log is-t${tono(j.technician_user_id)}`}
-                    title={[j.work_done, j.next_day_plan ? `Mañana: ${j.next_day_plan}` : null].filter(Boolean).join(" · ")}>
+                    title={[j.work_done, j.next_day_plan ? t("calendar.tomorrow", { plan: j.next_day_plan }) : null].filter(Boolean).join(" · ")}>
                     <strong>{j.project_title}</strong>
                     <span>
-                      {j.technician_name ?? "Sin técnico"}
+                      {j.technician_name ?? t("calendar.noTech")}
                       {j.helpers.length > 0 ? ` + ${j.helpers.map((h) => h.name ?? "").join(", ")}` : ""}
                     </span>
                     {j.progress_note && <small>{j.progress_note}</small>}
                   </Link>
                 ))}
-                {turnos.map((t) => (
-                  <Link key={`${t.project_id}-${t.technician_user_id}`} to={`/projects/${t.project_id}`}
-                    className={`works-chip is-turn is-t${tono(t.technician_user_id)}`}>
-                    <strong>{t.project_title}</strong>
-                    <span>{t.technician_name ?? "Técnico"} toma la obra</span>
+                {turnos.map((tu) => (
+                  <Link key={`${tu.project_id}-${tu.technician_user_id}`} to={`/projects/${tu.project_id}`}
+                    className={`works-chip is-turn is-t${tono(tu.technician_user_id)}`}>
+                    <strong>{tu.project_title}</strong>
+                    <span>{t("calendar.takesJob", { name: tu.technician_name ?? t("calendar.techFallback") })}</span>
                   </Link>
                 ))}
               </div>
