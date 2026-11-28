@@ -18,9 +18,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.billing.money import ZERO, money_sum, to_money
 from app.modules.finance.models import COST_CATEGORIES, Expense, SupplierInvoice, SupplierInvoiceLine
+from app.shared.i18n import N_, t_map
 
 COST_KEYS = list(COST_CATEGORIES) + ["field_expenses"]
-COST_LABELS = {**COST_CATEGORIES, "field_expenses": "Gastos de campo"}
+COST_LABELS = {**COST_CATEGORIES, "field_expenses": N_("Gastos de campo")}
 # Lo que se compró para la obra con un gasto (material menor, herramienta) suma
 # como material; lo demás (gasolina, comida, hotel...) queda en gastos de campo.
 EXPENSE_COST_KEY = {"small_materials": "materials", "tools": "materials"}
@@ -134,7 +135,7 @@ async def report(db: AsyncSession, *, organization_id, date_from: date | None = 
             tot[k] += v
     margen_total = tot["collected"] - tot["costs"]
     return {
-        "cost_labels": ACTUAL_LABELS, "rows": filas,
+        "cost_labels": t_map(ACTUAL_LABELS), "rows": filas,
         "totals": {**{k: str(v) for k, v in tot.items()}, "margin": str(margen_total),
                    "expected_margin": str(tot["expected"] - tot["costs"]),
                    "margin_pct": float((margen_total / tot["collected"] * 100).quantize(Decimal("0.1")))

@@ -1,5 +1,6 @@
 import { DataTable } from "@/components/DataTable";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -27,17 +28,13 @@ import {
 } from "./billingApi";
 import { LinesEditor, toInputs } from "./LinesEditor";
 
-const VERSION_STATUS: Record<QuoteDetail["status"], string> = {
-  draft: "borrador", sent: "enviada", accepted: "aceptada", rejected: "no aceptada",
-  superseded: "reemplazada", expired: "vencida",
-};
-
 /**
  * Trabajo particular como hoja paso a paso (spec D6.7): armar la cotización →
  * respuesta del cliente → factura → pagos. Un borrador se edita; una enviada
  * se ajusta con una versión nueva y la anterior queda en el historial.
  */
 export function QuoteDetailPage() {
+  const { t } = useTranslation("billing");
   const { quoteId } = useParams<{ quoteId: string }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -75,7 +72,7 @@ export function QuoteDetailPage() {
   const aceptar = useMutation(act(() => acceptQuote(quoteId!, elegida || undefined)));
   const rechazar = useMutation(act(() => rejectQuote(quoteId!, motivo), () => setRechazando(false)));
 
-  if (!q) return <p>Cargando…</p>;
+  if (!q) return <p>{t("common.loading")}</p>;
   const puede = hasPermission("quotes.manage");
   const borrador = q.status === "draft";
   const reemplazada = q.status === "superseded";
@@ -83,15 +80,15 @@ export function QuoteDetailPage() {
   const f = q.invoice;
   const emitida = f?.document_status === "issued";
   const pagada = emitida && f!.balance <= 0;
-  const cliente = customers?.find((c) => c.id === q.customer_id)?.legal_name ?? "Cliente";
+  const cliente = customers?.find((c) => c.id === q.customer_id)?.legal_name ?? t("inbox.row.customer");
   const conOpciones = q.options.length > 0;
   const montoTitulo = conOpciones && !aceptada
-    ? `desde ${money(Math.min(...q.options.map((o) => o.total)))}` : money(q.total);
+    ? t("qd.from", { amount: money(Math.min(...q.options.map((o) => o.total))) }) : money(q.total);
   const nombreOpcion = q.options.find((o) => o.key === q.accepted_option)?.label;
   const agregarOpcion = () => {
     const usadas = new Set(opciones.map((o) => o.key));
     const clave = ["A", "B", "C", "D"].find((k) => !usadas.has(k));
-    if (clave) setOpciones([...opciones, { key: clave, label: ["Básica", "Mejor", "Premium", "Otra"][opciones.length] }]);
+    if (clave) setOpciones([...opciones, { key: clave, label: [t("qd.optionNames.basic"), t("qd.optionNames.better"), t("qd.optionNames.premium"), t("qd.optionNames.other")][opciones.length] }]);
   };
   const quitarOpcion = (clave: string) => {
     setOpciones(opciones.filter((o) => o.key !== clave));
@@ -104,62 +101,62 @@ export function QuoteDetailPage() {
 
   const steps: RecordStep[] = [
     {
-      key: "quote", title: "Armar la cotización", state: st(!borrador, borrador),
-      summary: `${q.lines.length} ${q.lines.length === 1 ? "línea" : "líneas"} · ${montoTitulo}${q.sent_at ? ` · enviada el ${shortDay(q.sent_at)}` : ""}`,
+      key: "quote", title: t("qd.step.build"), state: st(!borrador, borrador),
+      summary: `${t("qd.lineCount", { count: q.lines.length })} · ${montoTitulo}${q.sent_at ? ` · ${t("qd.sentOn", { date: shortDay(q.sent_at) })}` : ""}`,
       body: borrador && puede ? (
         <form onSubmit={(e) => { e.preventDefault(); enviar.mutate(); }}>
           <fieldset className="quote-options">
-            <legend className="acta-section-title">Opciones para el cliente</legend>
+            <legend className="acta-section-title">{t("qd.customerOptions")}</legend>
             {opciones.map((o) => (
               <div className="quote-options-row" key={o.key}>
-                <input type="text" aria-label={`Nombre de la opción ${o.key}`} required maxLength={60} value={o.label}
+                <input type="text" aria-label={t("qd.optionName", { key: o.key })} required maxLength={60} value={o.label}
                   onChange={(e) => renombrar(o.key, e.target.value)} />
-                <button type="button" className="acta-btn is-quiet" onClick={() => quitarOpcion(o.key)}>Quitar</button>
+                <button type="button" className="acta-btn is-quiet" onClick={() => quitarOpcion(o.key)}>{t("qd.remove")}</button>
               </div>
             ))}
             <div className="quote-options-row">
               {opciones.length < 4 && (
                 <button type="button" className="acta-btn is-line" onClick={() => {
                   if (opciones.length === 0) {
-                    setOpciones([{ key: "A", label: "Básica" }, { key: "B", label: "Mejor" }]);
+                    setOpciones([{ key: "A", label: t("qd.optionNames.basic") }, { key: "B", label: t("qd.optionNames.better") }]);
                   } else agregarOpcion();
-                }}>{opciones.length === 0 ? "Ofrecer opciones (básica, mejor, premium)" : "+ Agregar opción"}</button>
+                }}>{opciones.length === 0 ? t("qd.offerOptions") : t("qd.addOption")}</button>
               )}
             </div>
           </fieldset>
           <LinesEditor lines={lineas} onChange={setLineas} options={opciones} fromWarehouse />
           <div className="acta-actions" style={{ marginTop: "0.9rem" }}>
-            <button type="button" className="acta-btn" disabled={guardar.isPending} onClick={() => guardar.mutate()}>Guardar borrador</button>
-            <button type="submit" className="acta-btn is-primary" disabled={enviar.isPending}>Guardar y dejar lista para enviar</button>
+            <button type="button" className="acta-btn" disabled={guardar.isPending} onClick={() => guardar.mutate()}>{t("qd.saveDraft")}</button>
+            <button type="submit" className="acta-btn is-primary" disabled={enviar.isPending}>{t("qd.saveAndReady")}</button>
           </div>
         </form>
       ) : <LinesTable lines={q.lines} options={q.options} />,
     },
     {
-      key: "answer", title: "Respuesta del cliente",
+      key: "answer", title: t("qd.step.answer"),
       state: st(aceptada, ["sent", "expired", "rejected"].includes(q.status), borrador),
-      chip: q.status === "rejected" ? "No aceptada" : q.status === "expired" ? "Vencida" : undefined,
-      summary: aceptada ? `Aceptada el ${shortDay(q.decided_at)}${nombreOpcion ? ` · ${nombreOpcion}` : ""}${q.decided_by === "customer" ? ` · firmó ${q.signer_name} por el enlace` : ""}`
-        : q.status === "rejected" ? `No la aceptó: ${q.rejection_reason}`
-        : q.status === "expired" ? `Venció el ${shortDay(q.valid_until)}; ajústala con vigencia nueva`
-        : q.status === "sent" ? `Esperando respuesta${q.viewed_at ? ` · el cliente la abrió el ${shortDay(q.viewed_at)}` : ""}${q.valid_until ? ` · vigente hasta el ${shortDay(q.valid_until)}` : ""}`
-        : reemplazada ? "Esta versión se reemplazó por otra" : "Después de enviarla",
+      chip: q.status === "rejected" ? t("qd.chip.declined") : q.status === "expired" ? t("qd.chip.expired") : undefined,
+      summary: aceptada ? `${t("qd.acceptedOn", { date: shortDay(q.decided_at) })}${nombreOpcion ? ` · ${nombreOpcion}` : ""}${q.decided_by === "customer" ? ` · ${t("qd.signedViaLink", { name: q.signer_name })}` : ""}`
+        : q.status === "rejected" ? t("qd.declinedReason", { reason: q.rejection_reason })
+        : q.status === "expired" ? t("qd.expiredOn", { date: shortDay(q.valid_until) })
+        : q.status === "sent" ? `${t("qd.waiting")}${q.viewed_at ? ` · ${t("qd.openedOn", { date: shortDay(q.viewed_at) })}` : ""}${q.valid_until ? ` · ${t("qd.validUntil", { date: shortDay(q.valid_until) })}` : ""}`
+        : reemplazada ? t("qd.replaced") : t("qd.afterSending"),
       body: puede && ["sent", "rejected", "expired"].includes(q.status) ? (
         <div className="acta-body">
           {q.status === "sent" && (
             <div className="quote-share">
-              <h4 className="acta-section-title">Enviar al cliente</h4>
-              <p className="acta-lead">Abre su enlace, ve la cotización, elige, firma y la acepta o la rechaza. Al aceptar nacen la factura y la obra.
-                {q.public_sent_to ? ` Último envío a ${q.public_sent_to}.` : ""}</p>
+              <h4 className="acta-section-title">{t("qd.sendToCustomer")}</h4>
+              <p className="acta-lead">{t("qd.shareLead")}
+                {q.public_sent_to ? ` ${t("qd.lastSentTo", { email: q.public_sent_to })}` : ""}</p>
               <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
-                <button type="button" className="acta-btn is-primary" disabled={compartir.isPending} onClick={() => compartir.mutate(true)}>Enviar por correo</button>
-                <button type="button" className="acta-btn" disabled={compartir.isPending} onClick={() => compartir.mutate(false)}>Generar enlace para copiar</button>
+                <button type="button" className="acta-btn is-primary" disabled={compartir.isPending} onClick={() => compartir.mutate(true)}>{t("qd.sendByEmail")}</button>
+                <button type="button" className="acta-btn" disabled={compartir.isPending} onClick={() => compartir.mutate(false)}>{t("qd.generateLink")}</button>
               </div>
-              {q.has_public_link && !enlace && <small>Generar otro enlace apaga el anterior.</small>}
+              {q.has_public_link && !enlace && <small>{t("qd.newLinkWarning")}</small>}
               {enlace && (
                 <div className="quote-share-url">
-                  <input readOnly aria-label="Enlace de la cotización" value={enlace} onFocus={(e) => e.target.select()} />
-                  <button type="button" className="acta-btn" onClick={() => void navigator.clipboard?.writeText(enlace)}>Copiar</button>
+                  <input readOnly aria-label={t("qd.linkLabel")} value={enlace} onFocus={(e) => e.target.select()} />
+                  <button type="button" className="acta-btn" onClick={() => void navigator.clipboard?.writeText(enlace)}>{t("qd.copy")}</button>
                 </div>
               )}
             </div>
@@ -167,75 +164,75 @@ export function QuoteDetailPage() {
           {!rechazando ? (
             <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
               {q.status === "sent" && conOpciones && (
-                <label className="quote-pick">Opción que eligió
+                <label className="quote-pick">{t("qd.pickedOption")}
                   <select value={elegida} onChange={(e) => setElegida(e.target.value)}>
-                    <option value="">Elige…</option>
+                    <option value="">{t("qd.choose")}</option>
                     {q.options.map((o) => <option key={o.key} value={o.key}>{o.label} · {money(o.total)}</option>)}
                   </select>
                 </label>
               )}
               {q.status === "sent" && (
-                <button type="button" className="acta-btn is-primary" disabled={conOpciones && !elegida} onClick={() => aceptar.mutate()}>El cliente aceptó</button>
+                <button type="button" className="acta-btn is-primary" disabled={conOpciones && !elegida} onClick={() => aceptar.mutate()}>{t("qd.customerAccepted")}</button>
               )}
-              <button type="button" className="acta-btn" onClick={() => ajustar.mutate()}>Ajustar precio o líneas (versión {q.version + 1})</button>
-              {q.status === "sent" && <button type="button" className="acta-btn is-quiet" onClick={() => setRechazando(true)}>No la aceptó…</button>}
+              <button type="button" className="acta-btn" onClick={() => ajustar.mutate()}>{t("qd.revise", { version: q.version + 1 })}</button>
+              {q.status === "sent" && <button type="button" className="acta-btn is-quiet" onClick={() => setRechazando(true)}>{t("qd.didNotAccept")}</button>}
             </div>
           ) : (
             <form className="acta-reason" onSubmit={(e) => { e.preventDefault(); rechazar.mutate(); }}>
-              <label htmlFor="cot-rechazo">Por qué no la aceptó</label>
+              <label htmlFor="cot-rechazo">{t("qd.whyNot")}</label>
               <input id="cot-rechazo" required minLength={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} autoFocus />
               <div className="acta-actions">
-                <button type="submit" className="acta-btn is-primary">Registrar</button>
-                <button type="button" className="acta-btn is-quiet" onClick={() => setRechazando(false)}>Cancelar</button>
+                <button type="submit" className="acta-btn is-primary">{t("qd.record")}</button>
+                <button type="button" className="acta-btn is-quiet" onClick={() => setRechazando(false)}>{t("common.cancel")}</button>
               </div>
             </form>
           )}
         </div>
-      ) : <p className="acta-empty">{aceptada ? "Aceptada: la factura se armó con esas líneas y la obra quedó lista para agendar." : "Se registra cuando el cliente responda."}</p>,
+      ) : <p className="acta-empty">{aceptada ? t("qd.acceptedNote") : t("qd.recordedWhenAnswers")}</p>,
     },
     {
-      key: "invoice", title: "Factura", state: st(Boolean(emitida), aceptada && !emitida, !aceptada),
-      summary: emitida ? `${f!.invoice_number} · emitida el ${shortDay(f!.issue_date)} · ${f!.due_date ? `vence el ${shortDay(f!.due_date)}` : "sin fecha de vencimiento"}`
-        : aceptada ? "En borrador: ajústala si hace falta y emítela" : "Se arma al aceptar la cotización",
-      body: f ? <InvoiceStep invoice={f} onChanged={refresh} onError={setError} /> : <p className="acta-empty">Sin factura todavía.</p>,
+      key: "invoice", title: t("qd.step.invoice"), state: st(Boolean(emitida), aceptada && !emitida, !aceptada),
+      summary: emitida ? `${f!.invoice_number} · ${t("qd.issuedOn", { date: shortDay(f!.issue_date) })} · ${f!.due_date ? t("qd.dueOn", { date: shortDay(f!.due_date) }) : t("qd.noDueDate")}`
+        : aceptada ? t("qd.invoiceDraft") : t("qd.builtOnAccept"),
+      body: f ? <InvoiceStep invoice={f} onChanged={refresh} onError={setError} /> : <p className="acta-empty">{t("qd.noInvoiceYet")}</p>,
     },
     {
-      key: "payments", title: "Pagos del cliente", state: st(Boolean(pagada), Boolean(emitida && !pagada), !emitida),
-      chip: pagada ? "Pagada" : undefined,
-      summary: emitida ? `Pagado ${money(f!.paid_amount)} de ${money(f!.amount)} · saldo ${money(f!.balance)}` : "Después de emitir la factura",
-      body: f && emitida ? <PaymentsStep invoice={f} onChanged={refresh} onError={setError} /> : <p className="acta-empty">Después de emitir la factura.</p>,
+      key: "payments", title: t("qd.step.payments"), state: st(Boolean(pagada), Boolean(emitida && !pagada), !emitida),
+      chip: pagada ? t("invoiceStatus.paid") : undefined,
+      summary: emitida ? t("qd.paidOf", { paid: money(f!.paid_amount), total: money(f!.amount), balance: money(f!.balance) }) : t("qd.afterIssuing"),
+      body: f && emitida ? <PaymentsStep invoice={f} onChanged={refresh} onError={setError} /> : <p className="acta-empty">{t("qd.afterIssuing")}</p>,
     },
   ];
 
   return (
     <div className="acta-page">
-      <Link to="/invoices?tab=quotes" className="acta-back"><span aria-hidden="true">‹</span> Volver a cotizaciones</Link>
-      <article className="acta" aria-label={`Cotización ${q.quote_number}`}>
+      <Link to="/invoices?tab=quotes" className="acta-back"><span aria-hidden="true">‹</span> {t("qd.back")}</Link>
+      <article className="acta" aria-label={t("qd.estimateNumber", { number: q.quote_number })}>
         <header className="acta-header">
           <div className="acta-title-row">
-            <h1 className="acta-title">{q.title ?? "Trabajo particular"}</h1>
+            <h1 className="acta-title">{q.title ?? t("invoices.particularJob")}</h1>
             <span className="acta-amount money">{montoTitulo}</span>
           </div>
           <dl className="acta-meta">
-            <div><dt>Cliente</dt><dd>{cliente}</dd></div>
-            <div><dt>Cotización</dt><dd className="acta-data">{q.quote_number} · v{q.version}</dd></div>
-            <div><dt>Vigente hasta</dt><dd>{shortDay(q.valid_until)}</dd></div>
-            <div><dt>Obra</dt><dd>{q.project_id ? <Link to={`/projects/${q.project_id}`}>Ver obra</Link> : "Nace al aceptar"}</dd></div>
+            <div><dt>{t("claim.customer")}</dt><dd>{cliente}</dd></div>
+            <div><dt>{t("qd.estimate")}</dt><dd className="acta-data">{q.quote_number} · v{q.version}</dd></div>
+            <div><dt>{t("quotes.validUntil")}</dt><dd>{shortDay(q.valid_until)}</dd></div>
+            <div><dt>{t("qd.job")}</dt><dd>{q.project_id ? <Link to={`/projects/${q.project_id}`}>{t("qd.viewJob")}</Link> : t("qd.createdOnAccept")}</dd></div>
           </dl>
         </header>
         {error && <p className="form-error" role="alert">{error}</p>}
         {reemplazada && (
-          <p className="info-banner">Esta es una versión anterior y ya no se modifica. Mira la versión vigente abajo.</p>
+          <p className="info-banner">{t("qd.oldVersion")}</p>
         )}
         <ActaSteps steps={steps} />
         {q.versions.length > 1 && (
           <footer className="acta-footer">
-            <h4 className="acta-section-title">Versiones</h4>
+            <h4 className="acta-section-title">{t("qd.versions")}</h4>
             <ol className="acta-history">
               {q.versions.map((v) => (
                 <li key={v.id} className={v.status === "accepted" ? "is-confirmed" : undefined}>
-                  {v.id === q.id ? <strong>Versión {v.version} (esta)</strong> : <Link to={`/invoices/quotes/${v.id}`}>Versión {v.version}</Link>}
-                  <span>{money(v.total)} · {shortDay(v.created_at)} · {VERSION_STATUS[v.status]}</span>
+                  {v.id === q.id ? <strong>{t("qd.versionThis", { version: v.version })}</strong> : <Link to={`/invoices/quotes/${v.id}`}>{t("qd.version", { version: v.version })}</Link>}
+                  <span>{money(v.total)} · {shortDay(v.created_at)} · {t(`qd.versionStatus.${v.status}`)}</span>
                 </li>
               ))}
             </ol>
@@ -247,16 +244,17 @@ export function QuoteDetailPage() {
 }
 
 function LinesTable({ lines, options }: { lines: QuoteDetail["lines"]; options: QuoteDetail["options"] }) {
+  const { t } = useTranslation("billing");
   return (
     <DataTable rows={lines} isLoading={false} getRowKey={(l) => l.id} className="billing-table"
       columns={[
-        { key: "tipo", header: "Tipo", render: (l) => LINE_KIND_LABELS[l.kind] ?? l.kind },
-        { key: "descripcion", header: "Descripción", render: (l) => l.description },
-        ...(options.length ? [{ key: "opcion", header: "Va en", render: (l: QuoteDetail["lines"][number]) =>
-          options.find((o) => o.key === l.option_key)?.label ?? "Todas" }] : []),
-        { key: "cantidad", header: "Cant.", className: "num", render: (l) => l.quantity },
-        { key: "precio", header: "Precio", className: "num", render: (l) => money(l.unit_price) },
-        { key: "importe", header: "Importe", className: "num", render: (l) => money(l.amount) },
+        { key: "tipo", header: t("lines.type"), render: (l) => LINE_KIND_LABELS[l.kind] ?? l.kind },
+        { key: "descripcion", header: t("lines.description"), render: (l) => l.description },
+        ...(options.length ? [{ key: "opcion", header: t("lines.appliesTo"), render: (l: QuoteDetail["lines"][number]) =>
+          options.find((o) => o.key === l.option_key)?.label ?? t("qd.all") }] : []),
+        { key: "cantidad", header: t("lines.qty"), className: "num", render: (l) => l.quantity },
+        { key: "precio", header: t("lines.price"), className: "num", render: (l) => money(l.unit_price) },
+        { key: "importe", header: t("lines.amount"), className: "num", render: (l) => money(l.amount) },
       ]} />
   );
 }
@@ -265,6 +263,7 @@ type InvoiceProps = { invoice: Invoice; onChanged: () => Promise<unknown>; onErr
 
 /** La factura que salió de la cotización: borrador ajustable y emitir. */
 function InvoiceStep({ invoice, onChanged, onError }: InvoiceProps) {
+  const { t } = useTranslation("billing");
   const { hasPermission } = useAuth();
   const [lineas, setLineas] = useState<LineInput[]>(toInputs(invoice.lines));
   const [vence, setVence] = useState("");
@@ -279,21 +278,21 @@ function InvoiceStep({ invoice, onChanged, onError }: InvoiceProps) {
   if (invoice.document_status !== "draft") {
     return (
       <div className="billing-invoice-line">
-        <div><strong>{invoice.invoice_number}</strong><span>Total {money(invoice.amount)} · ya no se edita (se anula y se emite otra)</span></div>
-        <button type="button" className="acta-btn" onClick={() => openInvoicePdf(invoice.id)}>Ver PDF</button>
+        <div><strong>{invoice.invoice_number}</strong><span>{t("qd.invoiceLocked", { total: money(invoice.amount) })}</span></div>
+        <button type="button" className="acta-btn" onClick={() => openInvoicePdf(invoice.id)}>{t("claim.invoice.viewPdf")}</button>
       </div>
     );
   }
-  if (!hasPermission("invoices.update")) return <p className="acta-empty">Contabilidad la revisa y la emite.</p>;
+  if (!hasPermission("invoices.update")) return <p className="acta-empty">{t("qd.accountingIssues")}</p>;
   return (
     <form onSubmit={(e) => { e.preventDefault(); emitir.mutate(); }}>
       <LinesEditor lines={lineas} onChange={setLineas} />
       <div className="panel-form" style={{ marginTop: "0.9rem" }}>
-        <div className="field"><label htmlFor="fac-vence">Vence</label>
+        <div className="field"><label htmlFor="fac-vence">{t("invoices.due")}</label>
           <input id="fac-vence" type="date" min={localISODate()} value={vence} onChange={(e) => setVence(e.target.value)} /></div>
-        <button type="button" className="acta-btn" disabled={guardar.isPending} onClick={() => guardar.mutate()}>Guardar borrador</button>
+        <button type="button" className="acta-btn" disabled={guardar.isPending} onClick={() => guardar.mutate()}>{t("qd.saveDraft")}</button>
         <button type="submit" className="acta-btn is-primary" disabled={!hasPermission("invoices.create") || emitir.isPending}>
-          {emitir.isPending ? "Emitiendo…" : "Emitir factura"}
+          {emitir.isPending ? t("qd.issuing") : t("qd.issueInvoice")}
         </button>
       </div>
     </form>
@@ -301,6 +300,7 @@ function InvoiceStep({ invoice, onChanged, onError }: InvoiceProps) {
 }
 
 function PaymentsStep({ invoice, onChanged, onError }: InvoiceProps) {
+  const { t } = useTranslation("billing");
   const { hasPermission } = useAuth();
   const [monto, setMonto] = useState("");
   const [fecha, setFecha] = useState(localISODate());
@@ -313,10 +313,10 @@ function PaymentsStep({ invoice, onChanged, onError }: InvoiceProps) {
   return (
     <div className="acta-body">
       <dl className="billing-paid">
-        <div><dt>Total</dt><dd className="money">{money(invoice.amount)}</dd></div>
-        <div><dt>Pagado</dt><dd className="money">{money(invoice.paid_amount)}</dd></div>
-        <div><dt>Saldo</dt><dd className={`money${invoice.status === "overdue" ? " billing-diff is-short" : ""}`}>{money(invoice.balance)}</dd></div>
-        <div><dt>Vence</dt><dd>{invoice.due_date ? shortDay(invoice.due_date) : "Sin fecha"}{invoice.status === "overdue" ? " · vencida" : ""}</dd></div>
+        <div><dt>{t("lines.total")}</dt><dd className="money">{money(invoice.amount)}</dd></div>
+        <div><dt>{t("invoices.paid")}</dt><dd className="money">{money(invoice.paid_amount)}</dd></div>
+        <div><dt>{t("invoices.balance")}</dt><dd className={`money${invoice.status === "overdue" ? " billing-diff is-short" : ""}`}>{money(invoice.balance)}</dd></div>
+        <div><dt>{t("invoices.due")}</dt><dd>{invoice.due_date ? shortDay(invoice.due_date) : t("quotes.noDate")}{invoice.status === "overdue" ? ` · ${t("qd.overdue")}` : ""}</dd></div>
       </dl>
       {invoice.payments.length > 0 && (
         <ol className="acta-history">
@@ -327,14 +327,14 @@ function PaymentsStep({ invoice, onChanged, onError }: InvoiceProps) {
       )}
       {invoice.balance > 0 && hasPermission("invoices.record_payment") && (
         <form className="panel-form" style={{ marginTop: "0.9rem" }} onSubmit={(e) => { e.preventDefault(); pagar.mutate(); }}>
-          <div className="field"><label htmlFor="pp-monto">Pago recibido</label>
+          <div className="field"><label htmlFor="pp-monto">{t("invoices.paymentReceived")}</label>
             <input id="pp-monto" type="number" step="0.01" min="0.01" required value={monto}
               onChange={(e) => setMonto(e.target.value)} placeholder={String(invoice.balance)} /></div>
-          <div className="field"><label htmlFor="pp-fecha">Fecha</label>
+          <div className="field"><label htmlFor="pp-fecha">{t("claim.response.date")}</label>
             <input id="pp-fecha" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} /></div>
-          <div className="field"><label htmlFor="pp-ref">Referencia</label>
-            <input id="pp-ref" value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Zelle, cheque…" /></div>
-          <button type="submit" className="acta-btn is-primary" disabled={pagar.isPending}>Registrar pago</button>
+          <div className="field"><label htmlFor="pp-ref">{t("claim.paidStep.reference")}</label>
+            <input id="pp-ref" value={ref} onChange={(e) => setRef(e.target.value)} placeholder={t("invoices.refPlaceholder")} /></div>
+          <button type="submit" className="acta-btn is-primary" disabled={pagar.isPending}>{t("claim.response.recordPayment")}</button>
         </form>
       )}
     </div>

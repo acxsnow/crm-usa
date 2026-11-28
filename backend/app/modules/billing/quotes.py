@@ -317,8 +317,8 @@ def _lines(datos: list[dict], opciones: list[dict] | None = None) -> list[QuoteL
     for linea, dato in zip(lineas, datos):
         clave = dato.get("option_key") or None
         if clave is not None and clave not in claves:
-            raise InvalidInputError(f"La opción «{clave}» de una línea no existe en la cotización.",
-                                    code="quote_option_unknown")
+            raise InvalidInputError("La opción «{clave}» de una línea no existe en la cotización.",
+                                    code="quote_option_unknown", params={"clave": clave})
         linea.option_key = clave
         linea.warehouse_item_id = dato.get("warehouse_item_id") if linea.kind in WAREHOUSE_LINE_KINDS else None
     for clave in claves:
@@ -346,8 +346,8 @@ def _options(datos: list[dict]) -> list[dict]:
     if not datos:
         return []
     if len(datos) == 1 or len(datos) > MAX_OPTIONS:
-        raise InvalidInputError(f"Una cotización con opciones lleva entre 2 y {MAX_OPTIONS}.",
-                                code="quote_options_count")
+        raise InvalidInputError("Una cotización con opciones lleva entre 2 y {maximo}.",
+                                code="quote_options_count", params={"maximo": MAX_OPTIONS})
     limpias, vistas = [], set()
     for o in datos:
         clave = str(o.get("key") or "").strip()[:10]

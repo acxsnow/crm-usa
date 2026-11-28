@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 
 import { LINE_KIND_LABELS, type InvoiceLine, type LineInput } from "@/types/billing";
@@ -35,6 +36,7 @@ export function LinesEditor({ lines, onChange, options, fromWarehouse = false }:
   /** Cotización: cargar listas y artículos de bodega (pedido del cliente, 4 nov 2026). */
   fromWarehouse?: boolean;
 }) {
+  const { t } = useTranslation("billing");
   const set = (i: number, patch: Partial<LineInput>) => onChange(lines.map((l, n) => (n === i ? { ...l, ...patch } : l)));
   // Agregar sin dejar la línea vacía del principio.
   const agregar = (nuevas: LineInput[]) =>
@@ -44,36 +46,36 @@ export function LinesEditor({ lines, onChange, options, fromWarehouse = false }:
     <div className="lines-editor">
       {fromWarehouse && <WarehouseLoader onAdd={agregar} />}
       <div className="lines-row lines-head" aria-hidden="true">
-        <span>Tipo</span><span>Descripción</span><span>Cant.</span><span>Precio</span><span className="billing-amount">Importe</span><span />
+        <span>{t("lines.type")}</span><span>{t("lines.description")}</span><span>{t("lines.qty")}</span><span>{t("lines.price")}</span><span className="billing-amount">{t("lines.amount")}</span><span />
       </div>
       {lines.map((l, i) => (
         <div className="lines-row" key={i}>
-          <select aria-label="Tipo de línea" value={l.kind}
+          <select aria-label={t("lines.lineType")} value={l.kind}
             onChange={(e) => set(i, { kind: e.target.value, ...(DE_BODEGA.includes(e.target.value) ? {} : { warehouse_item_id: null }) })}>
             {Object.entries(LINE_KIND_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          <input className="lines-desc" aria-label="Descripción" required value={l.description}
-            placeholder="Reparación de ductos"
+          <input className="lines-desc" aria-label={t("lines.description")} required value={l.description}
+            placeholder={t("lines.descriptionPlaceholder")}
             // Cambiar el texto de un artículo de bodega lo desliga: ya no es ese artículo.
             onChange={(e) => set(i, { description: e.target.value, warehouse_item_id: null })} />
-          <input aria-label="Cantidad" type="number" min="0.01" step="0.01" required value={l.quantity}
+          <input aria-label={t("lines.quantity")} type="number" min="0.01" step="0.01" required value={l.quantity}
             onChange={(e) => set(i, { quantity: Number(e.target.value) })} />
-          <input aria-label="Precio unitario" type="number" min="0" step="0.01" required value={l.unit_price}
+          <input aria-label={t("lines.unitPrice")} type="number" min="0" step="0.01" required value={l.unit_price}
             onChange={(e) => set(i, { unit_price: Number(e.target.value) })} />
           <span className="billing-amount">{money(l.quantity * l.unit_price)}</span>
-          <button type="button" className="acta-btn is-quiet" aria-label="Quitar línea" disabled={lines.length === 1}
+          <button type="button" className="acta-btn is-quiet" aria-label={t("lines.remove")} disabled={lines.length === 1}
             onClick={() => onChange(lines.filter((_, n) => n !== i))}>✕</button>
           {fromWarehouse && DE_BODEGA.includes(l.kind) && l.description.trim() && (
             <span className={`lines-origin${l.warehouse_item_id ? " is-ok" : " is-check"}`}>
-              {l.warehouse_item_id ? "De bodega" : "No está en bodega · se valida aparte"}
+              {l.warehouse_item_id ? t("lines.fromWarehouse") : t("lines.notInWarehouse")}
             </span>
           )}
           {!!options?.length && (
             <label className="lines-option">
-              <span>Va en</span>
+              <span>{t("lines.appliesTo")}</span>
               <select value={l.option_key ?? ""} onChange={(e) => set(i, { option_key: e.target.value || null })}>
-                <option value="">Todas las opciones</option>
-                {options.map((o) => <option key={o.key} value={o.key}>{o.label || `Opción ${o.key}`}</option>)}
+                <option value="">{t("lines.allOptions")}</option>
+                {options.map((o) => <option key={o.key} value={o.key}>{o.label || t("lines.option", { key: o.key })}</option>)}
               </select>
             </label>
           )}
@@ -81,20 +83,19 @@ export function LinesEditor({ lines, onChange, options, fromWarehouse = false }:
       ))}
       {porValidar > 0 && (
         <p className="lines-check-note" role="status">
-          {porValidar === 1 ? "1 material no está en bodega" : `${porValidar} materiales no están en bodega`}: se cotizan,
-          pero su ingreso se valida aparte con Bodega antes de la obra.
+          {t("lines.checkNote", { count: porValidar })}
         </p>
       )}
       <div className="acta-actions" style={{ justifyContent: "space-between" }}>
-        <button type="button" className="acta-btn is-line" onClick={() => onChange([...lines, emptyLine()])}>+ Agregar línea</button>
+        <button type="button" className="acta-btn is-line" onClick={() => onChange([...lines, emptyLine()])}>{t("lines.add")}</button>
         {options?.length ? (
           <div className="lines-total">
             {options.map((o) => (
-              <span key={o.key}>{o.label || `Opción ${o.key}`}: <span className="billing-amount">
+              <span key={o.key}>{o.label || t("lines.option", { key: o.key })}: <span className="billing-amount">
                 {money(linesTotal(lines.filter((l) => !l.option_key || l.option_key === o.key)))}</span></span>
             ))}
           </div>
-        ) : <div className="lines-total"><span>Total</span><span className="billing-amount">{money(linesTotal(lines))}</span></div>}
+        ) : <div className="lines-total"><span>{t("lines.total")}</span><span className="billing-amount">{money(linesTotal(lines))}</span></div>}
       </div>
     </div>
   );
@@ -106,13 +107,14 @@ export function LinesEditor({ lines, onChange, options, fromWarehouse = false }:
  * venta. La mano de obra no está en bodega: se agrega como línea aparte.
  */
 function WarehouseLoader({ onAdd }: { onAdd: (l: LineInput[]) => void }) {
+  const { t } = useTranslation("billing");
   const [kitId, setKitId] = useState("");
   const [texto, setTexto] = useState("");
   const [buscado, setBuscado] = useState("");
   const [aviso, setAviso] = useState<string | null>(null);
   useEffect(() => {
-    const t = setTimeout(() => setBuscado(texto.trim()), 300);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setBuscado(texto.trim()), 300);
+    return () => clearTimeout(timer);
   }, [texto]);
   const { data: kits } = useQuery({
     queryKey: [...warehouseKeys.kits, "para-cotizacion"],
@@ -130,44 +132,44 @@ function WarehouseLoader({ onAdd }: { onAdd: (l: LineInput[]) => void }) {
     const sinPrecio = kit.items.filter((r) => !precio(r.sale_price)).length;
     onAdd(kit.items.map((r) => ({
       kind: kindOf(r.category), quantity: Number(r.quantity) || 1, unit_price: precio(r.sale_price),
-      description: [r.item_name ?? "Artículo", r.spec_label].filter(Boolean).join(" · "), warehouse_item_id: r.item_id,
+      description: [r.item_name ?? t("lines.item"), r.spec_label].filter(Boolean).join(" · "), warehouse_item_id: r.item_id,
     })));
-    setAviso(`«${kit.name}»: ${kit.items.length} renglones agregados${sinPrecio ? `; ${sinPrecio} sin precio de venta en bodega, escríbelo` : ""}. Agrega la mano de obra aparte.`);
+    setAviso(t("lines.kitLoaded", { name: kit.name, count: kit.items.length }) + (sinPrecio ? ` ${t("lines.kitNoPrice", { count: sinPrecio })}` : "") + ` ${t("lines.addLabor")}`);
     setKitId("");
   };
   const elegir = (a: WarehouseItem) => {
     onAdd([{ kind: kindOf(a.category), description: a.name, quantity: 1, unit_price: precio(a.sale_price), warehouse_item_id: a.id }]);
-    setAviso(precio(a.sale_price) ? null : `«${a.name}» no tiene precio de venta en bodega: escríbelo en la línea.`);
+    setAviso(precio(a.sale_price) ? null : t("lines.noSalePrice", { name: a.name }));
     setTexto("");
   };
 
   return (
     <div className="lines-loader">
       <div className="field">
-        <label htmlFor="cot-lista">Cargar lista de bodega</label>
+        <label htmlFor="cot-lista">{t("lines.loadList")}</label>
         <div className="lines-loader-row">
           <select id="cot-lista" value={kitId} onChange={(e) => setKitId(e.target.value)}>
-            <option value="">Elige una lista</option>
+            <option value="">{t("lines.chooseList")}</option>
             {(kits ?? []).map((k) => <option key={k.id} value={k.id}>{k.name} ({k.items.length})</option>)}
           </select>
-          <button type="button" className="acta-btn" disabled={!kitId} onClick={cargarLista}>Cargar</button>
+          <button type="button" className="acta-btn" disabled={!kitId} onClick={cargarLista}>{t("lines.load")}</button>
         </div>
       </div>
       <div className="field lines-loader-search">
-        <label htmlFor="cot-articulo">O un artículo de bodega</label>
-        <input id="cot-articulo" type="search" autoComplete="off" value={texto} placeholder="Nombre o código"
+        <label htmlFor="cot-articulo">{t("lines.orItem")}</label>
+        <input id="cot-articulo" type="search" autoComplete="off" value={texto} placeholder={t("lines.nameOrCode")}
           onChange={(e) => setTexto(e.target.value)} />
         {buscado.length >= 2 && (
-          <ul className="customer-search-results" role="listbox" aria-label="Artículos de bodega">
+          <ul className="customer-search-results" role="listbox" aria-label={t("lines.warehouseItems")}>
             {(articulos ?? []).map((a) => (
               <li key={a.id}>
                 <button type="button" role="option" aria-selected={false} onClick={() => elegir(a)}>
                   <strong>{a.name}</strong>
-                  <small>{[a.sku, a.sale_price ? money(Number(a.sale_price)) : "sin precio de venta"].filter(Boolean).join(" · ")}</small>
+                  <small>{[a.sku, a.sale_price ? money(Number(a.sale_price)) : t("lines.noSalePriceShort")].filter(Boolean).join(" · ")}</small>
                 </button>
               </li>
             ))}
-            {articulos?.length === 0 && <li className="customer-search-empty">Nada en bodega con «{buscado}». Agrégalo como línea: queda por validar.</li>}
+            {articulos?.length === 0 && <li className="customer-search-empty">{t("lines.nothingFound", { text: buscado })}</li>}
           </ul>
         )}
       </div>

@@ -1,5 +1,6 @@
 /** API de gastos de campo, proveedores y pagos, conciliación, rentabilidad, reportes y permisos. */
 import { apiClient } from "@/lib/apiClient";
+import { formatMoney } from "@/lib/format";
 
 export type Dict = Record<string, string>;
 
@@ -173,9 +174,5 @@ export interface InspectionRow { id: string; project_id: string; project_title: 
   inspector_name: string | null; result: string; result_label: string; result_recorded_at: string | null;
   observations: string | null }
 
-export const money = (v: string | number | null | undefined) =>
-  v === null || v === undefined || v === ""
-    ? "—"
-    // D-002: con estilo de moneda el signo va antes del símbolo («-$80,705.00», no «$-80,705.00»).
-    : Number(v).toLocaleString("en-US", { style: "currency", currency: "USD" });
+export const money = (v: string | number | null | undefined) => formatMoney(v);
 export const today = () => new Date().toLocaleDateString("en-CA");

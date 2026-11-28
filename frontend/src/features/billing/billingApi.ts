@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 
 import { apiClient } from "@/lib/apiClient";
+import { formatDate, formatMoney } from "@/lib/format";
 import { fetchPage } from "@/lib/pagination";
 import type {
   BillingDashboard,
@@ -182,11 +183,7 @@ export const issueInvoice = async (invoiceId: string, dueDate?: string) =>
 
 // --- Formato -------------------------------------------------------------------------
 
-export const money = (n: number | null | undefined) =>
-  (n ?? 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
+export const money = (n: number | null | undefined) => formatMoney(n ?? 0);
 
-export function shortDay(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const d = new Date(iso.length === 10 ? `${iso}T12:00:00` : iso);
-  return d.toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
-}
+/** «Nov 28, 2026» (o «28 nov 2026» en español); «—» si no hay fecha. */
+export const shortDay = (iso: string | null | undefined): string => formatDate(iso);

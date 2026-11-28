@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 
@@ -10,10 +11,10 @@ import { ProgramsConfigTab } from "./ProgramsConfigTab";
 import { QuotesTab } from "./QuotesTab";
 
 const TABS = [
-  { key: "claims", label: "Cobros de programas" },
-  { key: "invoices", label: "Facturas" },
-  { key: "quotes", label: "Cotizaciones", permission: "quotes.manage" },
-  { key: "programs", label: "Programas" },
+  { key: "claims" },
+  { key: "invoices" },
+  { key: "quotes", permission: "quotes.manage" },
+  { key: "programs" },
 ] as const;
 
 /**
@@ -22,10 +23,11 @@ const TABS = [
  * particular y la configuración de cada programa.
  */
 export function InvoicesPage() {
+  const { t } = useTranslation("billing");
   const [params, setParams] = useSearchParams();
   const { hasPermission } = useAuth();
-  const tabs = TABS.filter((t) => !("permission" in t) || hasPermission(t.permission));
-  const tab = tabs.find((t) => t.key === params.get("tab"))?.key ?? "claims";
+  const tabs = TABS.filter((x) => !("permission" in x) || hasPermission(x.permission));
+  const tab = tabs.find((x) => x.key === params.get("tab"))?.key ?? "claims";
   const { data: tablero } = useQuery({ queryKey: billingKeys.dashboard, queryFn: getBillingDashboard });
   const pendientes = tablero
     ? tablero.to_create.length + tablero.to_submit.length + tablero.rejected.length
@@ -34,16 +36,16 @@ export function InvoicesPage() {
   return (
     <div className="billing-page">
       <header className="billing-head">
-        <h1>Facturación y cobro</h1>
-        <p>Cobro a los programas por cada instalación y trabajo particular que paga el cliente.</p>
+        <h1>{t("page.title")}</h1>
+        <p>{t("page.lead")}</p>
       </header>
-      <nav className="billing-tabs" role="tablist" aria-label="Secciones de facturación">
-        {tabs.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
-            className={`billing-tab${tab === t.key ? " is-active" : ""}`}
-            onClick={() => setParams(t.key === "claims" ? {} : { tab: t.key })}>
-            {t.label}
-            {t.key === "claims" && pendientes > 0 && <span className="billing-count">{pendientes}</span>}
+      <nav className="billing-tabs" role="tablist" aria-label={t("page.tabsLabel")}>
+        {tabs.map((x) => (
+          <button key={x.key} type="button" role="tab" aria-selected={tab === x.key}
+            className={`billing-tab${tab === x.key ? " is-active" : ""}`}
+            onClick={() => setParams(x.key === "claims" ? {} : { tab: x.key })}>
+            {t(`page.tab.${x.key}`)}
+            {x.key === "claims" && pendientes > 0 && <span className="billing-count">{pendientes}</span>}
           </button>
         ))}
       </nav>

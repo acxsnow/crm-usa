@@ -18,6 +18,7 @@ from app.modules.billing.requirements import AUTO_RULES
 from app.modules.billing.schemas import Money
 from app.modules.users.models import User
 from app.shared.pagination import paginate_list, pagination_params
+from app.shared.i18n import t_map
 
 router = APIRouter(prefix="/billing/programs", tags=["billing-config"])
 
@@ -124,7 +125,7 @@ async def list_programs(response: Response, pagination: tuple[int, int] = Depend
 @router.get("/auto-rules")
 async def auto_rules(current_user: User = Depends(_read)) -> dict[str, str]:
     """Las reglas automáticas disponibles para armar el checklist."""
-    return AUTO_RULES
+    return t_map(AUTO_RULES)
 
 
 @router.get("/{program_id}/profile", response_model=ProfileResponse)

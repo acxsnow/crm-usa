@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, OrgScopedMixin, TimestampMixin, UUIDPKMixin
 from app.db.types import GUID
+from app.shared.i18n import N_
 
 
 # Estado del DOCUMENTO. El estado del pago (sin pagar, parcial, pagada,
@@ -23,13 +24,13 @@ class InvoiceKind:
 
 
 LINE_KINDS = {
-    "service": "Servicio",
-    "equipment": "Equipo",
-    "material": "Material",
-    "labor": "Mano de obra",
-    "permit": "Permiso",
-    "rebate": "Rebate o incentivo",
-    "other": "Otro",
+    "service": N_("Servicio"),
+    "equipment": N_("Equipo"),
+    "material": N_("Material"),
+    "labor": N_("Mano de obra"),
+    "permit": N_("Permiso"),
+    "rebate": N_("Rebate o incentivo"),
+    "other": N_("Otro"),
 }
 # Los tipos de línea que salen de bodega. La mano de obra no está en bodega.
 WAREHOUSE_LINE_KINDS = ("material", "equipment")
@@ -294,17 +295,17 @@ class ClaimStatus:
 
 
 CLAIM_STATUS_LABELS = {
-    "preparing": "Por radicar",
-    "submitted": "Radicado",
-    "rejected": "Rechazado, en corrección",
-    "paid": "Pagado",
-    "withdrawn": "Retirado",
+    "preparing": N_("Por radicar"),
+    "submitted": N_("Radicado"),
+    "rejected": N_("Rechazado, en corrección"),
+    "paid": N_("Pagado"),
+    "withdrawn": N_("Retirado"),
 }
 
 REJECTION_CATEGORIES = {
-    "documentary": "Documental",
-    "technical": "Técnico",
-    "other": "Otro",
+    "documentary": N_("Documental"),
+    "technical": N_("Técnico"),
+    "other": N_("Otro"),
 }
 
 
@@ -431,12 +432,12 @@ class QuoteStatus:
 
 
 QUOTE_STATUS_LABELS = {
-    "draft": "Borrador",
-    "sent": "Enviada",
-    "accepted": "Aceptada",
-    "rejected": "Rechazada",
-    "superseded": "Reemplazada por otra versión",
-    "expired": "Vencida",
+    "draft": N_("Borrador"),
+    "sent": N_("Enviada"),
+    "accepted": N_("Aceptada"),
+    "rejected": N_("Rechazada"),
+    "superseded": N_("Reemplazada por otra versión"),
+    "expired": N_("Vencida"),
 }
 
 DRAFT_INVOICE_NUMBER = "BORRADOR"

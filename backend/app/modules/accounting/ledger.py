@@ -10,7 +10,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.accounting.chart import ensure_chart, settings_of
+from app.modules.accounting.chart import account_name, ensure_chart, settings_of, tax_category_label
 from app.modules.accounting.models import ACCOUNT_TYPES, DEBIT_NORMAL, Account, JournalEntry, JournalLine
 from app.modules.accounting.posting import _new_entry, first_open_day, reverse
 from app.modules.billing.money import ZERO, to_money
@@ -18,6 +18,7 @@ from app.modules.field_ops.clock import org_today
 from app.shared.audit import record_audit_event
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
+from app.shared.i18n import t
 
 # Umbral del 1099-NEC por año de pago (P.L. 119-21: $2,000 desde 2026, y se ajusta
 # por inflación después). `threshold` permite usar otro sin cambiar el código.
@@ -31,9 +32,9 @@ def threshold_for(year: int) -> Decimal:
 
 
 def account_out(a: Account) -> dict:
-    return {"id": str(a.id), "code": a.code, "name": a.name, "account_type": a.account_type,
-            "account_type_label": ACCOUNT_TYPES[a.account_type], "system_key": a.system_key,
-            "tax_category": a.tax_category, "active": a.active}
+    return {"id": str(a.id), "code": a.code, "name": account_name(a.code, a.name), "account_type": a.account_type,
+            "account_type_label": t(ACCOUNT_TYPES[a.account_type]), "system_key": a.system_key,
+            "tax_category": tax_category_label(a.code, a.tax_category), "active": a.active}
 
 
 async def get_account(db: AsyncSession, organization_id, account_id) -> Account:
@@ -57,7 +58,8 @@ async def save_account(db: AsyncSession, *, organization_id, user, data: dict, a
         if a is not None:
             repetido = repetido.where(Account.id != a.id)
         if (await db.execute(repetido)).first():
-            raise ConflictError(f"Ya existe una cuenta con el código {codigo}.", code="account_code_taken")
+            raise ConflictError("Ya existe una cuenta con el código {codigo}.", code="account_code_taken",
+                            params={"codigo": codigo})
     if a is None:
         if not codigo or not (data.get("name") or "").strip():
             raise InvalidInputError("La cuenta necesita código y nombre.", code="account_fields_required")
@@ -98,8 +100,8 @@ async def save_account(db: AsyncSession, *, organization_id, user, data: dict, a
 async def ensure_open(db: AsyncSession, organization_id, dia: date) -> None:
     abierto = await first_open_day(db, organization_id)
     if abierto and dia < abierto:
-        raise ConflictError(f"El período está cerrado hasta el {abierto.isoformat()} (excluido). Usa una fecha posterior.",
-                            code="accounting_period_closed")
+        raise ConflictError("El período está cerrado hasta el {fecha} (excluido). Usa una fecha posterior.",
+                            code="accounting_period_closed", params={"fecha": abierto.isoformat()})
 
 
 async def create_manual_entry(db: AsyncSession, *, organization_id, user, on: date, memo: str, lines: list[dict]) -> JournalEntry:
@@ -118,7 +120,8 @@ async def create_manual_entry(db: AsyncSession, *, organization_id, user, on: da
             raise InvalidInputError("Cada línea lleva un débito o un crédito, positivo, no los dos.", code="journal_line_invalid")
         cuenta = await get_account(db, organization_id, l["account_id"])
         if not cuenta.active:
-            raise InvalidInputError(f"La cuenta {cuenta.code} está inactiva.", code="account_inactive")
+            raise InvalidInputError("La cuenta {codigo} está inactiva.", code="account_inactive",
+                                    params={"codigo": cuenta.code})
         if l.get("project_id"):
             obra = await db.get(Project, l["project_id"])
             if obra is None or obra.organization_id != organization_id:
@@ -126,7 +129,8 @@ async def create_manual_entry(db: AsyncSession, *, organization_id, user, on: da
         armadas.append((cuenta.id, d, c, l.get("project_id"), (l.get("memo") or "").strip()[:255] or None))
         debe, haber = debe + d, haber + c
     if debe != haber:
-        raise InvalidInputError(f"El asiento no cuadra: débitos {debe} y créditos {haber}.", code="journal_unbalanced")
+        raise InvalidInputError("El asiento no cuadra: débitos {debe} y créditos {haber}.", code="journal_unbalanced",
+                            params={"debe": debe, "haber": haber})
     e = await _new_entry(db, organization_id, on=on, memo=memo.strip(), source_key=None, source_date=None, revision=1,
                          lines=armadas, user_id=user.id)
     await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id, action="accounting.entry_created",
@@ -189,7 +193,7 @@ async def entries_out(db: AsyncSession, organization_id, filas: list[JournalEntr
             "automatic": bool(e.source_key), "source_type": (e.source_key or "").split(":")[0] or None,
             "is_reversal": bool(e.reversal_of_id), "reversed": bool(e.reversed_by_id),
             "total": str(sum((l.debit for l in e.lines), ZERO)),
-            "lines": [{"account_code": cuentas[l.account_id].code, "account_name": cuentas[l.account_id].name,
+            "lines": [{"account_code": cuentas[l.account_id].code, "account_name": account_name(cuentas[l.account_id].code, cuentas[l.account_id].name),
                        "debit": str(l.debit), "credit": str(l.credit),
                        "project_id": str(l.project_id) if l.project_id else None, "memo": l.memo} for l in e.lines]})
     return salida
@@ -242,7 +246,7 @@ async def _accounts(db, organization_id) -> list[Account]:
 
 
 def _row(a: Account, saldo: Decimal) -> dict:
-    return {"account_id": str(a.id), "code": a.code, "name": a.name, "amount": str(saldo)}
+    return {"account_id": str(a.id), "code": a.code, "name": account_name(a.code, a.name), "amount": str(saldo)}
 
 
 async def trial_balance(db, organization_id, as_of: date) -> dict:
@@ -254,7 +258,8 @@ async def trial_balance(db, organization_id, as_of: date) -> dict:
             continue
         # Se muestra el saldo neto en su lado, como un balance de comprobación.
         neto = d - c
-        filas.append({"account_id": str(a.id), "code": a.code, "name": a.name, "account_type": ACCOUNT_TYPES[a.account_type],
+        filas.append({"account_id": str(a.id), "code": a.code, "name": account_name(a.code, a.name),
+                      "account_type": t(ACCOUNT_TYPES[a.account_type]),
                       "debit": str(neto if neto > 0 else ZERO), "credit": str(-neto if neto < 0 else ZERO)})
         debe, haber = debe + max(neto, ZERO), haber + max(-neto, ZERO)
     return {"as_of": as_of.isoformat(), "rows": filas, "total_debit": str(debe), "total_credit": str(haber),
@@ -347,12 +352,12 @@ async def tax_summary(db, organization_id, year: int, threshold: Decimal | None 
         saldo = _balance(a.account_type, *totales[a.id])
         if not saldo:
             continue
-        r = renglones[(a.account_type, a.tax_category or "Sin renglón asignado")]
+        r = renglones[(a.account_type, tax_category_label(a.code, a.tax_category) or t("Sin renglón asignado"))]
         r["amount"] += saldo
-        r["accounts"].append(f"{a.code} {a.name}")
+        r["accounts"].append(f"{a.code} {account_name(a.code, a.name)}")
     orden = {"income": 0, "cogs": 1, "expense": 2}
-    filas = [{"group": ACCOUNT_TYPES[t], "tax_category": c, "amount": str(v["amount"]), "accounts": v["accounts"]}
-             for (t, c), v in sorted(renglones.items(), key=lambda x: (orden[x[0][0]], x[0][1]))]
+    filas = [{"group": t(ACCOUNT_TYPES[tipo]), "tax_category": c, "amount": str(v["amount"]), "accounts": v["accounts"]}
+             for (tipo, c), v in sorted(renglones.items(), key=lambda x: (orden[x[0][0]], x[0][1]))]
     umbral = threshold if threshold is not None else threshold_for(year)
     # Lo pagado con tarjeta no va en el 1099-NEC: lo reporta el procesador de la tarjeta.
     pagos = (await db.execute(select(SupplierPayment.supplier_id, func.sum(SupplierPayment.amount)).where(
@@ -367,14 +372,14 @@ async def tax_summary(db, organization_id, year: int, threshold: Decimal | None 
         # La compra de mercancía no va en el 1099-NEC: solo servicios y contratistas.
         if s is None or total < umbral or not set(s.kinds or []) & KINDS_1099:
             continue
-        faltan = [n for n, ok in (("W-9", s.w9_on_file), ("TIN", bool(s.tax_id)), ("dirección", bool(s.address))) if not ok]
+        faltan = [n for n, ok in (("W-9", s.w9_on_file), ("TIN", bool(s.tax_id)), (t("dirección"), bool(s.address))) if not ok]
         lista.append({"supplier_id": str(sid), "name": s.legal_name or s.name,
                       # TIN y dirección completos solo para quien exporta a la contaduría.
                       "tax_id": s.tax_id if sensitive else _mask_tin(s.tax_id), "address": s.address if sensitive else None,
                       "kinds": s.kinds or [], "total_paid": str(total), "w9_on_file": s.w9_on_file, "missing": faltan})
     lista.sort(key=lambda x: x["name"])
-    ingresos = sum((Decimal(f["amount"]) for f in filas if f["group"] == ACCOUNT_TYPES["income"]), ZERO)
-    costos = sum((Decimal(f["amount"]) for f in filas if f["group"] != ACCOUNT_TYPES["income"]), ZERO)
+    ingresos = sum((Decimal(f["amount"]) for f in filas if f["group"] == t(ACCOUNT_TYPES["income"])), ZERO)
+    costos = sum((Decimal(f["amount"]) for f in filas if f["group"] != t(ACCOUNT_TYPES["income"])), ZERO)
     return {"year": year, "threshold_1099": str(umbral), "lines": filas, "total_income": str(ingresos),
             "total_costs": str(costos), "net_income": str(ingresos - costos), "contractors_1099": lista}
 

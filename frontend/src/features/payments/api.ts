@@ -1,6 +1,8 @@
 /** Cobro en línea (Stripe) y banca conectada (Plaid). Spec 2026-10-25-pagos-tarjeta. */
 import axios from "axios";
 import { apiClient } from "@/lib/apiClient";
+import { formatMoney } from "@/lib/format";
+import { translatedLabels } from "@/lib/labels";
 
 export interface PaymentsStatus { online_payments: boolean; bank_feeds: boolean; plaid_env: string }
 export const getPaymentsStatus = () => apiClient.get<PaymentsStatus>("/payments/status").then((r) => r.data);
@@ -113,12 +115,9 @@ export const saveRule = (body: Partial<BankRule> & { name: string; contains: str
     .then((r) => r.data);
 export const deleteRule = (id: string) => apiClient.delete(`/bank-feeds/rules/${id}`);
 
-export const EXPENSE_CATEGORIES: Record<string, string> = {
-  fuel: "Gasolina", per_diem: "Viáticos", lodging: "Hotel", meals: "Comida", tolls_parking: "Peajes y parqueo",
-  small_materials: "Material menor", tools: "Herramienta", other: "Otro",
-};
+export const EXPENSE_CATEGORIES: Record<string, string> = translatedLabels("payments", "expenseCategory",
+  ["fuel", "per_diem", "lodging", "meals", "tolls_parking", "small_materials", "tools", "other"]);
 
 export function usd(v: string | number | null | undefined): string {
-  if (v == null || v === "") return "—";
-  return Number(v).toLocaleString("en-US", { style: "currency", currency: "USD" });
+  return formatMoney(v);
 }

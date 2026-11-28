@@ -12,10 +12,11 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, OrgScopedMixin, TimestampMixin, UUIDPKMixin
 from app.db.types import GUID
+from app.shared.i18n import N_
 
 MONEY = Numeric(14, 2)
-ACCOUNT_TYPES = {"asset": "Activo", "liability": "Pasivo", "equity": "Patrimonio", "income": "Ingreso",
-                 "cogs": "Costo de ventas", "expense": "Gasto"}
+ACCOUNT_TYPES = {"asset": N_("Activo"), "liability": N_("Pasivo"), "equity": N_("Patrimonio"), "income": N_("Ingreso"),
+                 "cogs": N_("Costo de ventas"), "expense": N_("Gasto")}
 # Naturaleza débito: el saldo es débitos − créditos; las demás, al revés.
 DEBIT_NORMAL = {"asset", "cogs", "expense"}
 

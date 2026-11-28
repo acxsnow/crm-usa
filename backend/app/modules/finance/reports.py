@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.billing.money import ZERO, money_sum, to_money
+from app.shared.i18n import t as tr
 
 
 def _rango(date_from: date | None, date_to: date | None) -> tuple[datetime, datetime]:
@@ -92,27 +93,27 @@ async def commercial(db: AsyncSession, *, organization_id, date_from=None, date_
         if cambio_etapa and e.to_stage_code == "rejected":
             rechazados += 1
             por_vendedor[vend]["rejected"] += 1
-            motivos[(e.reason or "Sin motivo").strip()[:80]] += 1
+            motivos[(e.reason or tr("Sin motivo")).strip()[:80]] += 1
         if e.to_substatus_code == "returned" and not cambio_etapa:
             devueltos += 1
     nombres = await _names(db, set(por_vendedor))
-    return {"title": "Comercial", "range": [desde.date().isoformat(), hasta.date().isoformat()], "kpis": [
-        {"label": "Visitas", "value": len(visitas)}, {"label": "Enviados a revisión", "value": enviados},
-        {"label": "Aprobados", "value": aprobados}, {"label": "Rechazados", "value": rechazados},
-        {"label": "Devueltos al vendedor", "value": devueltos},
-        {"label": "Días hábiles promedio hasta aprobación", "value": _avg(dias_aprobacion)},
-        {"label": "Tasa de aprobación (aprobados / enviados)",
+    return {"title": tr("Comercial"), "range": [desde.date().isoformat(), hasta.date().isoformat()], "kpis": [
+        {"label": tr("Visitas"), "value": len(visitas)}, {"label": tr("Enviados a revisión"), "value": enviados},
+        {"label": tr("Aprobados"), "value": aprobados}, {"label": tr("Rechazados"), "value": rechazados},
+        {"label": tr("Devueltos al vendedor"), "value": devueltos},
+        {"label": tr("Días hábiles promedio hasta aprobación"), "value": _avg(dias_aprobacion)},
+        {"label": tr("Tasa de aprobación (aprobados / enviados)"),
          "value": f"{round(aprobados / enviados * 100)}%" if enviados else None},
     ], "sections": [
-        {"title": "Visitas por resultado", "columns": ["Resultado", "Visitas"],
-         "rows": [[VISIT_RESULTS.get(k, k), v] for k, v in sorted(por_resultado.items(), key=lambda x: -x[1])]},
-        {"title": "Expedientes por etapa (hoy)", "columns": ["Etapa", "Expedientes"],
-         "rows": [[stages.STAGE_LABELS.get(k, k), n] for k, n in sorted(etapas, key=lambda x: -x[1])]
-         + ([["Importados de CompanyCam", importados]] if importados else [])},
-        {"title": "Por vendedor", "columns": ["Vendedor", "Visitas", "Enviados", "Aprobados", "Rechazados"],
-         "rows": [[nombres.get(uid, "Sin vendedor"), v["visits"], v["submitted"], v["approved"], v["rejected"]]
+        {"title": tr("Visitas por resultado"), "columns": [tr("Resultado"), tr("Visitas")],
+         "rows": [[tr(VISIT_RESULTS.get(k, k)), v] for k, v in sorted(por_resultado.items(), key=lambda x: -x[1])]},
+        {"title": tr("Expedientes por etapa (hoy)"), "columns": [tr("Etapa"), tr("Expedientes")],
+         "rows": [[tr(stages.STAGE_LABELS.get(k, k)), n] for k, n in sorted(etapas, key=lambda x: -x[1])]
+         + ([[tr("Importados de CompanyCam"), importados]] if importados else [])},
+        {"title": tr("Por vendedor"), "columns": [tr("Vendedor"), tr("Visitas"), tr("Enviados"), tr("Aprobados"), tr("Rechazados")],
+         "rows": [[nombres.get(uid, tr("Sin vendedor")), v["visits"], v["submitted"], v["approved"], v["rejected"]]
                   for uid, v in sorted(por_vendedor.items(), key=lambda x: -x[1]["visits"])]},
-        {"title": "Motivos de rechazo", "columns": ["Motivo", "Veces"],
+        {"title": tr("Motivos de rechazo"), "columns": [tr("Motivo"), tr("Veces")],
          "rows": [[m, n] for m, n in sorted(motivos.items(), key=lambda x: -x[1])]},
     ]}
 
@@ -149,17 +150,17 @@ async def operations(db: AsyncSession, *, organization_id, date_from=None, date_
     dias = [business_days(aprob[c], t) for c, t in instalados if c in aprob]
     nombres = await _names(db, set(por_tecnico))
     pasadas, fallidas = ins.get("passed", 0), ins.get("failed", 0)
-    return {"title": "Operación", "range": [desde.date().isoformat(), hasta.date().isoformat()], "kpis": [
-        {"label": "Instalaciones cerradas", "value": len(proyectos)},
-        {"label": "Inspecciones aprobadas", "value": pasadas}, {"label": "Inspecciones fallidas", "value": fallidas},
-        {"label": "Aprobación en primera visita del inspector",
+    return {"title": tr("Operación"), "range": [desde.date().isoformat(), hasta.date().isoformat()], "kpis": [
+        {"label": tr("Instalaciones cerradas"), "value": len(proyectos)},
+        {"label": tr("Inspecciones aprobadas"), "value": pasadas}, {"label": tr("Inspecciones fallidas"), "value": fallidas},
+        {"label": tr("Aprobación en primera visita del inspector"),
          "value": f"{round(pasadas / (pasadas + fallidas) * 100)}%" if pasadas + fallidas else None},
-        {"label": "Días hábiles promedio de aprobado a instalado", "value": _avg(dias)},
+        {"label": tr("Días hábiles promedio de aprobado a instalado"), "value": _avg(dias)},
     ], "sections": [
-        {"title": "Instalaciones por semana", "columns": ["Semana (lunes)", "Instalaciones"],
+        {"title": tr("Instalaciones por semana"), "columns": [tr("Semana (lunes)"), tr("Instalaciones")],
          "rows": [[k.isoformat(), v] for k, v in sorted(por_semana.items())]},
-        {"title": "Instalaciones por técnico", "columns": ["Técnico", "Instalaciones"],
-         "rows": [[nombres.get(k, "Sin técnico"), v] for k, v in sorted(por_tecnico.items(), key=lambda x: -x[1])]},
+        {"title": tr("Instalaciones por técnico"), "columns": [tr("Técnico"), tr("Instalaciones")],
+         "rows": [[nombres.get(k, tr("Sin técnico")), v] for k, v in sorted(por_tecnico.items(), key=lambda x: -x[1])]},
     ]}
 
 
@@ -189,19 +190,19 @@ async def finance(db: AsyncSession, *, organization_id, date_from=None, date_to=
         Expense.expense_date >= desde.date(), Expense.expense_date <= hasta.date()).group_by(Expense.category))).all()
     ap = await aging(db, organization_id=organization_id)
     meses = sorted(set(por_mes) | set(pagado_prov))
-    return {"title": "Finanzas", "range": [desde.date().isoformat(), hasta.date().isoformat()], "kpis": [
-        {"label": "Cobrado en el periodo", "value": str(money_sum(por_mes.values()))},
-        {"label": "Pagado a proveedores en el periodo", "value": str(money_sum(pagado_prov.values()))},
-        {"label": "Por cobrar (hoy)", "value": str(por_cobrar)},
-        {"label": "Por pagar a proveedores (hoy)", "value": ap["totals"]["total"]},
-        {"label": "Gastos de campo aprobados", "value": str(money_sum(v for _, v in gastos))},
+    return {"title": tr("Finanzas"), "range": [desde.date().isoformat(), hasta.date().isoformat()], "kpis": [
+        {"label": tr("Cobrado en el periodo"), "value": str(money_sum(por_mes.values()))},
+        {"label": tr("Pagado a proveedores en el periodo"), "value": str(money_sum(pagado_prov.values()))},
+        {"label": tr("Por cobrar (hoy)"), "value": str(por_cobrar)},
+        {"label": tr("Por pagar a proveedores (hoy)"), "value": ap["totals"]["total"]},
+        {"label": tr("Gastos de campo aprobados"), "value": str(money_sum(v for _, v in gastos))},
     ], "sections": [
-        {"title": "Cobrado y pagado por mes", "columns": ["Mes", "Cobrado", "Pagado a proveedores", "Neto"],
+        {"title": tr("Cobrado y pagado por mes"), "columns": [tr("Mes"), tr("Cobrado"), tr("Pagado a proveedores"), tr("Neto")],
          "rows": [[m, str(por_mes[m]), str(pagado_prov[m]), str(por_mes[m] - pagado_prov[m])] for m in meses]},
-        {"title": "Por pagar por antigüedad", "columns": ["Tramo", "Monto"],
+        {"title": tr("Por pagar por antigüedad"), "columns": [tr("Tramo"), tr("Monto")],
          "rows": [[b["label"], ap["totals"][b["key"]]] for b in ap["buckets"]]},
-        {"title": "Gastos de campo por categoría", "columns": ["Categoría", "Monto"],
-         "rows": [[EXPENSE_CATEGORIES.get(c, c), str(to_money(v))] for c, v in sorted(gastos, key=lambda x: -x[1])]},
+        {"title": tr("Gastos de campo por categoría"), "columns": [tr("Categoría"), tr("Monto")],
+         "rows": [[tr(EXPENSE_CATEGORIES.get(c, c)), str(to_money(v))] for c, v in sorted(gastos, key=lambda x: -x[1])]},
     ]}
 
 

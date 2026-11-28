@@ -19,6 +19,7 @@ from app.modules.billing.models import QUOTE_STATUS_LABELS
 from app.modules.billing.schemas import InvoiceLineIn, InvoiceLineResponse, InvoiceResponse, Money, invoice_response
 from app.modules.users.models import User
 from app.shared.pagination import pagination_params
+from app.shared.i18n import t
 
 router = APIRouter(prefix="/billing/quotes", tags=["quotes"])
 # El cliente abre su cotización sin sesión, con el token del enlace.
@@ -146,7 +147,7 @@ def _quote(q, hoy: date) -> dict:
             "valid_until", "notes", "sent_at", "decided_at", "rejection_reason", "total", "created_at",
             "accepted_option", "decided_by", "public_sent_to", "viewed_at", "signer_name",
         )},
-        "status": estado, "status_label": QUOTE_STATUS_LABELS[estado],
+        "status": estado, "status_label": t(QUOTE_STATUS_LABELS[estado]),
         "options": q.option_totals, "has_public_link": bool(q.public_token_hash),
         "lines": [QuoteLineResponse.model_validate(l) for l in q.lines],
     }

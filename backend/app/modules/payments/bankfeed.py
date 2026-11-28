@@ -28,6 +28,7 @@ from app.modules.payments import providers
 from app.modules.payments.models import BankAccount, BankConnection, BankRule, BankTransaction
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
+from app.shared.i18n import t as tr
 
 MATCH_WINDOW_DAYS = 5
 # Préstamos, hipotecas, 401k e IRA no son gasto del día a día: llegan ocultos y
@@ -387,7 +388,8 @@ async def candidates(db: AsyncSession, organization_id, t: BankTransaction) -> l
             Invoice.organization_id == organization_id, InvoicePayment.amount == monto,
             InvoicePayment.paid_at.between(desde, hasta), InvoicePayment.id.not_in(usados)).limit(10))).all()
         salida += [{"type": "invoice_payment", "id": str(p.id), "date": p.paid_at.isoformat(), "amount": str(p.amount),
-                    "label": f"Pago de la factura {num} ({p.method or 'sin método'})"} for p, num in pagos]
+                    "label": tr("Pago de la factura {numero} ({metodo})", numero=num, metodo=p.method or tr("sin método"))}
+                   for p, num in pagos]
     return salida
 
 

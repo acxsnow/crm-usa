@@ -1,5 +1,6 @@
 /** API de contabilidad: plan de cuentas, asientos, estados financieros e impuestos. */
 import { apiClient } from "@/lib/apiClient";
+import { formatMoney } from "@/lib/format";
 
 export interface Account {
   id: string; code: string; name: string; account_type: string; account_type_label: string;
@@ -34,7 +35,7 @@ export interface Ledger {
 }
 
 const R = "/accounting/reports";
-export const usd = (v: string | number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(v));
+export const usd = (v: string | number) => formatMoney(Number(v));
 export const getIncomeStatement = async (date_from: string, date_to: string) =>
   (await apiClient.get<IncomeStatement>(`${R}/income-statement`, { params: { date_from, date_to } })).data;
 export const getBalanceSheet = async (as_of: string) =>
