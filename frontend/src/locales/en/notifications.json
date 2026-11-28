@@ -1,0 +1,330 @@
+{
+  "bell": {
+    "title": "Notifications",
+    "titleUnread": "Notifications, {{count}} unread",
+    "markAllRead": "Mark all as read",
+    "loading": "Loading…",
+    "empty": "You don't have any notifications yet.",
+    "viewAll": "View all and settings"
+  },
+  "time": {
+    "justNow": "just now"
+  },
+  "page": {
+    "title": "Notifications",
+    "subtitle": "What's happening with your projects, installations and rebate claims, without having to look for it."
+  },
+  "tabs": {
+    "mine": "My notifications",
+    "prefs": "How I'm notified",
+    "deliveries": "Deliveries",
+    "templates": "Templates",
+    "settings": "Alerts"
+  },
+  "mine": {
+    "unreadOnly": "Unread only",
+    "markAllRead": "Mark all as read",
+    "loading": "Loading…",
+    "nothingUnread": "Nothing unread.",
+    "empty": "You don't have any notifications yet. They show up when something in your work changes.",
+    "open": " · open ›"
+  },
+  "prefs": {
+    "lead": "You always see your notifications here and in the bell. You can also get them by:",
+    "email": "Email",
+    "emailTo": "to {{email}}",
+    "yourEmail": "your email",
+    "sms": "SMS",
+    "smsHint": "short text message to your mobile",
+    "phone": "Mobile number",
+    "save": "Save",
+    "saved": "Preferences saved."
+  },
+  "deliveries": {
+    "status": {
+      "pending": "Queued",
+      "sent": "Sent",
+      "failed": "Failed",
+      "skipped": "Not sent"
+    },
+    "statusLabel": "Status",
+    "all": "All",
+    "empty": "No deliveries.",
+    "col": {
+      "notice": "Notification",
+      "channel": "Channel",
+      "to": "To",
+      "status": "Status",
+      "when": "When"
+    },
+    "channel": {
+      "email": "Email",
+      "sms": "SMS"
+    },
+    "attempts": "{{count}} attempts",
+    "resend": "Resend",
+    "resent": "Resent."
+  },
+  "templates": {
+    "loading": "Loading…",
+    "lead": "Available variables:",
+    "leadEnd": "Any that don't apply to the notification are left blank.",
+    "languageNote": "You are editing the English texts, used for people whose language is English. Anyone without a text in their language gets the built-in one.",
+    "audience": "For: {{audience}}",
+    "edited": "Edited",
+    "channel": {
+      "in_app": "In the app",
+      "email": "Email",
+      "sms": "SMS"
+    },
+    "subject": "Subject",
+    "titleLabel": "Title",
+    "text": "Text",
+    "smsMessage": "Message (short)",
+    "smsCount": "{{count}} characters · one SMS is 160",
+    "sendVia": "Send by {{channel}}",
+    "save": "Save",
+    "reset": "Back to the original text"
+  },
+  "settings": {
+    "approvalDays": "Notify if a project has been in “Pending approval” for more than this many business days",
+    "permitDays": "Notify when a permit expires in this many days or fewer",
+    "email": "Email",
+    "sms": "SMS",
+    "customerSms": "Customer SMS",
+    "smtpOn": "SMTP active",
+    "masivOn": "Masiv active",
+    "testMode": "Test mode (doesn't send)",
+    "customerSmsOff": "Off until their consent is on file",
+    "saved": "Saved. It applies at the next daily check or when you tap “Check now”.",
+    "created_one": "{{count}} notification created.",
+    "created_other": "{{count}} notifications created.",
+    "nothingNew": "There was nothing new to notify.",
+    "checking": "Checking…",
+    "checkNow": "Check now",
+    "save": "Save"
+  },
+  "campaigns": {
+    "title": "Campaigns",
+    "subtitle": "Offer your products by SMS or email to the customers and contacts you choose.",
+    "new": "New campaign",
+    "newAutomation": "New automation",
+    "tabs": {
+      "campaigns": "Campaigns",
+      "automations": "Automations",
+      "contacts": "Own contacts",
+      "products": "Products",
+      "optouts": "Unsubscribes"
+    },
+    "trigger": {
+      "job_completed": "When a job is closed",
+      "maintenance_due": "Maintenance reminder"
+    },
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "sending": "Sending",
+      "sent": "Finished",
+      "cancelled": "Cancelled"
+    },
+    "automationStatus": {
+      "active": "Active",
+      "paused": "Paused"
+    },
+    "consent": {
+      "granted": "Has consent",
+      "none": "No consent",
+      "revoked": "Unsubscribed"
+    },
+    "channel": {
+      "sms": "SMS",
+      "email": "Email",
+      "both": "SMS and email",
+      "label": "Channel"
+    },
+    "loadingCampaigns": "Loading campaigns…",
+    "noCampaigns": "There are no campaigns yet. Create the first one with “New campaign”.",
+    "sentQueued": "{{sent}} sent · {{pending}} queued",
+    "loadingAutomations": "Loading automations…",
+    "noAutomations": "There are no automations yet. Create the first one with “New automation”.",
+    "automationLine_one": "{{trigger}} · {{channel}} · {{count}} day",
+    "automationLine_other": "{{trigger}} · {{channel}} · {{count}} days",
+    "queuedSent": "{{queued}} queued · {{sent}} sent",
+    "preview": {
+      "name": "Mary",
+      "job": "Full system replacement",
+      "maintenanceDate": "04/29/2027",
+      "closeDate": "11/01/2026"
+    },
+    "defaultAutomationMessage": "Hi {{nombre}}, thank you for trusting us with {{obra}}.",
+    "optOutFooter": "Reply STOP to opt out.",
+    "automation": {
+      "saved": "Automation saved.",
+      "back": "Automations",
+      "name": "Name",
+      "namePlaceholder": "E.g.: Thank you for trusting us",
+      "event": "Event",
+      "delay": "Days after the event",
+      "channelAria": "Automation channel",
+      "subject": "Email subject",
+      "subjectPlaceholder": "E.g.: {{nombre}}, thank you for choosing us",
+      "active": "Automation active",
+      "hint": "It runs every hour and only picks up jobs closed since this automation was turned on.",
+      "jobsProcessed": "Jobs processed",
+      "noConsent": "No consent/contact",
+      "save": "Save automation",
+      "deleteTitle": "Delete this automation?",
+      "deleteMessage": "Messages already sent won't be deleted."
+    },
+    "loading": "Loading…",
+    "message": "Message",
+    "variables": "Variables:",
+    "previewSmsAria": "SMS preview",
+    "previewSms": "This is how the SMS arrives",
+    "previewEmailAria": "Email preview",
+    "previewEmail": "This is how the email arrives",
+    "noSubject": "(no subject)",
+    "emailFooter": "At the bottom: the company's address and an “Unsubscribe” link.",
+    "queued": "Queued",
+    "sent": "Sent",
+    "delete": "Delete",
+    "back": "Campaigns",
+    "draftSaved": "Draft saved.",
+    "editor": {
+      "name": "Campaign name",
+      "namePlaceholder": "E.g.: Summer maintenance",
+      "product": "Product (optional)",
+      "noProduct": "No product",
+      "sendBy": "Send by",
+      "channelAria": "Channel",
+      "subjectPlaceholder": "E.g.: {{nombre}}, your A/C is ready for summer",
+      "smsCount": " · SMS: {{count}} characters ({{sms}} SMS per person)",
+      "saveDraft": "Save draft"
+    }
+  },
+  "audience": {
+    "legend": "Who gets it?",
+    "search": "Search",
+    "searchPlaceholder": "Search name, phone, email or city",
+    "program": "Program",
+    "allPrograms": "All programs",
+    "state": "State",
+    "allStates": "CA, AZ and NV",
+    "california": "California",
+    "arizona": "Arizona",
+    "nevada": "Nevada",
+    "includeContacts": "Include own contacts",
+    "manual": "{{count}} chosen by hand",
+    "all": "Everyone who matches the filter ({{count}})",
+    "receive": "{{count}} will receive the message.",
+    "clearSelection": "Clear selection",
+    "filtersNote": "The program and state filters leave out own contacts.",
+    "empty": "No one with a phone number or email matches the filter. You can upload your own contacts in the “Own contacts” tab.",
+    "col": {
+      "pick": "Choose",
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email"
+    },
+    "pickAria": "Choose {{name}}",
+    "ownContact": "Own contact",
+    "customer": "Customer",
+    "noConsentTitle": "{{count}} without marketing consent: they won't receive the message.",
+    "noConsentLaw": "U.S. law requires that the person has agreed to receive promotions (TCPA for SMS, CAN-SPAM for email). If they already agreed, record it and say how.",
+    "howConsent": "How did they give consent?",
+    "howConsentPlaceholder": "E.g.: they signed the promotions box during the visit",
+    "confirm": "I confirm that these {{count}} people agreed to receive promotions by {{channel}}.",
+    "recordConsent": "Record consent"
+  },
+  "launch": {
+    "title": "Test and launch",
+    "testModeSms": "Test mode: the SMS didn't go out because the provider isn't configured.",
+    "testModeEmail": "Test mode: the email didn't go out because the provider isn't configured.",
+    "testSentSms": "Test sent to your mobile.",
+    "testSentEmail": "Test sent to {{to}}.",
+    "queued": "Queued: {{count}} messages.",
+    "phoneAria": "Your mobile number for the test",
+    "phonePlaceholder": "Your mobile (the one in Notifications → How I'm notified)",
+    "testSms": "Test SMS",
+    "testEmail": "Test email (to my email)",
+    "schedule": "Schedule (optional; empty = now)",
+    "hint": "The draft is saved before testing and launching. SMS only go out from 8 a.m. to 9 p.m. in each customer's time zone.",
+    "confirmTitle": "Launch the campaign?",
+    "confirmMessage": "It can't be edited afterward.",
+    "confirmLabel": "Launch campaign",
+    "launch": "Launch campaign"
+  },
+  "result": {
+    "sent": "Sent",
+    "pending": "Queued",
+    "failed": "Failed",
+    "skipped": "Not sent",
+    "excluded": "Excluded (no consent or unsubscribed)",
+    "cancelTitle": "Cancel what's left to send?",
+    "cancelLabel": "Cancel campaign",
+    "back": "Go back",
+    "empty": "No recipients.",
+    "col": {
+      "name": "Name",
+      "channel": "Channel",
+      "to": "To",
+      "status": "Status"
+    },
+    "status": {
+      "pending": "Queued",
+      "sent": "Sent",
+      "failed": "Failed",
+      "skipped": "Not sent"
+    },
+    "goesOut": "goes out {{when}}"
+  },
+  "contacts": {
+    "lead": "Numbers and emails that aren't customers (your own list). Paste one person per line — name, phone and/or email, separated by commas — or upload a CSV file.",
+    "contacts": "Contacts",
+    "placeholder": "John Smith, (602) 555-0101, john@email.com\nMary Lopez, 7025550188\nann@email.com",
+    "csv": "or upload a CSV",
+    "how": "How did they give consent to receive promotions?",
+    "howPlaceholder": "E.g.: they signed up at the Phoenix fair (signed form)",
+    "confirm": "I confirm that all these people agreed to receive promotions by SMS and/or email.",
+    "loading": "Loading…",
+    "upload": "Upload contacts",
+    "result": "{{created}} new, {{updated}} updated.",
+    "resultOptedOut": " {{count}} had already unsubscribed and stay unsubscribed.",
+    "resultInvalid": " {{count}} lines without a valid phone or email: {{lines}}",
+    "yourList": "Your list ({{count}})",
+    "empty": "There are no own contacts yet.",
+    "col": {
+      "name": "Name",
+      "phone": "Phone",
+      "email": "Email"
+    },
+    "remove": "Remove",
+    "removeTitle": "Remove this contact from the list?"
+  },
+  "products": {
+    "lead": "What you offer in your campaigns: equipment, maintenance or whatever you like.",
+    "new": "New product",
+    "name": "Name",
+    "price": "Price (free text)",
+    "pricePlaceholder": "E.g.: $89 or from $1,200",
+    "description": "Description",
+    "active": "Active",
+    "save": "Save",
+    "cancel": "Cancel",
+    "empty": "No products yet.",
+    "inactive": "Inactive"
+  },
+  "optouts": {
+    "lead": "Anyone who replies STOP or uses the email unsubscribe link is removed from all campaigns instantly. If someone asks another way, record it here.",
+    "phoneOrEmail": "Phone or email",
+    "unsubscribe": "Unsubscribe",
+    "empty": "No one has unsubscribed.",
+    "col": {
+      "channel": "Channel",
+      "address": "Phone or email",
+      "reason": "Reason",
+      "when": "When"
+    },
+    "manualReason": "Asked not to receive more (manual entry)"
+  }
+}

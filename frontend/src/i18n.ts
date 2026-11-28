@@ -10,6 +10,7 @@ import enBilling from "./locales/en/billing.json";
 import enPayments from "./locales/en/payments.json";
 import enFinance from "./locales/en/finance.json";
 import enAccounting from "./locales/en/accounting.json";
+import enNotifications from "./locales/en/notifications.json";
 import esCommon from "./locales/es/common.json";
 import esNav from "./locales/es/nav.json";
 import esAuth from "./locales/es/auth.json";
@@ -20,6 +21,7 @@ import esBilling from "./locales/es/billing.json";
 import esPayments from "./locales/es/payments.json";
 import esFinance from "./locales/es/finance.json";
 import esAccounting from "./locales/es/accounting.json";
+import esNotifications from "./locales/es/notifications.json";
 
 /**
  * i18n de la app (plan docs/plan-ingles-espanol.md). Las traducciones van
@@ -47,8 +49,8 @@ function detectLanguage(): Language {
 }
 
 export const resources = {
-  en: { common: enCommon, nav: enNav, auth: enAuth, dashboard: enDashboard, fieldOps: enFieldOps, attendance: enAttendance, billing: enBilling, payments: enPayments, finance: enFinance, accounting: enAccounting },
-  es: { common: esCommon, nav: esNav, auth: esAuth, dashboard: esDashboard, fieldOps: esFieldOps, attendance: esAttendance, billing: esBilling, payments: esPayments, finance: esFinance, accounting: esAccounting },
+  en: { common: enCommon, nav: enNav, auth: enAuth, dashboard: enDashboard, fieldOps: enFieldOps, attendance: enAttendance, billing: enBilling, payments: enPayments, finance: enFinance, accounting: enAccounting, notifications: enNotifications },
+  es: { common: esCommon, nav: esNav, auth: esAuth, dashboard: esDashboard, fieldOps: esFieldOps, attendance: esAttendance, billing: esBilling, payments: esPayments, finance: esFinance, accounting: esAccounting, notifications: esNotifications },
 } as const;
 
 void i18n.use(initReactI18next).init({
@@ -57,7 +59,7 @@ void i18n.use(initReactI18next).init({
   fallbackLng: DEFAULT_LANGUAGE,
   supportedLngs: [...LANGUAGES],
   defaultNS: "common",
-  ns: ["common", "nav", "auth", "dashboard", "fieldOps", "attendance", "billing", "payments", "finance", "accounting"],
+  ns: ["common", "nav", "auth", "dashboard", "fieldOps", "attendance", "billing", "payments", "finance", "accounting", "notifications"],
   interpolation: { escapeValue: false },
   returnNull: false,
 });

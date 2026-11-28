@@ -15,8 +15,9 @@ from reportlab.platypus import Image as RLImage
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from app.modules.field_ops.catalogs import EQUIPMENT_TYPES
+from app.shared.i18n import N_, current_language, t, use_locale
 
-TITULO = "Acta de instalación y conformidad"
+TITULO = N_("Acta de instalación y conformidad")
 
 
 def decode_signature_png(signature_base64: str) -> bytes:
@@ -46,15 +47,24 @@ def _tabla(filas, anchos, *, cabecera=True):
 
 def build_attestation_pdf(
     *, project, customer, checklist_items: list, attestation, organization_name: str, equipment: list = (),
+    language: str | None = None,
 ) -> bytes:
+    """El acta va en el idioma del cliente que la firma (`customers.preferred_language`)."""
+    with use_locale(language or (customer.preferred_language if customer else None) or current_language()):
+        return _build(project=project, customer=customer, checklist_items=checklist_items, attestation=attestation,
+                      organization_name=organization_name, equipment=equipment)
+
+
+def _build(*, project, customer, checklist_items, attestation, organization_name, equipment) -> bytes:
     buffer = io.BytesIO()
+    titulo = t(TITULO)
     doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.5 * inch, bottomMargin=0.5 * inch,
-                            title=TITULO, author=organization_name)
+                            title=titulo, author=organization_name)
     styles = getSampleStyleSheet()
     story = []
 
     # El título es el del documento; la empresa va debajo (antes decía «CRM Field Ops»).
-    story.append(Paragraph(TITULO, styles["Title"]))
+    story.append(Paragraph(titulo, styles["Title"]))
     if organization_name:
         story.append(Paragraph(organization_name, styles["Heading3"]))
     story.append(Spacer(1, 0.1 * inch))
@@ -63,11 +73,11 @@ def build_attestation_pdf(
         filter(None, [project.address_street, project.address_unit, project.address_city, project.address_state, project.address_zip])
     )
     info_rows = [
-        ["Expediente:", project.case_number or "—"],
-        ["Cliente:", customer.legal_name if customer else "—"],
-        ["Dirección:", address or "—"],
-        ["Proyecto:", project.title],
-        ["Fecha de instalación:", str(project.completed_date or project.scheduled_date or "—")],
+        [t("Expediente:"), project.case_number or "—"],
+        [t("Cliente:"), customer.legal_name if customer else "—"],
+        [t("Dirección:"), address or "—"],
+        [t("Proyecto:"), project.title],
+        [t("Fecha de instalación:"), str(project.completed_date or project.scheduled_date or "—")],
     ]
     info_table = Table(info_rows, colWidths=[1.8 * inch, 4.7 * inch])
     info_table.setStyle(TableStyle([
@@ -79,36 +89,37 @@ def build_attestation_pdf(
 
     if equipment:
         story.append(Spacer(1, 0.15 * inch))
-        story.append(Paragraph("Equipos instalados", styles["Heading3"]))
-        filas = [["Tipo", "Marca y modelo", "Serial", "Cant.", "Unidad"]]
+        story.append(Paragraph(t("Equipos instalados"), styles["Heading3"]))
+        filas = [[t("Tipo"), t("Marca y modelo"), t("Serial"), t("Cant."), t("Unidad")]]
         for e in equipment:
-            filas.append([EQUIPMENT_TYPES.get(e.equipment_type, e.equipment_type), f"{e.brand} {e.model}",
+            filas.append([t(EQUIPMENT_TYPES.get(e.equipment_type, e.equipment_type)), f"{e.brand} {e.model}",
                           e.serial_number or "—", str(e.quantity), e.unit_label or "—"])
         story.append(_tabla(filas, [1.9 * inch, 1.8 * inch, 1.2 * inch, 0.5 * inch, 1.1 * inch]))
 
     story.append(Spacer(1, 0.15 * inch))
-    story.append(Paragraph("Lista de verificación", styles["Heading3"]))
-    checklist_rows = [["Hecho", "Elemento", "Requerido"]]
+    story.append(Paragraph(t("Lista de verificación"), styles["Heading3"]))
+    checklist_rows = [[t("Hecho"), t("Elemento"), t("Requerido")]]
     for item in checklist_items:
-        hecho = "N/A" if getattr(item, "not_applicable", False) else ("Sí" if item.is_complete else "No")
-        checklist_rows.append([hecho, item.label, "Sí" if item.is_required else "No"])
+        hecho = "N/A" if getattr(item, "not_applicable", False) else (t("Sí") if item.is_complete else t("No"))
+        checklist_rows.append([hecho, t(item.label), t("Sí") if item.is_required else t("No")])
     story.append(_tabla(checklist_rows, [0.6 * inch, 4.8 * inch, 1.1 * inch]))
     story.append(Spacer(1, 0.15 * inch))
 
     sig_cells = []
     sig_labels = []
     for label, nombre, sig_path, signed_at in [
-        ("Firma del técnico", None, attestation.technician_signature_path, attestation.technician_signed_at),
-        ("Firma del cliente", attestation.customer_name, attestation.customer_signature_path, attestation.customer_signed_at),
+        (t("Firma del técnico"), None, attestation.technician_signature_path, attestation.technician_signed_at),
+        (t("Firma del cliente"), attestation.customer_name, attestation.customer_signature_path, attestation.customer_signed_at),
     ]:
         if sig_path:
             from app.shared.files.storage import absolute_path
             sig_cells.append(RLImage(str(absolute_path(sig_path)), width=2.2 * inch, height=0.75 * inch))
         else:
-            sig_cells.append(Paragraph("(sin firmar)", styles["BodyText"]))
+            sig_cells.append(Paragraph(t("(sin firmar)"), styles["BodyText"]))
         signed_str = signed_at.strftime("%Y-%m-%d %H:%M UTC") if signed_at else "—"
         quien = f"<br/>{nombre}" if nombre else ""
-        sig_labels.append(Paragraph(f"<b>{label}</b>{quien}<br/>Firmado electrónicamente: {signed_str}", styles["BodyText"]))
+        sig_labels.append(Paragraph(f"<b>{label}</b>{quien}<br/>{t('Firmado electrónicamente:')} {signed_str}",
+                                    styles["BodyText"]))
 
     sig_table = Table([sig_cells, sig_labels], colWidths=[3.25 * inch, 3.25 * inch])
     sig_table.setStyle(TableStyle([
@@ -120,16 +131,16 @@ def build_attestation_pdf(
     # juntos a la hoja siguiente en vez de dejar las firmas solas.
     story.append(KeepTogether([
         Paragraph(
-            "El cliente confirma que la instalación fue realizada satisfactoriamente y que recibió "
-            "explicación sobre el uso y garantía del equipo. Las firmas fueron capturadas "
-            "electrónicamente en la aplicación.",
+            t("El cliente confirma que la instalación fue realizada satisfactoriamente y que recibió "
+              "explicación sobre el uso y garantía del equipo. Las firmas fueron capturadas "
+              "electrónicamente en la aplicación."),
             styles["BodyText"],
         ),
         Spacer(1, 0.12 * inch),
         sig_table,
         Spacer(1, 0.12 * inch),
         Paragraph(
-            f"Documento generado el {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}.",
+            t("Documento generado el {fecha}.", fecha=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")),
             styles["BodyText"],
         ),
     ]))

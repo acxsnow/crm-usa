@@ -30,12 +30,13 @@ from app.modules.notifications.models import (
 from app.modules.notifications.service import render
 from app.shared.audit import record_audit_event
 from app.shared.errors import InvalidInputError, NotFoundError
+from app.shared.i18n import N_, t
 
 logger = structlog.get_logger(__name__)
 
 TRIGGERS = {
-    "job_completed": "Al cerrar la obra",
-    "maintenance_due": "Recordatorio de mantenimiento",
+    "job_completed": N_("Al cerrar la obra"),
+    "maintenance_due": N_("Recordatorio de mantenimiento"),
 }
 DEFAULT_DELAY = {"job_completed": 0, "maintenance_due": 180}
 MAX_DELAY_DAYS = 730
@@ -49,7 +50,7 @@ def _now() -> datetime:
 
 
 def out(a: CampaignAutomation, stats: dict | None = None) -> dict:
-    return {"id": str(a.id), "name": a.name, "trigger": a.trigger, "trigger_label": TRIGGERS.get(a.trigger, a.trigger),
+    return {"id": str(a.id), "name": a.name, "trigger": a.trigger, "trigger_label": t(TRIGGERS.get(a.trigger, a.trigger)),
             "delay_days": a.delay_days, "channel": a.channel, "subject": a.subject, "message": a.message,
             "active": a.active, "starts_on": a.starts_on.isoformat(), "campaign_id": str(a.campaign_id),
             "stats": stats or {}}
@@ -65,7 +66,8 @@ def _validate(data: dict) -> dict:
     dias = data.get("delay_days")
     dias = DEFAULT_DELAY[trigger] if dias is None else int(dias)
     if not 0 <= dias <= MAX_DELAY_DAYS:
-        raise InvalidInputError(f"Los días van de 0 a {MAX_DELAY_DAYS}.", code="automation_delay_invalid")
+        raise InvalidInputError("Los días van de 0 a {maximo}.", code="automation_delay_invalid",
+                                params={"maximo": MAX_DELAY_DAYS})
     mensaje = (data.get("message") or "").strip()
     if not mensaje:
         raise InvalidInputError("Escribe el mensaje.", code="campaign_message_required")
@@ -246,7 +248,8 @@ async def _run_one(db: AsyncSession, a: CampaignAutomation, hoy) -> int:
                 name=cliente.legal_name if cliente else None, channel=canal, address=direccion,
                 phone=tel if canal == "sms" else None, email=mail if canal == "email" else None,
                 timezone=zona, status="pending", attempts=0, subject=asunto,
-                body=camp.with_footer(cuerpo) if canal == "sms" else cuerpo,
+                body=camp.with_footer(cuerpo, cliente.preferred_language if cliente else None)
+                if canal == "sms" else cuerpo,
                 next_attempt_at=camp.next_allowed(ahora, zona) if canal == "sms" else ahora))
             resultado = "queued"
             encoladas += 1

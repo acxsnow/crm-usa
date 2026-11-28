@@ -21,7 +21,7 @@ import pytest
 APP = Path(__file__).resolve().parent.parent / "app"
 EN = json.loads((APP / "locales" / "en.json").read_text(encoding="utf-8"))
 
-MODULES_CHECKED = ["field_ops", "attendance", "billing", "payments", "finance", "accounting"]
+MODULES_CHECKED = ["field_ops", "attendance", "billing", "payments", "finance", "accounting", "notifications"]
 
 _PLACEHOLDER = re.compile(r"\{(\w+)\}")
 _DOMAIN_ERRORS = {

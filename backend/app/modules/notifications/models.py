@@ -3,8 +3,9 @@
 - `Notification`: el aviso en la app de una persona. Siempre se crea.
 - `NotificationDelivery`: cada envío por correo o SMS de ese aviso, con su
   estado e intentos. Es la cola: el worker toma las pendientes.
-- `NotificationTemplate`: el texto que la organización cambió para un evento
-  y canal. Sin fila, se usa el texto por defecto del código.
+- `NotificationTemplate`: el texto que la organización cambió para un evento,
+  canal e idioma. Sin fila en el idioma de quien recibe, se usa el texto de
+  fábrica traducido.
 - `NotificationPreference`: si la persona quiere también correo o SMS.
 - `NotificationSettings`: ajustes de la organización (umbral de días en
   aprobación, SMS al cliente apagado).
@@ -64,10 +65,14 @@ class NotificationDelivery(UUIDPKMixin, OrgScopedMixin, Base):
 
 class NotificationTemplate(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     __tablename__ = "notification_templates"
-    __table_args__ = (UniqueConstraint("organization_id", "event", "channel", name="uq_notification_template"),)
+    __table_args__ = (
+        UniqueConstraint("organization_id", "event", "channel", "language", name="uq_notification_template"),
+    )
 
     event: Mapped[str] = mapped_column(String(60), nullable=False)
     channel: Mapped[str] = mapped_column(String(10), nullable=False)
+    # Idioma de quien recibe el aviso (`users.language`): un texto por idioma.
+    language: Mapped[str] = mapped_column(String(5), nullable=False, default="en", server_default="en")
     subject: Mapped[str | None] = mapped_column(String(255))
     body: Mapped[str] = mapped_column(Text, nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

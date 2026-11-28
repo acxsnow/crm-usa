@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -39,16 +40,17 @@ type Tab = "mine" | "prefs" | "deliveries" | "templates" | "settings";
  */
 export function NotificationsPage() {
   const { hasPermission } = useAuth();
+  const { t } = useTranslation("notifications");
   const admin = hasPermission("notifications.manage");
   const [tab, setTab] = useState<Tab>("mine");
-  const tabs: [Tab, string][] = [["mine", "Mis avisos"], ["prefs", "Cómo me avisan"],
-    ...(admin ? ([["deliveries", "Envíos"], ["templates", "Plantillas"], ["settings", "Alertas"]] as [Tab, string][]) : [])];
+  const tabs: [Tab, string][] = [["mine", t("tabs.mine")], ["prefs", t("tabs.prefs")],
+    ...(admin ? ([["deliveries", t("tabs.deliveries")], ["templates", t("tabs.templates")], ["settings", t("tabs.settings")]] as [Tab, string][]) : [])];
   return (
     <div className="billing-page notices-page">
       <header className="billing-head">
         <div>
-          <h1>Notificaciones</h1>
-          <p>Lo que pasa con tus expedientes, instalaciones y cobros, sin tener que buscarlo.</p>
+          <h1>{t("page.title")}</h1>
+          <p>{t("page.subtitle")}</p>
         </div>
       </header>
       <div className="notices-tabs" role="tablist">
@@ -66,6 +68,7 @@ export function NotificationsPage() {
 }
 
 function MyNotices() {
+  const { t } = useTranslation("notifications");
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [soloSinLeer, setSoloSinLeer] = useState(false);
@@ -80,11 +83,11 @@ function MyNotices() {
   return (
     <article className="acta">
       <div className="notices-toolbar">
-        <label className="billing-check"><input type="checkbox" checked={soloSinLeer} onChange={(e) => setSoloSinLeer(e.target.checked)} /> Solo sin leer</label>
-        {sinLeer > 0 && <button type="button" className="acta-btn is-quiet" onClick={() => leerTodo.mutate()}>Marcar todas como leídas</button>}
+        <label className="billing-check"><input type="checkbox" checked={soloSinLeer} onChange={(e) => setSoloSinLeer(e.target.checked)} /> {t("mine.unreadOnly")}</label>
+        {sinLeer > 0 && <button type="button" className="acta-btn is-quiet" onClick={() => leerTodo.mutate()}>{t("mine.markAllRead")}</button>}
       </div>
-      {lista.isLoading ? <p className="acta-empty">Cargando…</p> : lista.items.length === 0 ? (
-        <p className="acta-empty">{soloSinLeer ? "Nada sin leer." : "Todavía no tienes avisos. Aparecen cuando algo de tu trabajo cambia."}</p>
+      {lista.isLoading ? <p className="acta-empty">{t("mine.loading")}</p> : lista.items.length === 0 ? (
+        <p className="acta-empty">{soloSinLeer ? t("mine.nothingUnread") : t("mine.empty")}</p>
       ) : (
         <ul className="notice-list">
           {lista.items.map((n) => (
@@ -92,7 +95,7 @@ function MyNotices() {
               <button type="button" onClick={() => { if (!n.read) leer.mutate(n.id); if (n.link) navigate(n.link); }}>
                 <strong>{n.title}</strong>
                 <span>{n.body}</span>
-                <small>{timeAgo(n.created_at)}{n.link ? " · abrir ›" : ""}</small>
+                <small>{timeAgo(n.created_at)}{n.link ? t("mine.open") : ""}</small>
               </button>
             </li>
           ))}
@@ -104,6 +107,7 @@ function MyNotices() {
 }
 
 function Prefs() {
+  const { t } = useTranslation("notifications");
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: noticeKeys.prefs, queryFn: getPrefs });
   const [email, setEmail] = useState(true);
@@ -116,39 +120,40 @@ function Prefs() {
     mutationFn: () => setPrefs({ email_enabled: email, sms_enabled: sms, sms_phone: tel || null }),
     onSuccess: (p) => { qc.setQueryData(noticeKeys.prefs, p); setError(null); setMsg(null); },
     onError: (e) => { setMsg(null); setError(apiErrorMessage(e)); },
-    meta: { successMessage: "Preferencias guardadas." },
+    meta: { successMessage: t("prefs.saved") },
   });
   return (
     <article className="acta notices-prefs">
-      <p className="acta-lead">Siempre ves tus avisos aquí y en la campana. Además puedes recibirlos por:</p>
+      <p className="acta-lead">{t("prefs.lead")}</p>
       <form onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
         <label className="notices-switch">
           <input type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} />
-          <span><strong>Correo</strong><small>a {data?.email ?? "tu correo"}</small></span>
+          <span><strong>{t("prefs.email")}</strong><small>{t("prefs.emailTo", { email: data?.email ?? t("prefs.yourEmail") })}</small></span>
         </label>
         <label className="notices-switch">
           <input type="checkbox" checked={sms} onChange={(e) => setSms(e.target.checked)} />
-          <span><strong>SMS</strong><small>mensaje corto al celular</small></span>
+          <span><strong>{t("prefs.sms")}</strong><small>{t("prefs.smsHint")}</small></span>
         </label>
         {sms && (
           <div className="form-field">
-            <label className="form-label" htmlFor="sms-tel">Celular</label>
+            <label className="form-label" htmlFor="sms-tel">{t("prefs.phone")}</label>
             <input id="sms-tel" type="tel" inputMode="tel" autoComplete="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="(818) 555-0101" />
           </div>
         )}
         {error && <p className="form-error" role="alert">{error}</p>}
         {msg && <p className="info-banner" role="status">{msg}</p>}
-        <div className="acta-actions"><button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>Guardar</button></div>
+        <div className="acta-actions"><button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>{t("prefs.save")}</button></div>
       </form>
     </article>
   );
 }
 
-const ESTADO: Record<string, [string, string]> = {
-  pending: ["En cola", "is-preparing"], sent: ["Enviado", "is-paid"], failed: ["Falló", "is-rejected"], skipped: ["No enviado", "is-void"],
+const ESTADO: Record<"pending" | "sent" | "failed" | "skipped", string> = {
+  pending: "is-preparing", sent: "is-paid", failed: "is-rejected", skipped: "is-void",
 };
 
 function Deliveries() {
+  const { t } = useTranslation("notifications");
   const qc = useQueryClient();
   const [estado, setEstado] = useState("");
   const lista = usePaginatedQuery<Delivery>({ key: ["notice-deliveries"], path: "/notifications/deliveries", pageSize: 50,
@@ -157,56 +162,58 @@ function Deliveries() {
   const reenviar = useMutation({
     mutationFn: resendDelivery, onSuccess: () => { setError(null); qc.invalidateQueries({ queryKey: ["notice-deliveries"] }); },
     onError: (e) => setError(apiErrorMessage(e)),
-    meta: { successMessage: "Reenviado." },
+    meta: { successMessage: t("deliveries.resent") },
   });
   return (
     <article className="acta">
       <div className="notices-toolbar">
-        <label className="form-label" htmlFor="dl-status">Estado</label>
+        <label className="form-label" htmlFor="dl-status">{t("deliveries.statusLabel")}</label>
         <select id="dl-status" value={estado} onChange={(e) => setEstado(e.target.value)}>
-          <option value="">Todos</option>
-          {Object.entries(ESTADO).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
+          <option value="">{t("deliveries.all")}</option>
+          {(Object.keys(ESTADO) as (keyof typeof ESTADO)[]).map((k) => <option key={k} value={k}>{t(`deliveries.status.${k}`)}</option>)}
         </select>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <PaginatedTable list={lista} getRowKey={(d) => d.id} emptyMessage="Sin envíos."
+      <PaginatedTable list={lista} getRowKey={(d) => d.id} emptyMessage={t("deliveries.empty")}
         columns={[
-          { key: "aviso", header: "Aviso", render: (d) => <><strong>{d.notice_label}</strong><small>{d.title}</small></> },
-          { key: "canal", header: "Canal", render: (d) => (d.channel === "email" ? "Correo" : "SMS") },
-          { key: "para", header: "Para", className: "mono", render: (d) => d.to },
-          { key: "estado", header: "Estado", render: (d) => (
+          { key: "aviso", header: t("deliveries.col.notice"), render: (d) => <><strong>{d.notice_label}</strong><small>{d.title}</small></> },
+          { key: "canal", header: t("deliveries.col.channel"), render: (d) => t(`deliveries.channel.${d.channel}`) },
+          { key: "para", header: t("deliveries.col.to"), className: "mono", render: (d) => d.to },
+          { key: "estado", header: t("deliveries.col.status"), render: (d) => (
             <>
-              <span className={`billing-chip ${ESTADO[d.status][1]}`}>{ESTADO[d.status][0]}</span>
+              <span className={`billing-chip ${ESTADO[d.status]}`}>{t(`deliveries.status.${d.status}`)}</span>
               {d.last_error && <small className="notices-error">{d.last_error}</small>}
-              {d.attempts > 1 && <small>{d.attempts} intentos</small>}
+              {d.attempts > 1 && <small>{t("deliveries.attempts", { count: d.attempts })}</small>}
             </>
           ) },
-          { key: "cuando", header: "Cuándo", render: (d) => timeAgo(d.sent_at ?? d.created_at) },
+          { key: "cuando", header: t("deliveries.col.when"), render: (d) => timeAgo(d.sent_at ?? d.created_at) },
           { key: "acciones", header: "", render: (d) => (d.status === "failed" || d.status === "skipped") && (
-            <RowActions><RowAction disabled={reenviar.isPending} onClick={() => reenviar.mutate(d.id)}>Reenviar</RowAction></RowActions>
+            <RowActions><RowAction disabled={reenviar.isPending} onClick={() => reenviar.mutate(d.id)}>{t("deliveries.resend")}</RowAction></RowActions>
           ) },
         ]} />
     </article>
   );
 }
 
-const CANAL: Record<string, string> = { in_app: "En la app", email: "Correo", sms: "SMS" };
-
 function Templates() {
-  const { data, isLoading } = useQuery({ queryKey: noticeKeys.templates, queryFn: listTemplates });
+  const { t, i18n } = useTranslation("notifications");
+  // Cada idioma tiene sus propios textos: se edita el del idioma de la pantalla.
+  const language = i18n.language === "es" ? "es" : "en";
+  const { data, isLoading } = useQuery({ queryKey: noticeKeys.templates(language), queryFn: () => listTemplates(language) });
   const [abierto, setAbierto] = useState<string | null>(null);
-  if (isLoading) return <p className="acta-empty">Cargando…</p>;
+  if (isLoading) return <p className="acta-empty">{t("templates.loading")}</p>;
   return (
     <article className="acta">
-      <p className="acta-lead">Variables disponibles: <span className="mono">{"{{expediente}} {{cliente}} {{programa}} {{vendedor}} {{motivo}} {{proyecto}} {{fecha}} {{direccion}} {{monto}} {{dias}} {{permiso}}"}</span>. Las que no apliquen al aviso quedan vacías.</p>
+      <p className="acta-lead">{t("templates.lead")} <span className="mono">{"{{expediente}} {{cliente}} {{programa}} {{vendedor}} {{motivo}} {{proyecto}} {{fecha}} {{direccion}} {{monto}} {{dias}} {{permiso}}"}</span>. {t("templates.leadEnd")}</p>
+      <p className="notices-hint">{t("templates.languageNote")}</p>
       <ul className="notices-templates">
-        {(data ?? []).map((t) => (
-          <li key={t.code}>
-            <button type="button" className="notices-template-head" aria-expanded={abierto === t.code} onClick={() => setAbierto(abierto === t.code ? null : t.code)}>
-              <span><strong>{t.label}</strong><small>Para: {t.audience}</small></span>
-              <span>{Object.values(t.channels).some((c) => c.customized) && <span className="billing-chip is-submitted">Editada</span>} {abierto === t.code ? "▴" : "▾"}</span>
+        {(data ?? []).map((row) => (
+          <li key={row.code}>
+            <button type="button" className="notices-template-head" aria-expanded={abierto === row.code} onClick={() => setAbierto(abierto === row.code ? null : row.code)}>
+              <span><strong>{row.label}</strong><small>{t("templates.audience", { audience: row.audience })}</small></span>
+              <span>{Object.values(row.channels).some((c) => c.customized) && <span className="billing-chip is-submitted">{t("templates.edited")}</span>} {abierto === row.code ? "▴" : "▾"}</span>
             </button>
-            {abierto === t.code && <TemplateEditor row={t} />}
+            {abierto === row.code && <TemplateEditor row={row} language={language} />}
           </li>
         ))}
       </ul>
@@ -214,7 +221,8 @@ function Templates() {
   );
 }
 
-function TemplateEditor({ row }: { row: TemplateRow }) {
+function TemplateEditor({ row, language }: { row: TemplateRow; language: string }) {
+  const { t } = useTranslation("notifications");
   const qc = useQueryClient();
   const [canal, setCanal] = useState<"in_app" | "email" | "sms">("in_app");
   const actual = row.channels[canal];
@@ -223,43 +231,44 @@ function TemplateEditor({ row }: { row: TemplateRow }) {
   const [activa, setActiva] = useState(actual.active);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { setAsunto(actual.subject); setCuerpo(actual.body); setActiva(actual.active); setError(null); }, [canal, actual]);
-  const listo = () => qc.invalidateQueries({ queryKey: noticeKeys.templates });
-  const guardar = useMutation({ mutationFn: () => saveTemplate(row.code, canal, { subject: asunto, body: cuerpo, active: activa }),
+  const listo = () => qc.invalidateQueries({ queryKey: noticeKeys.templates(language) });
+  const guardar = useMutation({ mutationFn: () => saveTemplate(row.code, canal, language, { subject: asunto, body: cuerpo, active: activa }),
     onSuccess: listo, onError: (e) => setError(apiErrorMessage(e)) });
-  const restaurar = useMutation({ mutationFn: () => resetTemplate(row.code, canal), onSuccess: listo });
+  const restaurar = useMutation({ mutationFn: () => resetTemplate(row.code, canal, language), onSuccess: listo });
   return (
     <form className="notices-template-form" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
       <div className="notices-channels" role="tablist">
         {(["in_app", "email", "sms"] as const).map((c) => (
           <button key={c} type="button" role="tab" aria-selected={canal === c} className={canal === c ? "is-on" : ""} onClick={() => setCanal(c)}>
-            {CANAL[c]}{row.channels[c].customized ? " ·" : ""}
+            {t(`templates.channel.${c}`)}{row.channels[c].customized ? " ·" : ""}
           </button>
         ))}
       </div>
       {canal !== "sms" && (
         <div className="form-field">
-          <label className="form-label" htmlFor={`t-sub-${row.code}`}>{canal === "email" ? "Asunto" : "Título"}</label>
+          <label className="form-label" htmlFor={`t-sub-${row.code}`}>{canal === "email" ? t("templates.subject") : t("templates.titleLabel")}</label>
           <input id={`t-sub-${row.code}`} value={asunto} onChange={(e) => setAsunto(e.target.value)} maxLength={255} />
         </div>
       )}
       <div className="form-field">
-        <label className="form-label" htmlFor={`t-body-${row.code}`}>{canal === "sms" ? "Mensaje (corto)" : "Texto"}</label>
+        <label className="form-label" htmlFor={`t-body-${row.code}`}>{canal === "sms" ? t("templates.smsMessage") : t("templates.text")}</label>
         <textarea id={`t-body-${row.code}`} rows={canal === "sms" ? 2 : 3} value={cuerpo} onChange={(e) => setCuerpo(e.target.value)} maxLength={2000} />
-        {canal === "sms" && <small className="notices-hint">{cuerpo.length} caracteres · un SMS son 160</small>}
+        {canal === "sms" && <small className="notices-hint">{t("templates.smsCount", { count: cuerpo.length })}</small>}
       </div>
       {canal !== "in_app" && (
-        <label className="billing-check"><input type="checkbox" checked={activa} onChange={(e) => setActiva(e.target.checked)} /> Enviar por {CANAL[canal].toLowerCase()}</label>
+        <label className="billing-check"><input type="checkbox" checked={activa} onChange={(e) => setActiva(e.target.checked)} /> {t("templates.sendVia", { channel: t(`templates.channel.${canal}`).toLowerCase() })}</label>
       )}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="acta-actions">
-        <button type="submit" className="acta-btn is-primary" disabled={!cuerpo.trim() || guardar.isPending}>Guardar</button>
-        {actual.customized && <button type="button" className="acta-btn is-quiet" onClick={() => restaurar.mutate()}>Volver al texto original</button>}
+        <button type="submit" className="acta-btn is-primary" disabled={!cuerpo.trim() || guardar.isPending}>{t("templates.save")}</button>
+        {actual.customized && <button type="button" className="acta-btn is-quiet" onClick={() => restaurar.mutate()}>{t("templates.reset")}</button>}
       </div>
     </form>
   );
 }
 
 function Settings() {
+  const { t } = useTranslation("notifications");
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: noticeKeys.settings, queryFn: getNoticeSettings });
   const [dias, setDias] = useState(3);
@@ -271,14 +280,14 @@ function Settings() {
     mutationFn: () => setNoticeSettings({ approval_alert_business_days: dias, permit_expiry_alert_days: permiso }),
     onSuccess: (s) => { qc.setQueryData(noticeKeys.settings, s); setError(null); setMsg(null); },
     onError: (e) => { setMsg(null); setError(apiErrorMessage(e)); },
-    meta: { successMessage: "Guardado. Se aplica en la próxima revisión diaria o al tocar «Revisar ahora»." },
+    meta: { successMessage: t("settings.saved") },
   });
   // Sin esperar a la revisión de las 14:00 UTC: útil al cambiar un umbral.
   const revisar = useMutation({
     mutationFn: runAlertsNow,
     onSuccess: ({ created }) => {
       setError(null);
-      setMsg(created ? `Se ${created === 1 ? "creó 1 aviso" : `crearon ${created} avisos`}.` : "No había nada nuevo para avisar.");
+      setMsg(created ? t("settings.created", { count: created }) : t("settings.nothingNew"));
       qc.invalidateQueries({ queryKey: noticeKeys.count });
       qc.invalidateQueries({ queryKey: ["notices"] });
     },
@@ -289,24 +298,24 @@ function Settings() {
     <article className="acta notices-prefs">
       <form onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
         <div className="form-field">
-          <label className="form-label" htmlFor="s-dias">Avisar si un expediente lleva más de estos días hábiles en «Pendiente de aprobación»</label>
+          <label className="form-label" htmlFor="s-dias">{t("settings.approvalDays")}</label>
           <input id="s-dias" type="number" min={1} max={30} value={dias} onChange={(e) => setDias(Number(e.target.value))} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="s-perm">Avisar cuando un permiso venza en estos días o menos</label>
+          <label className="form-label" htmlFor="s-perm">{t("settings.permitDays")}</label>
           <input id="s-perm" type="number" min={1} max={90} value={permiso} onChange={(e) => setPermiso(Number(e.target.value))} />
         </div>
         <dl className="acta-meta notices-providers">
-          <div><dt>Correo</dt><dd>{data?.email_provider === "smtp" ? "SMTP activo" : "Modo de prueba (no envía)"}</dd></div>
-          <div><dt>SMS</dt><dd>{data?.sms_provider === "masiv" ? "Masiv activo" : "Modo de prueba (no envía)"}</dd></div>
-          <div><dt>SMS al cliente</dt><dd>Apagado hasta registrar su consentimiento</dd></div>
+          <div><dt>{t("settings.email")}</dt><dd>{data?.email_provider === "smtp" ? t("settings.smtpOn") : t("settings.testMode")}</dd></div>
+          <div><dt>{t("settings.sms")}</dt><dd>{data?.sms_provider === "masiv" ? t("settings.masivOn") : t("settings.testMode")}</dd></div>
+          <div><dt>{t("settings.customerSms")}</dt><dd>{t("settings.customerSmsOff")}</dd></div>
         </dl>
         {error && <p className="form-error" role="alert">{error}</p>}
         {msg && <p className="info-banner" role="status">{msg}</p>}
         <div className="acta-actions">
           <button type="button" className="acta-btn is-quiet" disabled={revisar.isPending} onClick={() => revisar.mutate()}>
-            {revisar.isPending ? "Revisando…" : "Revisar ahora"}</button>
-          <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>Guardar</button>
+            {revisar.isPending ? t("settings.checking") : t("settings.checkNow")}</button>
+          <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>{t("settings.save")}</button>
         </div>
       </form>
     </article>

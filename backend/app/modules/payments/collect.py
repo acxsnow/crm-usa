@@ -26,6 +26,7 @@ from app.modules.payments import providers
 from app.modules.payments.models import PaymentLink, ProviderEvent
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
+from app.shared.i18n import t, use_locale
 
 METODOS = {"card": "Tarjeta", "us_bank_account": "Cuenta bancaria (ACH)", "link": "Link (Stripe)"}
 
@@ -105,23 +106,39 @@ async def create_link(db: AsyncSession, *, organization_id: uuid.UUID, user, inv
 
 
 async def _send(db, link: PaymentLink, inv: Invoice, url: str, *, email: str | None, phone: str | None) -> None:
+    """Correo y SMS de cobro: van al cliente, en su idioma (`preferred_language`)."""
     from app.modules.organizations.models import Organization
 
     org = await db.get(Organization, inv.organization_id)
+    cliente = await db.get(Customer, inv.customer_id) if inv.customer_id else None
     monto = link.amount if link.amount is not None else inv.balance
     nombre = org.name if org else "Delta HVAC"
-    concepto = "el anticipo de la factura" if link.kind == "deposit" else "la factura"
+    with use_locale(cliente.preferred_language if cliente else None):
+        asunto = t("{empresa}: factura {factura} · ${monto}",
+                   empresa=nombre, factura=inv.invoice_number, monto=f"{monto:,.2f}")
+        if link.kind == "deposit":
+            cuerpo = t("Hola,\n\n{empresa} te envía el anticipo de la factura {factura} por ${monto}.\n\n"
+                       "Revísala y págala con tarjeta o desde tu banco aquí:\n{enlace}\n\n"
+                       "Gracias por tu confianza.\n{empresa}",
+                       empresa=nombre, factura=inv.invoice_number, monto=f"{monto:,.2f}", enlace=url)
+            sms = t("{empresa}: el anticipo de la factura {factura} por ${monto}. Paga aquí: {enlace}",
+                    empresa=nombre, factura=inv.invoice_number, monto=f"{monto:,.2f}", enlace=url)
+        else:
+            cuerpo = t("Hola,\n\n{empresa} te envía la factura {factura} por ${monto}.\n\n"
+                       "Revísala y págala con tarjeta o desde tu banco aquí:\n{enlace}\n\n"
+                       "Gracias por tu confianza.\n{empresa}",
+                       empresa=nombre, factura=inv.invoice_number, monto=f"{monto:,.2f}", enlace=url)
+            sms = t("{empresa}: la factura {factura} por ${monto}. Paga aquí: {enlace}",
+                    empresa=nombre, factura=inv.invoice_number, monto=f"{monto:,.2f}", enlace=url)
     if email:
         from app.modules.notifications.email import send_text_email
 
-        cuerpo = (f"Hola,\n\n{nombre} te envía {concepto} {inv.invoice_number} por ${monto:,.2f}.\n\n"
-                  f"Revísala y págala con tarjeta o desde tu banco aquí:\n{url}\n\nGracias por tu confianza.\n{nombre}")
-        await send_text_email(to=email, subject=f"{nombre}: factura {inv.invoice_number} · ${monto:,.2f}", body=cuerpo)
+        await send_text_email(to=email, subject=asunto, body=cuerpo)
         link.sent_to_email = email
     if phone:
         from app.modules.notifications.sms import send_sms
 
-        await send_sms(to=phone, message=f"{nombre}: {concepto} {inv.invoice_number} por ${monto:,.2f}. Paga aquí: {url}")
+        await send_sms(to=phone, message=sms)
         link.sent_to_phone = phone
     if email or phone:
         link.last_sent_at = _now()
