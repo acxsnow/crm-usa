@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import {
   apiErrorMessage,
@@ -12,6 +13,7 @@ import {
   useRefreshProject,
   type PermitInput,
 } from "@/features/field-ops/module5Api";
+import { formatDate } from "@/lib/format";
 import type { Permit, PermitStatus } from "@/types/fieldOps";
 
 const hoy = () => localISODate();
@@ -22,6 +24,7 @@ const hoy = () => localISODate();
  * instalar». Vencido no es un estado: lo calcula el backend.
  */
 export function PermitsPanel({ projectId, canManage }: { projectId: string; canManage: boolean }) {
+  const { t } = useTranslation("fieldOps");
   const { data: catalogs } = useFieldCatalogs();
   const { data: permits } = useQuery({ queryKey: fieldKeys.permits(projectId), queryFn: () => listPermits(projectId) });
   const refresh = useRefreshProject(projectId);
@@ -57,10 +60,10 @@ export function PermitsPanel({ projectId, canManage }: { projectId: string; canM
 
       {canManage && hayPermisos && !otro && (
         <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
-          <button type="button" className="acta-btn is-quiet" onClick={() => setOtro(true)}>+ Registrar otro permiso</button>
+          <button type="button" className="acta-btn is-quiet" onClick={() => setOtro(true)}>{t("permits.registerAnother")}</button>
         </div>
       )}
-      {canManage && (!hayPermisos || otro) && <h4 className="permit-new-title">{hayPermisos ? "Registrar otro permiso" : "Registrar el permiso"}</h4>}
+      {canManage && (!hayPermisos || otro) && <h4 className="permit-new-title">{hayPermisos ? t("permits.registerAnotherTitle") : t("permits.registerTitle")}</h4>}
       {canManage && (!hayPermisos || otro) && (
         <form
           className="panel-form"
@@ -70,22 +73,22 @@ export function PermitsPanel({ projectId, canManage }: { projectId: string; canM
           }}
         >
           <div className="field">
-            <label htmlFor="permit-jurisdiction">Ciudad o condado</label>
+            <label htmlFor="permit-jurisdiction">{t("permits.jurisdiction")}</label>
             <input id="permit-jurisdiction" required value={form.jurisdiction ?? ""}
               onChange={(e) => setForm({ ...form, jurisdiction: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor="permit-number">Número</label>
+            <label htmlFor="permit-number">{t("permits.number")}</label>
             <input id="permit-number" value={form.permit_number ?? ""}
               onChange={(e) => setForm({ ...form, permit_number: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor="permit-type">Tipo</label>
-            <input id="permit-type" placeholder="Mecánico, eléctrico…" value={form.permit_type ?? ""}
+            <label htmlFor="permit-type">{t("permits.type")}</label>
+            <input id="permit-type" placeholder={t("permits.typePlaceholder")} value={form.permit_type ?? ""}
               onChange={(e) => setForm({ ...form, permit_type: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor="permit-status">Estado</label>
+            <label htmlFor="permit-status">{t("permits.status")}</label>
             <select id="permit-status" value={form.status}
               onChange={(e) => setForm({ ...form, status: e.target.value as PermitStatus })}>
               {/* «No requerido» ya no se ofrece: lo reemplazó «En trámite» (pedido
@@ -97,7 +100,7 @@ export function PermitsPanel({ projectId, canManage }: { projectId: string; canM
           </div>
           {form.status !== "in_process" && (
             <div className="field">
-              <label htmlFor="permit-filed">Radicado el</label>
+              <label htmlFor="permit-filed">{t("permits.filedOn")}</label>
               <input id="permit-filed" type="date" max={hoy()} value={form.filed_on ?? ""}
                 onChange={(e) => setForm({ ...form, filed_on: e.target.value })} />
             </div>
@@ -105,12 +108,12 @@ export function PermitsPanel({ projectId, canManage }: { projectId: string; canM
           {form.status === "approved" && (
             <>
               <div className="field">
-                <label htmlFor="permit-approved">Aprobado el</label>
+                <label htmlFor="permit-approved">{t("permits.approvedOn")}</label>
                 <input id="permit-approved" type="date" required value={form.approved_on ?? ""}
                   onChange={(e) => setForm({ ...form, approved_on: e.target.value })} />
               </div>
               <div className="field">
-                <label htmlFor="permit-expires">Vence el</label>
+                <label htmlFor="permit-expires">{t("permits.expiresOn")}</label>
                 <input id="permit-expires" type="date" value={form.expires_on ?? ""}
                   onChange={(e) => setForm({ ...form, expires_on: e.target.value })} />
               </div>
@@ -118,17 +121,17 @@ export function PermitsPanel({ projectId, canManage }: { projectId: string; canM
           )}
           {form.status === "not_required" && (
             <div className="field">
-              <label htmlFor="permit-reason">Por qué no se requiere</label>
+              <label htmlFor="permit-reason">{t("permits.notRequiredReason")}</label>
               <input id="permit-reason" required value={form.not_required_reason ?? ""}
                 onChange={(e) => setForm({ ...form, not_required_reason: e.target.value })} />
             </div>
           )}
           <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
             <button type="submit" className="acta-btn is-primary" disabled={record.isPending}>
-              {record.isPending ? "Guardando…" : "Registrar permiso"}
+              {record.isPending ? t("permits.saving") : t("permits.register")}
             </button>
             {hayPermisos && (
-              <button type="button" className="acta-btn is-quiet" onClick={() => setOtro(false)}>Cancelar</button>
+              <button type="button" className="acta-btn is-quiet" onClick={() => setOtro(false)}>{t("permits.cancel")}</button>
             )}
           </div>
         </form>
@@ -139,24 +142,23 @@ export function PermitsPanel({ projectId, canManage }: { projectId: string; canM
 
 /** «15 oct 2026» a partir de una fecha ISO sin hora (sin correrse por la zona horaria). */
 function fechaCorta(iso: string | null): string {
-  if (!iso) return "";
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" });
+  return iso ? formatDate(iso) : "";
 }
 
 /** Qué falta, mirando todos los permisos del proyecto: una sola frase arriba de las tarjetas. */
 function SiguientePaso({ permits }: { permits: Permit[] }) {
+  const { t } = useTranslation("fieldOps");
   if (permits.length === 0) {
-    return <p className="permit-next">Registra el permiso que se radicó en la ciudad, o márcalo «En trámite» si la papelería apenas se va a hacer. Se puede liberar la orden sin él, pero el expediente no se cierra sin el permiso aprobado.</p>;
+    return <p className="permit-next">{t("permits.next.none")}</p>;
   }
   if (permits.every((p) => p.is_cleared)) {
-    return <p className="permit-next is-done">✓ Permisos listos. Ya se puede liberar la orden: elegir técnico y fecha de instalación.</p>;
+    return <p className="permit-next is-done">{t("permits.next.cleared")}</p>;
   }
   // Con PERMIT_FILED_ALLOWS_INSTALL el radicado basta para instalar; el servidor lo dice en `allows_install`.
   if (permits.every((p) => p.allows_install)) {
-    return <p className="permit-next is-done">✓ Ya se puede liberar la orden. Registra la aprobación de la ciudad cuando llegue: sin ella no se cierra el expediente.</p>;
+    return <p className="permit-next is-done">{t("permits.next.canInstall")}</p>;
   }
-  return <p className="permit-next">Falta que la ciudad apruebe {permits.filter((p) => !p.allows_install).length === 1 ? "el permiso" : "los permisos"} de abajo. Se puede instalar igual, pero el expediente no se cierra sin la aprobación.</p>;
+  return <p className="permit-next">{t("permits.next.waiting", { count: permits.filter((p) => !p.allows_install).length })}</p>;
 }
 
 /**
@@ -168,6 +170,7 @@ function SiguientePaso({ permits }: { permits: Permit[] }) {
 function PermitCard({ permit, canManage, onError, onChanged }: {
   permit: Permit; canManage: boolean; onError: (m: string) => void; onChanged: () => Promise<unknown>;
 }) {
+  const { t } = useTranslation("fieldOps");
   const [accion, setAccion] = useState<"aprobar" | "rechazar" | null>(null);
   const [aprobadoEl, setAprobadoEl] = useState(hoy());
   const [venceEl, setVenceEl] = useState("");
@@ -178,31 +181,31 @@ function PermitCard({ permit, canManage, onError, onChanged }: {
     onError: (err) => onError(apiErrorMessage(err)),
   });
 
-  const titulo = [permit.permit_type ? `Permiso ${permit.permit_type.toLowerCase()}` : "Permiso", permit.jurisdiction,
-    permit.permit_number ? `N.º ${permit.permit_number}` : null].filter(Boolean).join(" · ");
+  const titulo = [permit.permit_type ? t("permits.card.titleTyped", { type: permit.permit_type.toLowerCase() }) : t("permits.card.title"), permit.jurisdiction,
+    permit.permit_number ? t("permits.card.number", { number: permit.permit_number }) : null].filter(Boolean).join(" · ");
   const enTramite = permit.status === "in_process";
   const radicado = permit.status !== "not_required";
   const aprobado = permit.status === "approved";
 
   let estado: { tono: "ok" | "wait" | "bad"; texto: string };
-  if (permit.status === "not_required") estado = { tono: "ok", texto: `No requiere permiso: ${permit.not_required_reason ?? ""}` };
-  else if (enTramite) estado = { tono: "ok", texto: "En trámite: la papelería está por hacerse. Ya se puede instalar y cobrar; registra cuando se radique. Cerrar el expediente va a pedir el aprobado." };
-  else if (permit.status === "rejected") estado = { tono: "bad", texto: `La ciudad lo rechazó${permit.notes ? `: ${permit.notes}` : "."} Corrige lo que pidió y vuelve a radicarlo.` };
-  else if (aprobado && permit.is_expired) estado = { tono: "bad", texto: `Venció el ${fechaCorta(permit.expires_on)}. Registra la renovación para poder instalar.` };
-  else if (aprobado) estado = { tono: "ok", texto: permit.expires_on ? `Aprobado. Vale hasta el ${fechaCorta(permit.expires_on)}; te avisamos antes de que venza.` : "Aprobado. No tiene fecha de vencimiento registrada." };
-  else if (permit.allows_install) estado = { tono: "ok", texto: "Radicado. Ya se puede instalar y cobrar; registra la aprobación cuando la ciudad responda: sin ella no se cierra el expediente." };
-  else estado = { tono: "wait", texto: "Falta que la ciudad lo apruebe. Cuando responda, regístralo aquí." };
+  if (permit.status === "not_required") estado = { tono: "ok", texto: t("permits.card.notRequired", { reason: permit.not_required_reason ?? "" }) };
+  else if (enTramite) estado = { tono: "ok", texto: t("permits.card.inProcess") };
+  else if (permit.status === "rejected") estado = { tono: "bad", texto: permit.notes ? t("permits.card.rejectedNotes", { notes: permit.notes }) : t("permits.card.rejected") };
+  else if (aprobado && permit.is_expired) estado = { tono: "bad", texto: t("permits.card.expired", { date: fechaCorta(permit.expires_on) }) };
+  else if (aprobado) estado = { tono: "ok", texto: permit.expires_on ? t("permits.card.approvedUntil", { date: fechaCorta(permit.expires_on) }) : t("permits.card.approvedNoExpiry") };
+  else if (permit.allows_install) estado = { tono: "ok", texto: t("permits.card.filedCanInstall") };
+  else estado = { tono: "wait", texto: t("permits.card.waiting") };
 
   return (
     <article className={`permit-card is-${estado.tono}`}>
       <h4>{titulo}</h4>
       {radicado && (
         <ol className="permit-steps">
-          <li className={enTramite ? "" : "is-done"}><span aria-hidden="true">{enTramite ? "" : "✓"}</span> Radicado
-            <small>{enTramite ? "en trámite" : permit.filed_on ? fechaCorta(permit.filed_on) : "sin fecha"}</small></li>
+          <li className={enTramite ? "" : "is-done"}><span aria-hidden="true">{enTramite ? "" : "✓"}</span> {t("permits.step.filed")}
+            <small>{enTramite ? t("permits.step.inProcess") : permit.filed_on ? fechaCorta(permit.filed_on) : t("permits.step.noDate")}</small></li>
           <li className={aprobado ? "is-done" : permit.status === "rejected" ? "is-bad" : ""}>
-            <span aria-hidden="true">{aprobado ? "✓" : permit.status === "rejected" ? "✕" : ""}</span> Aprobado por la ciudad
-            <small>{aprobado ? fechaCorta(permit.approved_on) : permit.status === "rejected" ? "rechazado" : "pendiente"}</small>
+            <span aria-hidden="true">{aprobado ? "✓" : permit.status === "rejected" ? "✕" : ""}</span> {t("permits.step.approvedByCity")}
+            <small>{aprobado ? fechaCorta(permit.approved_on) : permit.status === "rejected" ? t("permits.step.rejected") : t("permits.step.pending")}</small>
           </li>
         </ol>
       )}
@@ -212,21 +215,21 @@ function PermitCard({ permit, canManage, onError, onChanged }: {
         <div className="permit-actions">
           {enTramite && (<>
             <button type="button" className="acta-btn is-primary" disabled={guardar.isPending}
-              onClick={() => guardar.mutate({ status: "submitted", filed_on: hoy() })}>Ya se radicó (hoy)</button>
-            <button type="button" className="acta-btn is-quiet" onClick={() => setAccion("aprobar")}>La ciudad lo aprobó</button>
+              onClick={() => guardar.mutate({ status: "submitted", filed_on: hoy() })}>{t("permits.action.filedToday")}</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => setAccion("aprobar")}>{t("permits.action.cityApproved")}</button>
           </>)}
           {permit.status === "submitted" && (<>
-            <button type="button" className="acta-btn is-primary" onClick={() => setAccion("aprobar")}>La ciudad lo aprobó</button>
-            <button type="button" className="acta-btn is-quiet" onClick={() => setAccion("rechazar")}>La ciudad lo rechazó</button>
+            <button type="button" className="acta-btn is-primary" onClick={() => setAccion("aprobar")}>{t("permits.action.cityApproved")}</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => setAccion("rechazar")}>{t("permits.action.cityRejected")}</button>
           </>)}
           {aprobado && (
             <button type="button" className={`acta-btn ${permit.is_expired ? "is-primary" : "is-quiet"}`} onClick={() => {
               setAprobadoEl(hoy()); setVenceEl(permit.expires_on ?? ""); setAccion("aprobar");
-            }}>{permit.is_expired ? "Registrar la renovación" : permit.expires_on ? "Cambiar fechas" : "Agregar fecha de vencimiento"}</button>
+            }}>{permit.is_expired ? t("permits.action.renewal") : permit.expires_on ? t("permits.action.changeDates") : t("permits.action.addExpiry")}</button>
           )}
           {permit.status === "rejected" && (
             <button type="button" className="acta-btn is-primary" disabled={guardar.isPending}
-              onClick={() => guardar.mutate({ status: "submitted", filed_on: hoy() })}>Volver a radicar (hoy)</button>
+              onClick={() => guardar.mutate({ status: "submitted", filed_on: hoy() })}>{t("permits.action.refile")}</button>
           )}
         </div>
       )}
@@ -237,20 +240,20 @@ function PermitCard({ permit, canManage, onError, onChanged }: {
           guardar.mutate({ status: "approved", approved_on: aprobadoEl, expires_on: venceEl || null });
         }}>
           <div className="field">
-            <label htmlFor={`aprobado-${permit.id}`}>¿Qué día lo aprobó la ciudad?</label>
+            <label htmlFor={`aprobado-${permit.id}`}>{t("permits.form.whenApproved")}</label>
             <input id={`aprobado-${permit.id}`} type="date" required max={hoy()} value={aprobadoEl}
               onChange={(e) => setAprobadoEl(e.target.value)} />
           </div>
           <div className="field">
-            <label htmlFor={`vence-${permit.id}`}>¿Hasta cuándo vale? <span className="optional">(opcional)</span></label>
+            <label htmlFor={`vence-${permit.id}`}>{t("permits.form.validUntil")} <span className="optional">{t("permits.form.optional")}</span></label>
             <input id={`vence-${permit.id}`} type="date" min={aprobadoEl || undefined} value={venceEl}
               onChange={(e) => setVenceEl(e.target.value)} />
-            <small>Viene en el permiso. Con esta fecha te avisamos antes de que venza; vencido, no deja instalar.</small>
+            <small>{t("permits.form.validHint")}</small>
           </div>
           <div className="permit-actions">
-            <button type="button" className="acta-btn is-quiet" onClick={() => setAccion(null)}>Cancelar</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => setAccion(null)}>{t("permits.cancel")}</button>
             <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>
-              {guardar.isPending ? "Guardando…" : "Guardar aprobación"}</button>
+              {guardar.isPending ? t("permits.saving") : t("permits.form.saveApproval")}</button>
           </div>
         </form>
       )}
@@ -258,15 +261,15 @@ function PermitCard({ permit, canManage, onError, onChanged }: {
       {accion === "rechazar" && (
         <form className="permit-form" onSubmit={(e) => { e.preventDefault(); guardar.mutate({ status: "rejected", notes: motivo.trim() }); }}>
           <div className="field">
-            <label htmlFor={`motivo-${permit.id}`}>¿Por qué lo rechazó la ciudad?</label>
+            <label htmlFor={`motivo-${permit.id}`}>{t("permits.form.whyRejected")}</label>
             <textarea id={`motivo-${permit.id}`} required minLength={3} rows={2} value={motivo}
               onChange={(e) => setMotivo(e.target.value)} />
-            <small>Queda en el permiso para corregirlo antes de volver a radicar.</small>
+            <small>{t("permits.form.rejectHint")}</small>
           </div>
           <div className="permit-actions">
-            <button type="button" className="acta-btn is-quiet" onClick={() => setAccion(null)}>Cancelar</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => setAccion(null)}>{t("permits.cancel")}</button>
             <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>
-              {guardar.isPending ? "Guardando…" : "Guardar rechazo"}</button>
+              {guardar.isPending ? t("permits.saving") : t("permits.form.saveRejection")}</button>
           </div>
         </form>
       )}

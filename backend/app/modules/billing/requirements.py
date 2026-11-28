@@ -13,32 +13,33 @@ Dos tipos:
   Documentos y T&C son manuales hasta que la Cadena A termine los módulos 2 y
   3; entonces pasan a automáticos sin cambiar el checklist de nadie.
 """
+from app.shared.i18n import N_, t
 
 # Reglas automáticas disponibles: código → etiqueta por defecto.
 AUTO_RULES: dict[str, str] = {
-    "client_captured": "Cliente captado",
-    "program_approved": "Aprobación del programa con código",
-    "installation_scheduled": "Instalación programada",
-    "installation_done": "Instalación realizada (acta cerrada)",
-    "technician_info_complete": "Información de los técnicos completa",
-    "technician_info_confirmed": "Información técnica recibida y confirmada",
-    "permit_filed": "Permiso municipal radicado",
-    "permit_approved": "Permiso municipal aprobado",
-    "inspection_passed": "Inspección aprobada con firma del inspector",
+    "client_captured": N_("Cliente captado"),
+    "program_approved": N_("Aprobación del programa con código"),
+    "installation_scheduled": N_("Instalación programada"),
+    "installation_done": N_("Instalación realizada (acta cerrada)"),
+    "technician_info_complete": N_("Información de los técnicos completa"),
+    "technician_info_confirmed": N_("Información técnica recibida y confirmada"),
+    "permit_filed": N_("Permiso municipal radicado"),
+    "permit_approved": N_("Permiso municipal aprobado"),
+    "inspection_passed": N_("Inspección aprobada con firma del inspector"),
     # El permiso cerrado se sube siempre antes de cobrar, pero no frena el cobro
     # (cliente, 5 nov 2026): la regla existe y el programa que lo exija la agrega.
-    "permit_closed_uploaded": "Permiso cerrado subido",
-    "gas_to_electric": "Evidencia de reemplazo de gas por eléctrico",
-    "invoice_issued": "Factura emitida",
+    "permit_closed_uploaded": N_("Permiso cerrado subido"),
+    "gas_to_electric": N_("Evidencia de reemplazo de gas por eléctrico"),
+    "invoice_issued": N_("Factura emitida"),
 }
 
 # El checklist con el que nace cada programa, en el orden del proceso real.
 # `inspection_passed` va activado por defecto: TECH puede desactivarlo e ir
 # solo con el número de permiso (así funcionó el año pasado).
 DEFAULT_REQUIREMENTS: list[dict] = [
-    {"code": "benefit_documents", "label": "Documentos del beneficio y demás documentos del cliente", "kind": "manual"},
+    {"code": "benefit_documents", "label": N_("Documentos del beneficio y demás documentos del cliente"), "kind": "manual"},
     {"code": "client_captured", "kind": "auto"},
-    {"code": "terms_signed", "label": "Términos y condiciones firmados", "kind": "manual"},
+    {"code": "terms_signed", "label": N_("Términos y condiciones firmados"), "kind": "manual"},
     {"code": "program_approved", "kind": "auto"},
     {"code": "installation_scheduled", "kind": "auto"},
     {"code": "installation_done", "kind": "auto"},
@@ -51,7 +52,7 @@ DEFAULT_REQUIREMENTS: list[dict] = [
     {"code": "permit_approved", "kind": "auto", "active": False},
     {"code": "inspection_passed", "kind": "auto"},
     {"code": "invoice_issued", "kind": "auto"},
-    {"code": "program_paperwork", "label": "Papeleo propio del programa", "kind": "manual"},
+    {"code": "program_paperwork", "label": N_("Papeleo propio del programa"), "kind": "manual"},
 ]
 
 
@@ -94,33 +95,33 @@ async def _auto_results(db, *, claim, project, case, today) -> dict[str, tuple[b
     ).first() is not None
     factura = claim.invoice
     return {
-        "client_captured": (bool(project.customer_id), "El expediente no tiene cliente."),
+        "client_captured": (bool(project.customer_id), N_("El expediente no tiene cliente.")),
         "program_approved": (
             bool(case and case.approved_at and case.approval_code),
-            "Falta la aprobación del programa con su código.",
+            N_("Falta la aprobación del programa con su código."),
         ),
         "installation_scheduled": (
             bool(project.primary_technician_user_id and project.scheduled_date),
-            "La orden no tiene técnico y fecha.",
+            N_("La orden no tiene técnico y fecha."),
         ),
-        "installation_done": (cerrada, "El técnico no ha cerrado el acta."),
+        "installation_done": (cerrada, N_("El técnico no ha cerrado el acta.")),
         "technician_info_complete": (not faltan, "; ".join(faltan) or None),
         "technician_info_confirmed": (
-            project.technician_info_confirmed, "Administración no ha confirmado el acta.",
+            project.technician_info_confirmed, N_("Administración no ha confirmado el acta."),
         ),
-        "permit_filed": (any(p.permit_number for p in permisos), "No hay permiso con número."),
-        "permit_approved": (all_cleared(permisos, today), "Hay permisos sin aprobar o vencidos."),
+        "permit_filed": (any(p.permit_number for p in permisos), N_("No hay permiso con número.")),
+        "permit_approved": (all_cleared(permisos, today), N_("Hay permisos sin aprobar o vencidos.")),
         "inspection_passed": (
             ultima == "passed" and await has_signed_permit(db, project.id),
-            "Falta la inspección aprobada con el permiso firmado por el inspector.",
+            N_("Falta la inspección aprobada con el permiso firmado por el inspector."),
         ),
-        "permit_closed_uploaded": (await has_signed_permit(db, project.id), "Falta subir el permiso cerrado."),
+        "permit_closed_uploaded": (await has_signed_permit(db, project.id), N_("Falta subir el permiso cerrado.")),
         "gas_to_electric": (
             "gas_equipment_removed" in (project.installation_conditions or []) and foto_gas,
-            "Falta marcar que se retiró el equipo de gas y su foto.",
+            N_("Falta marcar que se retiró el equipo de gas y su foto."),
         ),
         "invoice_issued": (
-            factura is not None and factura.document_status == "issued", "La factura no está emitida.",
+            factura is not None and factura.document_status == "issued", N_("La factura no está emitida."),
         ),
     }
 
@@ -136,14 +137,14 @@ async def evaluate_requirements(db, *, claim, project, case, requirements, today
         if not req.active:
             continue
         if req.kind == "auto":
-            cumple, detalle = autos.get(req.code, (False, "Regla desconocida."))
+            cumple, detalle = autos.get(req.code, (False, N_("Regla desconocida.")))
             check = None
         else:
             check = confirmados.get(req.code)
             cumple, detalle = check is not None, None
         resultado.append({
-            "code": req.code, "label": req.label, "kind": req.kind, "met": bool(cumple),
-            "detail": None if cumple else detalle,
+            "code": req.code, "label": t(req.label), "kind": req.kind, "met": bool(cumple),
+            "detail": None if cumple or not detalle else "; ".join(t(x) for x in detalle.split("; ")),
             "confirmed_by_user_id": check.confirmed_by_user_id if check else None,
             "confirmed_at": check.created_at if check else None,
             "note": check.note if check else None,

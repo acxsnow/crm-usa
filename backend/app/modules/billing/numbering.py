@@ -16,18 +16,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.billing.models import DocumentSequence
+from app.shared.i18n import N_
 
 # Serie → qué numera. Una serie desconocida es un error de programación, no
 # un dato del usuario.
 SERIES = {
-    "REB": "Factura de rebate (cobro a un programa)",
-    "FAC": "Factura de trabajo particular",
-    "COT": "Cotización de trabajo particular",
+    "REB": N_("Factura de rebate (cobro a un programa)"),
+    "FAC": N_("Factura de trabajo particular"),
+    "COT": N_("Cotización de trabajo particular"),
     # Orden de salida de material de bodega (cuestionario del 19 de octubre, punto 1).
-    "SAL": "Orden de salida de bodega",
-    "AS": "Asiento contable",
+    "SAL": N_("Orden de salida de bodega"),
+    "AS": N_("Asiento contable"),
     # Recepción de una compra en bodega (26 nov 2026).
-    "REC": "Recepción de compra en bodega",
+    "REC": N_("Recepción de compra en bodega"),
 }
 
 

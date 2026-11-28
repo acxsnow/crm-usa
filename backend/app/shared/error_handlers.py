@@ -114,6 +114,14 @@ def build_unhandled_error_response(request: Request, exc: Exception) -> JSONResp
     )
 
 
+def domain_detail(exc: DomainError) -> str:
+    """Mensaje traducido; los parámetros de texto (etiquetas de catálogo) también."""
+    # Un texto con varias partes «a; b; c» (lista de faltantes) se traduce por parte.
+    params = {k: ("; ".join(t(x) for x in v.split("; ")) if isinstance(v, str) else v)
+              for k, v in exc.params.items()}
+    return t(exc.template, **params)
+
+
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def _domain_error(request: Request, exc: DomainError) -> JSONResponse:
@@ -124,7 +132,7 @@ def register_error_handlers(app: FastAPI) -> None:
         # Son fallos esperados (el usuario pidió algo que no existe, chocó con
         # una regla): se registran en info, no como incidentes.
         logger.info("domain_error", code=exc.code, detail=exc.message, **_request_context(request))
-        return error_response(request, status_code=status_code, detail=t(exc.message), code=exc.code)
+        return error_response(request, status_code=status_code, detail=domain_detail(exc), code=exc.code)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:

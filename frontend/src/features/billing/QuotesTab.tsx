@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
@@ -12,17 +13,18 @@ import { PaginationControls } from "@/components/PaginationControls";
 import { LinesEditor, emptyLine } from "./LinesEditor";
 
 // `statuses` vacío = todas. Se filtra en el servidor: la lista va paginada.
-const FILTROS: { key: string; label: string; statuses: QuoteStatus[] }[] = [
-  { key: "all", label: "Todas", statuses: [] },
-  { key: "draft", label: "Borradores", statuses: ["draft"] },
-  { key: "sent", label: "Esperando respuesta", statuses: ["sent"] },
-  { key: "accepted", label: "Aceptadas", statuses: ["accepted"] },
-  { key: "closed", label: "No aceptadas o vencidas", statuses: ["rejected", "expired"] },
+const FILTROS: { key: string; statuses: QuoteStatus[] }[] = [
+  { key: "all", statuses: [] },
+  { key: "draft", statuses: ["draft"] },
+  { key: "sent", statuses: ["sent"] },
+  { key: "accepted", statuses: ["accepted"] },
+  { key: "closed", statuses: ["rejected", "expired"] },
 ];
 const PAGE_SIZE = 20;
 
 /** Trabajo particular: cotizaciones vigentes y crear una nueva. */
 export function QuotesTab() {
+  const { t } = useTranslation("billing");
   const [nueva, setNueva] = useState(false);
   const [filtro, setFiltro] = useState("all");
   const [page, setPage] = useState(1);
@@ -34,7 +36,7 @@ export function QuotesTab() {
   });
   const { data: resumen } = useQuery({ queryKey: [...billingKeys.quotes, "summary"], queryFn: getQuotesSummary });
   const { data: customers } = useQuery({ queryKey: ["customers-all"], queryFn: listCustomers });
-  const nombre = (id: string) => customers?.find((c) => c.id === id)?.legal_name ?? "Cliente";
+  const nombre = (id: string) => customers?.find((c) => c.id === id)?.legal_name ?? t("inbox.row.customer");
   const visibles = data?.items ?? [];
   const contar = (st: QuoteStatus[]) =>
     Object.entries(resumen ?? {}).filter(([s]) => st.length === 0 || st.includes(s as QuoteStatus))
@@ -45,45 +47,45 @@ export function QuotesTab() {
   return (
     <>
       {nueva && (
-        <section className="acta billing-list" aria-label="Nueva cotización">
-          <header className="billing-list-head"><h2>Nueva cotización</h2>
-            <p>Trabajo que paga el cliente. Queda en borrador hasta que la marques como enviada.</p></header>
+        <section className="acta billing-list" aria-label={t("quotes.new")}>
+          <header className="billing-list-head"><h2>{t("quotes.new")}</h2>
+            <p>{t("quotes.newLead")}</p></header>
           <NewQuote onCancel={() => setNueva(false)} />
         </section>
       )}
 
-      <section className="acta billing-list" aria-label="Cotizaciones">
+      <section className="acta billing-list" aria-label={t("quotes.title")}>
         <header className="acta-header">
           <div className="acta-title-row">
-            <h2 className="acta-title">Cotizaciones</h2>
-            {!nueva && <button type="button" className="acta-btn is-primary" onClick={() => setNueva(true)}>Nueva cotización</button>}
+            <h2 className="acta-title">{t("quotes.title")}</h2>
+            {!nueva && <button type="button" className="acta-btn is-primary" onClick={() => setNueva(true)}>{t("quotes.new")}</button>}
           </div>
           <dl className="billing-totals">
             {[
-              { label: "Esperando respuesta", st: ["sent"] },
-              { label: "Aceptadas", st: ["accepted"] },
-              { label: "En borrador", st: ["draft"] },
-              { label: "No aceptadas o vencidas", st: ["rejected", "expired"] },
+              { label: t("quotes.filter.sent"), st: ["sent"] },
+              { label: t("quotes.filter.accepted"), st: ["accepted"] },
+              { label: t("quotes.inDraft"), st: ["draft"] },
+              { label: t("quotes.filter.closed"), st: ["rejected", "expired"] },
             ].map(({ label, st }) => {
               const grupo = contar(st as QuoteStatus[]);
               return (
                 <div key={label}><dt>{label}</dt>
                   <dd className={`money${st[0] === "accepted" && grupo.count ? " is-ok" : ""}`}>{money(grupo.total)}</dd>
-                  <small>{grupo.count} {grupo.count === 1 ? "cotización" : "cotizaciones"}</small></div>
+                  <small>{t("quotes.count", { count: grupo.count })}</small></div>
               );
             })}
           </dl>
         </header>
-        <div className="billing-pills" role="group" aria-label="Filtrar por estado">
+        <div className="billing-pills" role="group" aria-label={t("quotes.filterByStatus")}>
           {FILTROS.map((f) => (
             <button key={f.key} type="button" aria-pressed={filtro === f.key}
               className={`billing-pill${filtro === f.key ? " is-on" : ""}`} onClick={() => elegir(f.key)}>
-              {f.label} <span>{contar(f.statuses).count}</span>
+              {t(`quotes.filter.${f.key}` as never)} <span>{contar(f.statuses).count}</span>
             </button>
           ))}
         </div>
-        {isLoading ? <p className="acta-empty">Cargando…</p> : visibles.length === 0 ? (
-          <p className="acta-empty">{totalGeneral ? "Ninguna cotización en este estado." : "Todavía no hay cotizaciones. Crea la primera con «Nueva cotización»."}</p>
+        {isLoading ? <p className="acta-empty">{t("common.loading")}</p> : visibles.length === 0 ? (
+          <p className="acta-empty">{totalGeneral ? t("quotes.noneInStatus") : t("quotes.noneYet")}</p>
         ) : (
           <ul className="invoice-rows">
             {visibles.map((q) => (
@@ -91,11 +93,11 @@ export function QuotesTab() {
                 <Link to={`/invoices/quotes/${q.id}`} className="quote-row">
                   <span className="invoice-row-main">
                     <strong>{nombre(q.customer_id)}</strong>
-                    <span>{q.title ?? "Trabajo particular"} · <span className="money">{q.quote_number}</span> v{q.version}</span>
+                    <span>{q.title ?? t("invoices.particularJob")} · <span className="money">{q.quote_number}</span> v{q.version}</span>
                   </span>
-                  <span className="invoice-row-fig"><small>Total</small><span className="money">{money(q.total)}</span></span>
+                  <span className="invoice-row-fig"><small>{t("lines.total")}</small><span className="money">{money(q.total)}</span></span>
                   <span className={`billing-chip is-${q.status}`}>{q.status_label}</span>
-                  <span className="invoice-row-fig is-date"><small>Vigente hasta</small><span>{q.valid_until ? shortDay(q.valid_until) : "Sin fecha"}</span></span>
+                  <span className="invoice-row-fig is-date"><small>{t("quotes.validUntil")}</small><span>{q.valid_until ? shortDay(q.valid_until) : t("quotes.noDate")}</span></span>
                   <span className="invoice-row-caret" aria-hidden="true">›</span>
                 </Link>
               </li>
@@ -109,6 +111,7 @@ export function QuotesTab() {
 }
 
 function NewQuote({ onCancel }: { onCancel: () => void }) {
+  const { t } = useTranslation("billing");
   const navigate = useNavigate();
   const [cliente, setCliente] = useState<Customer | null>(null);
   const [titulo, setTitulo] = useState("");
@@ -123,23 +126,23 @@ function NewQuote({ onCancel }: { onCancel: () => void }) {
   return (
     <form onSubmit={(e) => {
       e.preventDefault();
-      if (!cliente) { setError("Busca y elige el cliente."); return; }
+      if (!cliente) { setError(t("quotes.pickCustomer")); return; }
       crear.mutate();
     }}>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="panel-form">
-        <div className="field"><label htmlFor="cot-cliente">Cliente</label>
+        <div className="field"><label htmlFor="cot-cliente">{t("claim.customer")}</label>
           <CustomerSearch id="cot-cliente" value={cliente} onChange={(c) => { setCliente(c); setError(null); }} /></div>
-        <div className="field"><label htmlFor="cot-titulo">Trabajo</label>
-          <input id="cot-titulo" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Reparación de ductos" /></div>
-        <div className="field"><label htmlFor="cot-vigencia">Vigente hasta</label>
+        <div className="field"><label htmlFor="cot-titulo">{t("quotes.job")}</label>
+          <input id="cot-titulo" value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder={t("lines.descriptionPlaceholder")} /></div>
+        <div className="field"><label htmlFor="cot-vigencia">{t("quotes.validUntil")}</label>
           <input id="cot-vigencia" type="date" value={vigencia} onChange={(e) => setVigencia(e.target.value)} /></div>
       </div>
-      <h4 className="acta-section-title">Líneas</h4>
+      <h4 className="acta-section-title">{t("quotes.lines")}</h4>
       <LinesEditor lines={lineas} onChange={setLineas} fromWarehouse />
       <div className="acta-actions" style={{ marginTop: "0.9rem" }}>
-        <button type="button" className="acta-btn is-quiet" onClick={onCancel}>Cancelar</button>
-        <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>Crear borrador</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onCancel}>{t("common.cancel")}</button>
+        <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>{t("quotes.createDraft")}</button>
       </div>
     </form>
   );

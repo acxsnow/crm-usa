@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { Trans, useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -25,6 +26,7 @@ import type { Project } from "@/types/fieldOps";
 export function BillingStep({ project, canCreate, canRead, canUploadPermit = false }: {
   project: Project; canCreate: boolean; canRead: boolean; canUploadPermit?: boolean;
 }) {
+  const { t } = useTranslation("fieldOps");
   const { data: elegibilidad, error: errorElegibilidad } = useQuery({
     queryKey: billingKeys.eligibility(project.id), queryFn: () => getEligibility(project.id), enabled: canRead,
   });
@@ -33,9 +35,9 @@ export function BillingStep({ project, canCreate, canRead, canUploadPermit = fal
     enabled: canRead,
   });
 
-  if (!canRead) return <p className="acta-empty">El cobro lo gestionan Administración y Contabilidad.</p>;
+  if (!canRead) return <p className="acta-empty">{t("billing.officeOnly")}</p>;
   if (errorElegibilidad) return <p className="form-error">{apiErrorMessage(errorElegibilidad)}</p>;
-  if (!elegibilidad) return <p className="acta-empty">Cargando programas…</p>;
+  if (!elegibilidad) return <p className="acta-empty">{t("billing.loadingPrograms")}</p>;
 
   const vivos = (cobros ?? []).filter((c) => c.status !== "withdrawn");
   const sinCobro = elegibilidad.programs.filter((p) => !p.claim_id);
@@ -44,15 +46,15 @@ export function BillingStep({ project, canCreate, canRead, canUploadPermit = fal
     <div className="acta-body">
       <p className="acta-lead">
         {elegibilidad.installation_date
-          ? <>Programas según la dirección el <strong>{shortDay(elegibilidad.installation_date)}</strong> (fecha de la instalación). La tarifa es la vigente ese día.</>
-          : "La instalación aún no está cerrada: se muestran los programas de hoy."}
+          ? <Trans i18nKey="billing.programsAsOf" ns="fieldOps" values={{ date: shortDay(elegibilidad.installation_date) }} components={{ strong: <strong /> }} />
+          : t("billing.notClosedYet")}
       </p>
 
       {project.case_id && <ClosedPermit projectId={project.id} canUpload={canUploadPermit} />}
 
       {vivos.length > 0 && (
         <>
-          <h4 className="acta-section-title">Cobros de esta instalación</h4>
+          <h4 className="acta-section-title">{t("billing.claimsHeading")}</h4>
           <ul className="billing-claim-list">
             {vivos.map((c) => (
               <li key={c.id}>
@@ -70,7 +72,7 @@ export function BillingStep({ project, canCreate, canRead, canUploadPermit = fal
 
       {sinCobro.length > 0 && (
         <>
-          <h4 className="acta-section-title">{elegibilidad.case_program_id ? "Programa del expediente" : vivos.length ? "Otros programas" : "Programas"}</h4>
+          <h4 className="acta-section-title">{elegibilidad.case_program_id ? t("billing.projectProgram") : vivos.length ? t("billing.otherPrograms") : t("billing.programs")}</h4>
           <ul className="billing-claim-list">
             {sinCobro.map((p) => (
               <ProgramRow key={p.program_id} project={project} program={p}
@@ -80,16 +82,17 @@ export function BillingStep({ project, canCreate, canRead, canUploadPermit = fal
         </>
       )}
       {elegibilidad.programs.length === 0 && (
-        <p className="acta-empty">No hay programas activos. Configúralos en Facturación › Programas.</p>
+        <p className="acta-empty">{t("billing.noPrograms")}</p>
       )}
       {canCreate && !elegibilidad.technician_info_confirmed && (
-        <p className="info-banner">El cobro se crea cuando Administración confirme la información técnica.</p>
+        <p className="info-banner">{t("billing.waitConfirm")}</p>
       )}
     </div>
   );
 }
 
 function ProgramRow({ project, program, canCreate }: { project: Project; program: EligibleProgram; canCreate: boolean }) {
+  const { t } = useTranslation("fieldOps");
   const refresh = useRefreshBilling();
   const [error, setError] = useState<string | null>(null);
   const [motivo, setMotivo] = useState("");
@@ -111,31 +114,31 @@ function ProgramRow({ project, program, canCreate }: { project: Project; program
         <div>
           <strong>{program.program_name}</strong>
           <span className="billing-program-why">
-            {program.applies ? `Aplica: ${program.jurisdiction_label}` : "No está en la zona del programa"}
+            {program.applies ? t("billing.applies", { label: program.jurisdiction_label }) : t("billing.outOfZone")}
           </span>
         </div>
-        <span className="billing-amount">{program.rate != null ? money(program.rate) : "Sin tarifa"}</span>
+        <span className="billing-amount">{program.rate != null ? money(program.rate) : t("billing.noRate")}</span>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {canCreate && program.rate != null && !pidiendoMotivo && (
         <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
           <button type="button" className={`acta-btn ${program.applies ? "is-primary" : ""}`} disabled={crear.isPending}
             onClick={() => (program.applies ? crear.mutate() : setPidiendoMotivo(true))}>
-            {crear.isPending ? "Creando…" : "Crear cobro"}
+            {crear.isPending ? t("billing.creating") : t("billing.createClaim")}
           </button>
           <button type="button" className="acta-btn is-quiet" disabled={preview.isPending} onClick={() => preview.mutate()}>
-            Vista previa de la factura
+            {t("billing.previewInvoice")}
           </button>
         </div>
       )}
       {pidiendoMotivo && (
         <form className="acta-reason" onSubmit={(e) => { e.preventDefault(); crear.mutate(); }}>
-          <label htmlFor={`motivo-${program.program_id}`}>¿Por qué se cobra aunque no esté en la zona?</label>
+          <label htmlFor={`motivo-${program.program_id}`}>{t("billing.whyOutOfZone")}</label>
           <input id={`motivo-${program.program_id}`} required minLength={3} value={motivo} autoFocus
-            onChange={(e) => setMotivo(e.target.value)} placeholder="El programa aceptó el caso por excepción" />
+            onChange={(e) => setMotivo(e.target.value)} placeholder={t("billing.exceptionPlaceholder")} />
           <div className="acta-actions">
-            <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>Crear cobro</button>
-            <button type="button" className="acta-btn is-quiet" onClick={() => setPidiendoMotivo(false)}>Cancelar</button>
+            <button type="submit" className="acta-btn is-primary" disabled={crear.isPending}>{t("billing.createClaim")}</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => setPidiendoMotivo(false)}>{t("billing.cancel")}</button>
           </div>
         </form>
       )}
@@ -149,6 +152,7 @@ function ProgramRow({ project, program, canCreate }: { project: Project; program
  * 5 nov 2026). Es la misma evidencia que deja la inspección aprobada.
  */
 function ClosedPermit({ projectId, canUpload }: { projectId: string; canUpload: boolean }) {
+  const { t } = useTranslation("fieldOps");
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const { data: evidencias } = useQuery({
@@ -163,11 +167,11 @@ function ClosedPermit({ projectId, canUpload }: { projectId: string; canUpload: 
   return (
     <div className={`info-banner closed-permit${subido.length ? " is-done" : " permit-missing-banner"}`} role="status">
       {subido.length
-        ? <><strong>✓ Permiso cerrado subido</strong> el {shortDay(subido[subido.length - 1].captured_at ?? subido[subido.length - 1].created_at)}.</>
-        : <><strong>Falta subir el permiso cerrado.</strong> No frena el cobro, pero súbelo siempre antes de radicarlo.</>}
+        ? <Trans i18nKey="billing.permitUploaded" ns="fieldOps" values={{ date: shortDay(subido[subido.length - 1].captured_at ?? subido[subido.length - 1].created_at) }} components={{ strong: <strong /> }} />
+        : <Trans i18nKey="billing.permitMissing" ns="fieldOps" components={{ strong: <strong /> }} />}
       {canUpload && (
         <label className="acta-btn closed-permit-upload">
-          {subir.isPending ? "Subiendo…" : subido.length ? "Subir otra foto" : "Subir el permiso cerrado"}
+          {subir.isPending ? t("billing.uploading") : subido.length ? t("billing.uploadAnother") : t("billing.uploadPermit")}
           <input type="file" hidden accept="image/*" capture="environment" disabled={subir.isPending}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) subir.mutate(f); e.target.value = ""; }} />
         </label>

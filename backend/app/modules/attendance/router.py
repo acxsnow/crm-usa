@@ -283,7 +283,8 @@ async def _entries(db, organization_id, date_from, date_to, user_id, status) -> 
     from app.shared.errors import InvalidInputError
 
     if date_to < date_from or (date_to - date_from).days >= reports.MAX_RANGE_DAYS:
-        raise InvalidInputError(f"El rango debe ser de 1 a {reports.MAX_RANGE_DAYS} días.", code="invalid_range")
+        raise InvalidInputError("El rango debe ser de 1 a {maximo} días.", code="invalid_range",
+                                params={"maximo": reports.MAX_RANGE_DAYS})
     stmt = select(TimeEntry).where(TimeEntry.organization_id == organization_id,
                                    TimeEntry.work_date >= date_from, TimeEntry.work_date <= date_to)
     if user_id:

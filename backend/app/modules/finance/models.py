@@ -24,29 +24,30 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, OrgScopedMixin, TimestampMixin, UUIDPKMixin
 from app.db.types import GUID
+from app.shared.i18n import N_
 
 # ---------------------------------------------------------------------------
 # Catálogos
 # ---------------------------------------------------------------------------
 
 EXPENSE_CATEGORIES = {
-    "fuel": "Gasolina", "per_diem": "Viáticos", "lodging": "Hotel", "meals": "Comida",
-    "tolls_parking": "Peajes y parqueo", "small_materials": "Material menor", "tools": "Herramienta",
-    "other": "Otro",
+    "fuel": N_("Gasolina"), "per_diem": N_("Viáticos"), "lodging": N_("Hotel"), "meals": N_("Comida"),
+    "tolls_parking": N_("Peajes y parqueo"), "small_materials": N_("Material menor"), "tools": N_("Herramienta"),
+    "other": N_("Otro"),
 }
-EXPENSE_PAYMENT = {"own_money": "Dinero propio (se reembolsa)", "company_card": "Tarjeta de la empresa"}
-EXPENSE_STATUSES = {"submitted": "Por revisar", "approved": "Aprobado", "rejected": "Rechazado",
-                    "reimbursed": "Reembolsado"}
-SUPPLIER_KINDS = {"equipment": "Equipos", "electrical": "Material eléctrico", "contractor": "Contratista",
-                  "services": "Servicios", "other": "Otros"}
-PAYMENT_METHODS = {"check": "Cheque", "ach": "ACH", "transfer": "Transferencia", "card": "Tarjeta de crédito",
-                   "zelle": "Zelle", "cash": "Efectivo"}
-COST_CATEGORIES = {"equipment": "Equipos", "materials": "Materiales", "contractor": "Contratistas",
-                   "permit": "Permisos", "services": "Servicios", "other": "Otros"}
-SUPPLIER_DOC_KINDS = {"w9": "W-9", "license": "Licencia de contratista", "insurance": "Seguro",
-                      "contract": "Contrato", "other": "Otro"}
-INVOICE_STATUSES = {"pending_approval": "Por aprobar", "approved": "Aprobada", "partially_paid": "Pagada en parte",
-                    "paid": "Pagada", "void": "Anulada"}
+EXPENSE_PAYMENT = {"own_money": N_("Dinero propio (se reembolsa)"), "company_card": N_("Tarjeta de la empresa")}
+EXPENSE_STATUSES = {"submitted": N_("Por revisar"), "approved": N_("Aprobado"), "rejected": N_("Rechazado"),
+                    "reimbursed": N_("Reembolsado")}
+SUPPLIER_KINDS = {"equipment": N_("Equipos"), "electrical": N_("Material eléctrico"), "contractor": N_("Contratista"),
+                  "services": N_("Servicios"), "other": N_("Otros")}
+PAYMENT_METHODS = {"check": N_("Cheque"), "ach": N_("ACH"), "transfer": N_("Transferencia"), "card": N_("Tarjeta de crédito"),
+                   "zelle": N_("Zelle"), "cash": N_("Efectivo")}
+COST_CATEGORIES = {"equipment": N_("Equipos"), "materials": N_("Materiales"), "contractor": N_("Contratistas"),
+                   "permit": N_("Permisos"), "services": N_("Servicios"), "other": N_("Otros")}
+SUPPLIER_DOC_KINDS = {"w9": N_("W-9"), "license": N_("Licencia de contratista"), "insurance": N_("Seguro"),
+                      "contract": N_("Contrato"), "other": N_("Otro")}
+INVOICE_STATUSES = {"pending_approval": N_("Por aprobar"), "approved": N_("Aprobada"), "partially_paid": N_("Pagada en parte"),
+                    "paid": N_("Pagada"), "void": N_("Anulada")}
 
 
 # ---------------------------------------------------------------------------

@@ -2,11 +2,12 @@
  * API del módulo 5 (campo): condiciones, permisos, equipos, materiales,
  * inspecciones, agenda y cierre de instalación.
  *
- * Los mensajes de error vienen en español desde el backend (`detail`), así que
- * la pantalla los muestra tal cual con `apiErrorMessage`.
+ * Los mensajes de error vienen traducidos desde el backend (`detail`, según
+ * `Accept-Language`), así que la pantalla los muestra tal cual con `apiErrorMessage`.
  */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
+import i18n from "@/i18n";
 import { apiClient } from "@/lib/apiClient";
 import type {
   AgendaRow,
@@ -23,9 +24,9 @@ import type {
   VisitStatus,
 } from "@/types/fieldOps";
 
-export function apiErrorMessage(err: unknown, fallback = "No se pudo completar la acción."): string {
+export function apiErrorMessage(err: unknown, fallback?: string): string {
   const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
-  return typeof detail === "string" ? detail : fallback;
+  return typeof detail === "string" ? detail : fallback ?? i18n.t("common:errors.generic");
 }
 
 /** Claves de consulta: invalidar una refresca todo lo que depende del proyecto. */

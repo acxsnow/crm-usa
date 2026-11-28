@@ -3,6 +3,21 @@
  * `docs/superpowers/specs/2026-10-24-turnos-mapa-design.md`).
  */
 import { apiClient } from "@/lib/apiClient";
+import i18n from "@/i18n";
+import { formatClock, formatDuration, formatDurationShort } from "@/lib/format";
+
+/**
+ * Diccionario de etiquetas que se traduce al leerlo: `LABELS[codigo]` devuelve
+ * el texto en el idioma activo, así que sirve igual en `Object.entries` y en
+ * una búsqueda por código (undefined si el código no existe).
+ */
+function labels<K extends string>(prefix: string, codes: readonly K[]): Record<K, string> {
+  const out = {} as Record<K, string>;
+  for (const code of codes) {
+    Object.defineProperty(out, code, { enumerable: true, get: () => i18n.t(`attendance:${prefix}.${code}` as never) as string });
+  }
+  return out;
+}
 
 export type LocationStatus = "ok" | "denied" | "unavailable" | "timeout" | "not_requested";
 
@@ -157,16 +172,9 @@ export const putSettings = (s: Partial<AttendanceSettings>) =>
 
 // --- Novedades y marcaciones ---------------------------------------------------
 
-export const NOVELTY_KINDS: Record<string, string> = {
-  late_arrival: "Llegada tarde",
-  early_departure: "Salida anticipada",
-  missed_clock_in: "Olvidé marcar la entrada",
-  missed_clock_out: "Olvidé marcar la salida",
-  correction: "Corregir una marcación",
-  absence: "Ausencia",
-  connectivity: "Sin señal o sin GPS",
-  other: "Otra",
-};
+export const NOVELTY_KINDS: Record<string, string> = labels("novelty.kind", [
+  "late_arrival", "early_departure", "missed_clock_in", "missed_clock_out", "correction", "absence", "connectivity", "other",
+]);
 
 export interface Reason { id: string; code: string; name: string; active: boolean }
 export interface Novelty {
@@ -272,7 +280,7 @@ export interface PayrollRow {
   novelties: number;
 }
 export type PayType = "day" | "hour" | "job";
-export const PAY_TYPE_LABELS: Record<PayType, string> = { day: "Por día", hour: "Por hora", job: "Por trabajo" };
+export const PAY_TYPE_LABELS: Record<PayType, string> = labels("payType", ["day", "hour", "job"]);
 export interface PaySetting {
   user_id: string;
   name: string;
@@ -293,7 +301,7 @@ export interface OvertimeRow {
   reviewed_by: string | null;
   reviewed_at: string | null;
 }
-export const OVERTIME_STATUS: Record<OvertimeRow["status"], string> = { pending: "Por revisar", approved: "Aprobadas", rejected: "No aprobadas" };
+export const OVERTIME_STATUS: Record<OvertimeRow["status"], string> = labels("overtimeStatus", ["pending", "approved", "rejected"]);
 export const setPayType = (userId: string, payType: PayType | null) =>
   apiClient.put<PaySetting>(`/attendance/pay-settings/${userId}`, { pay_type: payType }).then((r) => r.data);
 export const declareOvertime = (body: { work_date: string; hours: string; notes?: string }) =>
@@ -409,46 +417,24 @@ export const geocodeProjects = (projectIds?: string[]) =>
 
 // --- Formato -------------------------------------------------------------------
 
-export function hm(minutes: number | null | undefined): string {
-  if (minutes == null) return "—";
-  const signo = minutes < 0 ? "−" : "";
-  const m = Math.abs(Math.round(minutes));
-  return `${signo}${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
-}
+export const hm = formatDuration;
 
 /** Para indicadores: «29 h 50» cabe en una línea; el detalle lleva «min». */
-export function hmCorto(minutes: number | null | undefined): string {
-  if (minutes == null) return "—";
-  const m = Math.max(0, Math.round(minutes));
-  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
-}
+export const hmCorto = formatDurationShort;
 
-export function clockTime(iso: string | null | undefined, timeZone?: string): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleTimeString("es-US", { hour: "2-digit", minute: "2-digit", timeZone });
-}
+export const clockTime = formatClock;
 
 export function ageLabel(minutes: number): string {
-  if (minutes < 1) return "ahora";
-  if (minutes < 60) return `hace ${minutes} min`;
-  if (minutes < 60 * 24) return `hace ${Math.floor(minutes / 60)} h`;
-  return `hace ${Math.floor(minutes / (60 * 24))} d`;
+  if (minutes < 1) return i18n.t("attendance:age.now");
+  if (minutes < 60) return i18n.t("attendance:age.minutes", { count: minutes });
+  if (minutes < 60 * 24) return i18n.t("attendance:age.hours", { count: Math.floor(minutes / 60) });
+  return i18n.t("attendance:age.days", { count: Math.floor(minutes / (60 * 24)) });
 }
 
-export const SHIFT_STATUS_LABELS: Record<string, string> = {
-  upcoming: "Por empezar",
-  pending: "Pendiente de ingreso",
-  in_progress: "En turno",
-  completed: "Cumplido",
-  late: "Llegó tarde",
-  early_departure: "Salió antes",
-  late_and_early: "Tarde y salió antes",
-  incomplete: "Sin salida",
-  missed: "Sin marcación",
-  cancelled: "Cancelado",
-  unscheduled: "Sin turno",
-  unscheduled_open: "Marcó sin turno",
-};
+export const SHIFT_STATUS_LABELS: Record<string, string> = labels("shiftStatus", [
+  "upcoming", "pending", "in_progress", "completed", "late", "early_departure", "late_and_early", "incomplete", "missed",
+  "cancelled", "unscheduled", "unscheduled_open",
+]);
 
 /** Privacidad: borra ya las coordenadas de las marcas de una persona (las horas quedan). */
 export const purgeUserLocations = (userId: string) =>

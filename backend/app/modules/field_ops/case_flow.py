@@ -56,8 +56,8 @@ async def project_for_case(db: AsyncSession, case: Case) -> Project:
     ).scalar_one_or_none()
     if project is None:
         raise InvalidInputError(
-            f"El expediente {case.case_number} no tiene proyecto de instalación.",
-            code="case_without_project",
+            "El expediente {case_number} no tiene proyecto de instalación.",
+            code="case_without_project", params={"case_number": case.case_number},
         )
     return project
 

@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import "../billing/billing.css";
@@ -43,7 +45,9 @@ type Tab = "invoices" | "payments" | "suppliers" | "aging" | "settings";
 const CHIP: Record<SupplierInvoice["status"], string> = {
   pending_approval: "is-preparing", approved: "is-submitted", partially_paid: "is-partial", paid: "is-paid", void: "is-void",
 };
-const CAPACIDAD: Record<string, string> = { approve: "Autoriza pagos", accounting: "Contabilidad", paid_now: "Pagada al momento" };
+const CAPACIDADES = ["approve", "accounting", "paid_now"];
+/** Nombre de la capacidad de aprobación (quién falta o quién aprobó). */
+const capacidad = (t: TFunction<"finance">, c: string) => (CAPACIDADES.includes(c) ? t(`ap.capacity.${c}` as never) : c);
 
 /**
  * Proveedores y cuentas por pagar. Contabilidad registra facturas y pagos;
@@ -51,22 +55,23 @@ const CAPACIDAD: Record<string, string> = { approve: "Autoriza pagos", accountin
  * necesita las dos aprobaciones (respuesta del cliente 2.1).
  */
 export function PayablesPage() {
+  const { t } = useTranslation("finance");
   const { hasPermission } = useAuth();
   const params = new URLSearchParams(window.location.search);
   const [tab, setTab] = useState<Tab>((params.get("tab") as Tab) || "invoices");
-  const tabs: [Tab, string][] = [["invoices", "Facturas"], ["payments", "Pagos"], ["suppliers", "Proveedores"], ["aging", "Antigüedad"],
-    ...(hasPermission("payables.approve") ? [["settings", "Ajustes"] as [Tab, string]] : [])];
+  const tabs: [Tab, string][] = [["invoices", t("ap.tab.invoices")], ["payments", t("ap.tab.payments")], ["suppliers", t("ap.tab.suppliers")], ["aging", t("ap.tab.aging")],
+    ...(hasPermission("payables.approve") ? [["settings", t("ap.tab.settings")] as [Tab, string]] : [])];
   return (
     <div className="billing-page notices-page fin-page">
       <header className="billing-head">
         <div>
-          <h1>Proveedores y pagos</h1>
-          <p>Lo que se le debe a proveedores y contratistas: facturas, aprobaciones, pagos y vencimientos.</p>
+          <h1>{t("ap.title")}</h1>
+          <p>{t("ap.lead")}</p>
         </div>
         {hasPermission("accounting.export") && (
           <div className="acta-actions">
-            <button type="button" className="acta-btn is-quiet" onClick={() => downloadFile("/payables/export.csv", "facturas-proveedores.csv", { kind: "invoices" })}>Exportar facturas (CSV)</button>
-            <button type="button" className="acta-btn is-quiet" onClick={() => downloadFile("/payables/export.csv", "pagos-proveedores.csv", { kind: "payments" })}>Exportar pagos (CSV)</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => downloadFile("/payables/export.csv", "vendor-bills.csv", { kind: "invoices" })}>{t("ap.exportBills")}</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => downloadFile("/payables/export.csv", "vendor-payments.csv", { kind: "payments" })}>{t("ap.exportPayments")}</button>
           </div>
         )}
       </header>
@@ -85,8 +90,9 @@ export function PayablesPage() {
 // ---------------------------------------------------------------------------
 
 function Invoices() {
+  const { t, i18n } = useTranslation("finance");
   const { hasPermission } = useAuth();
-  const { data: cat } = useQuery({ queryKey: ["payables-catalogs"], queryFn: payablesCatalogs, staleTime: Infinity });
+  const { data: cat } = useQuery({ queryKey: ["payables-catalogs", i18n.language], queryFn: payablesCatalogs, staleTime: Infinity });
   const [filtro, setFiltro] = useState("open");
   const [nueva, setNueva] = useState(false);
   const params = filtro === "overdue" ? { overdue: true } : filtro === "soon" ? { status: "open", due_within_days: 7 } : { status: filtro || undefined };
@@ -95,47 +101,47 @@ function Invoices() {
     <>
       <article className="acta">
         <div className="notices-toolbar">
-          <select aria-label="Filtro" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
-            <option value="open">Con saldo (por aprobar, aprobadas, parciales)</option>
-            <option value="pending_approval">Por aprobar</option>
-            <option value="soon">Vencen en 7 días</option>
-            <option value="overdue">Vencidas</option>
-            <option value="paid">Pagadas</option>
-            <option value="void">Anuladas</option>
-            <option value="">Todas</option>
+          <select aria-label={t("ap.filter")} value={filtro} onChange={(e) => setFiltro(e.target.value)}>
+            <option value="open">{t("ap.f.open")}</option>
+            <option value="pending_approval">{t("ap.f.pending_approval")}</option>
+            <option value="soon">{t("ap.f.soon")}</option>
+            <option value="overdue">{t("ap.f.overdue")}</option>
+            <option value="paid">{t("ap.f.paid")}</option>
+            <option value="void">{t("ap.f.void")}</option>
+            <option value="">{t("ap.f.all")}</option>
           </select>
-          {hasPermission("payables.manage") && !nueva && <button type="button" className="acta-btn is-primary" onClick={() => setNueva(true)}>Registrar factura</button>}
+          {hasPermission("payables.manage") && !nueva && <button type="button" className="acta-btn is-primary" onClick={() => setNueva(true)}>{t("ap.recordBill")}</button>}
         </div>
         {nueva && <NewInvoice onClose={() => setNueva(false)} />}
-        <PaginatedTable list={lista} getRowKey={(i) => i.id} emptyMessage="No hay facturas con este filtro."
+        <PaginatedTable list={lista} getRowKey={(i) => i.id} emptyMessage={t("ap.noBills")}
           rowClassName={(i) => (i.overdue_days > 0 ? "fin-overdue" : undefined)}
           expandable={{ render: (i) => <InvoiceDetail inv={i} /> }}
           columns={[
-            { key: "proveedor", header: "Proveedor · factura", render: (i, fila) => (
+            { key: "proveedor", header: t("ap.vendorBill"), render: (i, fila) => (
               <>
                 <button type="button" className="acta-link fin-rowlink" aria-expanded={fila.expanded} onClick={fila.toggle}>
                   <strong>{i.supplier_name}</strong></button>
-                <small>Factura {i.number} · {fecha(i.invoice_date)}</small>
+                <small>{t("ap.billNumber", { number: i.number })} · {fecha(i.invoice_date)}</small>
               </>
             ) },
-            { key: "vence", header: "Vence", render: (i) => (
+            { key: "vence", header: t("ap.due"), render: (i) => (
               <>
-                {fecha(i.due_date)}{i.overdue_days > 0 && <small className="notices-error">vencida hace {i.overdue_days} días</small>}
-                {i.scheduled_payment_date && <small>pago programado {fecha(i.scheduled_payment_date)}</small>}
+                {fecha(i.due_date)}{i.overdue_days > 0 && <small className="notices-error">{t("ap.overdueAgo", { count: i.overdue_days })}</small>}
+                {i.scheduled_payment_date && <small>{t("ap.scheduledPayment", { date: fecha(i.scheduled_payment_date) })}</small>}
               </>
             ) },
-            { key: "total", header: "Total", className: "mono", render: (i) => money(i.total) },
-            { key: "saldo", header: "Saldo", className: "mono", render: (i) => money(i.balance) },
-            { key: "estado", header: "Estado", render: (i) => (
+            { key: "total", header: t("ap.total"), className: "mono", render: (i) => money(i.total) },
+            { key: "saldo", header: t("ap.balance"), className: "mono", render: (i) => money(i.balance) },
+            { key: "estado", header: t("ap.status"), render: (i) => (
               <>
                 <span className={`billing-chip ${CHIP[i.status]}`}>{cat?.invoice_statuses[i.status] ?? i.status}</span>
-                {i.approvals_missing.length > 0 && <small>Falta: {i.approvals_missing.map((c) => CAPACIDAD[c]).join(" y ")}</small>}
+                {i.approvals_missing.length > 0 && <small>{t("ap.missing", { who: i.approvals_missing.map((c) => capacidad(t, c)).join(` ${t("ap.and")} `) })}</small>}
               </>
             ) },
             { key: "acciones", header: "", render: (i, fila) => (
               <RowActions>
                 <ApproveInvoice inv={i} />
-                <RowAction onClick={fila.toggle}>{fila.expanded ? "Ocultar" : "Detalle"}</RowAction>
+                <RowAction onClick={fila.toggle}>{fila.expanded ? t("ap.hide") : t("ap.detail")}</RowAction>
               </RowActions>
             ) },
           ]} />
@@ -146,6 +152,7 @@ function Invoices() {
 
 /** «Aprobar», solo si a esta persona le toca una de las aprobaciones que faltan. */
 function ApproveInvoice({ inv }: { inv: SupplierInvoice }) {
+  const { t } = useTranslation("finance");
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const aprobar = useMutation({
@@ -157,7 +164,7 @@ function ApproveInvoice({ inv }: { inv: SupplierInvoice }) {
   if (!puedeAprobar) return null;
   return (
     <>
-      <RowAction variant="primary" disabled={aprobar.isPending} onClick={() => aprobar.mutate()}>Aprobar</RowAction>
+      <RowAction variant="primary" disabled={aprobar.isPending} onClick={() => aprobar.mutate()}>{t("ap.approve")}</RowAction>
       {aprobar.isError && <small className="notices-error">{apiErrorMessage(aprobar.error)}</small>}
     </>
   );
@@ -165,8 +172,9 @@ function ApproveInvoice({ inv }: { inv: SupplierInvoice }) {
 
 /** El detalle desplegado de una factura: sus renglones, aprobaciones y acciones. */
 function InvoiceDetail({ inv }: { inv: SupplierInvoice }) {
+  const { t, i18n } = useTranslation("finance");
   const qc = useQueryClient();
-  const { data: cat } = useQuery({ queryKey: ["payables-catalogs"], queryFn: payablesCatalogs, staleTime: Infinity });
+  const { data: cat } = useQuery({ queryKey: ["payables-catalogs", i18n.language], queryFn: payablesCatalogs, staleTime: Infinity });
   const { hasPermission } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [prog, setProg] = useState(inv.scheduled_payment_date ?? "");
@@ -178,27 +186,27 @@ function InvoiceDetail({ inv }: { inv: SupplierInvoice }) {
       {error && <p className="form-error" role="alert">{error}</p>}
       <DataTable rows={inv.lines.map((l, n) => ({ ...l, n }))} isLoading={false} getRowKey={(l) => String(l.n)}
         columns={[
-          { key: "detalle", header: "Detalle", render: (l) => l.description },
-          { key: "tipo", header: "Tipo", render: (l) => cat?.cost_categories[l.category] ?? l.category },
-          { key: "cantidad", header: "Cant.", render: (l) => l.quantity },
-          { key: "costo", header: "Costo", className: "mono", render: (l) => money(l.unit_cost) },
-          { key: "importe", header: "Importe", className: "mono", render: (l) => money(l.amount) },
-          { key: "proyecto", header: "Proyecto", render: (l) => l.project_title ?? "General" },
+          { key: "detalle", header: t("ap.detail"), render: (l) => l.description },
+          { key: "tipo", header: t("ap.type"), render: (l) => cat?.cost_categories[l.category] ?? l.category },
+          { key: "cantidad", header: t("ap.qty"), render: (l) => l.quantity },
+          { key: "costo", header: t("ap.cost"), className: "mono", render: (l) => money(l.unit_cost) },
+          { key: "importe", header: t("ap.amount"), className: "mono", render: (l) => money(l.amount) },
+          { key: "proyecto", header: t("ap.project"), render: (l) => l.project_title ?? t("ap.general") },
         ]}
-        footer={[`Impuestos ${money(inv.tax)} · Envío ${money(inv.shipping)}`, null, null, null, money(inv.total), `Pagado ${money(inv.paid)}`]} />
-      <p className="notices-hint">Aprobaciones: {inv.approvals.length ? inv.approvals.map((a) => `${a.user_name} (${CAPACIDAD[a.capacity] ?? a.capacity}, ${fecha(a.approved_at)})`).join(" · ") : "ninguna"}
-        {inv.void_reason && ` · Anulada: ${inv.void_reason}`}{inv.notes && ` · ${inv.notes}`}</p>
+        footer={[t("ap.taxShipping", { tax: money(inv.tax), shipping: money(inv.shipping) }), null, null, null, money(inv.total), t("ap.paidAmount", { amount: money(inv.paid) })]} />
+      <p className="notices-hint">{t("ap.approvals")} {inv.approvals.length ? inv.approvals.map((a) => `${a.user_name} (${capacidad(t, a.capacity)}, ${fecha(a.approved_at)})`).join(" · ") : t("ap.none")}
+        {inv.void_reason && ` · ${t("ap.voided", { reason: inv.void_reason })}`}{inv.notes && ` · ${inv.notes}`}</p>
       <div className="acta-actions">
-        {inv.has_file && <button type="button" className="acta-link" onClick={() => openFile(`/payables/invoices/${inv.id}/file`)}>Ver factura</button>}
+        {inv.has_file && <button type="button" className="acta-link" onClick={() => openFile(`/payables/invoices/${inv.id}/file`)}>{t("ap.viewBill")}</button>}
         {hasPermission("payables.approve") && ["approved", "partially_paid"].includes(inv.status) && (
           <form className="fin-inline" onSubmit={(e) => { e.preventDefault(); programar.mutate(); }}>
-            <label className="notices-hint" htmlFor={`prog-${inv.id}`}>Programar pago</label>
+            <label className="notices-hint" htmlFor={`prog-${inv.id}`}>{t("ap.schedulePayment")}</label>
             <input id={`prog-${inv.id}`} type="date" value={prog} onChange={(e) => setProg(e.target.value)} />
-            <button type="submit" className="acta-link">Guardar</button>
+            <button type="submit" className="acta-link">{t("common.save")}</button>
           </form>
         )}
         {inv.status !== "void" && inv.paid === "0.00" && (hasPermission("payables.manage") || hasPermission("payables.approve")) && (
-          <button type="button" className="acta-link fin-danger" onClick={async () => { const m = await askText({ title: "Anular", label: "Motivo de la anulación", required: true, confirmLabel: "Anular", danger: true }); if (m?.trim()) anular.mutate(m); }}>Anular</button>
+          <button type="button" className="acta-link fin-danger" onClick={async () => { const m = await askText({ title: t("ap.void"), label: t("ap.voidReason"), required: true, confirmLabel: t("ap.void"), danger: true }); if (m?.trim()) anular.mutate(m); }}>{t("ap.void")}</button>
         )}
       </div>
     </>
@@ -206,8 +214,9 @@ function InvoiceDetail({ inv }: { inv: SupplierInvoice }) {
 }
 
 function NewInvoice({ onClose }: { onClose: () => void }) {
+  const { t, i18n } = useTranslation("finance");
   const qc = useQueryClient();
-  const { data: cat } = useQuery({ queryKey: ["payables-catalogs"], queryFn: payablesCatalogs, staleTime: Infinity });
+  const { data: cat } = useQuery({ queryKey: ["payables-catalogs", i18n.language], queryFn: payablesCatalogs, staleTime: Infinity });
   const proveedores = usePaginatedQuery<Supplier>({ key: ["suppliers", "select"], path: "/payables/suppliers", pageSize: 200, params: { active: true } });
   const [proveedor, setProveedor] = useState("");
   const [numero, setNumero] = useState("");
@@ -237,65 +246,65 @@ function NewInvoice({ onClose }: { onClose: () => void }) {
   const cambiar = (n: number, c: Partial<InvoiceLine>) => setLineas((xs) => xs.map((x, i) => (i === n ? { ...x, ...c } : x)));
   return (
     <form className="fin-form fin-box" onSubmit={(e) => { e.preventDefault(); crear.mutate(); }}>
-      <h3 className="acta-section-title">Nueva factura de proveedor</h3>
+      <h3 className="acta-section-title">{t("ap.newBill")}</h3>
       <div className="fin-row">
-        <div className="form-field"><label className="form-label" htmlFor="ni-sup">Proveedor</label>
+        <div className="form-field"><label className="form-label" htmlFor="ni-sup">{t("ap.vendor")}</label>
           <select id="ni-sup" value={proveedor} onChange={(e) => setProveedor(e.target.value)} required>
-            <option value="">Elige…</option>
+            <option value="">{t("ap.choose")}</option>
             {proveedores.items.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select></div>
-        <div className="form-field"><label className="form-label" htmlFor="ni-num">Número de factura</label>
+        <div className="form-field"><label className="form-label" htmlFor="ni-num">{t("ap.billNumberLabel")}</label>
           <input id="ni-num" value={numero} onChange={(e) => setNumero(e.target.value)} required /></div>
       </div>
       <div className="fin-row">
-        <div className="form-field"><label className="form-label" htmlFor="ni-date">Fecha</label>
+        <div className="form-field"><label className="form-label" htmlFor="ni-date">{t("ap.date")}</label>
           <input id="ni-date" type="date" value={fechaF} onChange={(e) => setFechaF(e.target.value)} required /></div>
-        <div className="form-field"><label className="form-label" htmlFor="ni-due">Vence (vacío = según condiciones del proveedor)</label>
+        <div className="form-field"><label className="form-label" htmlFor="ni-due">{t("ap.dueBlank")}</label>
           <input id="ni-due" type="date" value={vence} onChange={(e) => setVence(e.target.value)} /></div>
       </div>
-      <label className="billing-check"><input type="checkbox" checked={conLineas} onChange={(e) => setConLineas(e.target.checked)} /> Detalle por líneas (para cargar cada costo a su proyecto)</label>
+      <label className="billing-check"><input type="checkbox" checked={conLineas} onChange={(e) => setConLineas(e.target.checked)} /> {t("ap.byLines")}</label>
       {conLineas ? (
         <div className="fin-lines-edit">
           {lineas.map((l, n) => (
             <div key={n} className="fin-line">
-              <input aria-label="Detalle" placeholder="Detalle (producto o servicio)" value={l.description} onChange={(e) => cambiar(n, { description: e.target.value })} />
-              <select aria-label="Tipo de costo" value={l.category} onChange={(e) => cambiar(n, { category: e.target.value })}>
+              <input aria-label={t("ap.detail")} placeholder={t("ap.detailPlaceholder")} value={l.description} onChange={(e) => cambiar(n, { description: e.target.value })} />
+              <select aria-label={t("ap.costType")} value={l.category} onChange={(e) => cambiar(n, { category: e.target.value })}>
                 {Object.entries(cat?.cost_categories ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
-              <input aria-label="Cantidad" inputMode="decimal" value={l.quantity} onChange={(e) => cambiar(n, { quantity: e.target.value })} />
-              <input aria-label="Costo unitario" inputMode="decimal" placeholder="Costo" value={l.unit_cost} onChange={(e) => cambiar(n, { unit_cost: e.target.value })} />
-              <ProjectPicker id={`ln-${n}`} label="Proyecto" value={l.project_id} onChange={(id) => cambiar(n, { project_id: id })} />
-              <button type="button" className="acta-link fin-danger" onClick={() => setLineas((xs) => xs.filter((_, i) => i !== n))} disabled={lineas.length === 1}>Quitar</button>
+              <input aria-label={t("ap.quantity")} inputMode="decimal" value={l.quantity} onChange={(e) => cambiar(n, { quantity: e.target.value })} />
+              <input aria-label={t("ap.unitCost")} inputMode="decimal" placeholder={t("ap.cost")} value={l.unit_cost} onChange={(e) => cambiar(n, { unit_cost: e.target.value })} />
+              <ProjectPicker id={`ln-${n}`} label={t("ap.project")} value={l.project_id} onChange={(id) => cambiar(n, { project_id: id })} />
+              <button type="button" className="acta-link fin-danger" onClick={() => setLineas((xs) => xs.filter((_, i) => i !== n))} disabled={lineas.length === 1}>{t("ap.remove")}</button>
             </div>
           ))}
-          <button type="button" className="acta-btn is-quiet" onClick={() => setLineas((xs) => [...xs, { description: "", category: "materials", quantity: "1", unit_cost: "", project_id: null }])}>+ Línea</button>
+          <button type="button" className="acta-btn is-quiet" onClick={() => setLineas((xs) => [...xs, { description: "", category: "materials", quantity: "1", unit_cost: "", project_id: null }])}>{t("ap.addLine")}</button>
         </div>
       ) : (
         <div className="fin-row">
-          <div className="form-field"><label className="form-label" htmlFor="ni-total">Total de la factura</label>
+          <div className="form-field"><label className="form-label" htmlFor="ni-total">{t("ap.billTotal")}</label>
             <input id="ni-total" inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} required /></div>
           <ProjectPicker id="ni-proj" value={proyecto} onChange={setProyecto} />
         </div>
       )}
       <div className="fin-row">
-        <div className="form-field"><label className="form-label" htmlFor="ni-tax">Impuestos</label>
+        <div className="form-field"><label className="form-label" htmlFor="ni-tax">{t("ap.taxes")}</label>
           <input id="ni-tax" inputMode="decimal" placeholder="0.00" value={impuesto} onChange={(e) => setImpuesto(e.target.value)} /></div>
-        <div className="form-field"><label className="form-label" htmlFor="ni-ship">Envío</label>
+        <div className="form-field"><label className="form-label" htmlFor="ni-ship">{t("ap.shipping")}</label>
           <input id="ni-ship" inputMode="decimal" placeholder="0.00" value={envio} onChange={(e) => setEnvio(e.target.value)} /></div>
       </div>
-      <p className="notices-hint">Total: <strong>{money(totalCalc)}</strong></p>
-      <div className="form-field"><label className="form-label" htmlFor="ni-file">PDF o foto de la factura (opcional)</label>
+      <p className="notices-hint">{t("ap.totalLabel")} <strong>{money(totalCalc)}</strong></p>
+      <div className="form-field"><label className="form-label" htmlFor="ni-file">{t("ap.billFile")}</label>
         <input id="ni-file" type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} /></div>
-      <label className="billing-check"><input type="checkbox" checked={pagadaYa} onChange={(e) => setPagadaYa(e.target.checked)} /> Ya se pagó al comprar (contado o tarjeta)</label>
+      <label className="billing-check"><input type="checkbox" checked={pagadaYa} onChange={(e) => setPagadaYa(e.target.checked)} /> {t("ap.paidAtPurchase")}</label>
       {pagadaYa && (
-        <select aria-label="Forma de pago" value={metodo} onChange={(e) => setMetodo(e.target.value)}>
+        <select aria-label={t("ap.paymentMethod")} value={metodo} onChange={(e) => setMetodo(e.target.value)}>
           {Object.entries(cat?.payment_methods ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       )}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="acta-actions">
-        <button type="submit" className="acta-btn is-primary" disabled={crear.isPending || !proveedor || !numero.trim()}>{crear.isPending ? "Guardando…" : "Registrar factura"}</button>
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cancelar</button>
+        <button type="submit" className="acta-btn is-primary" disabled={crear.isPending || !proveedor || !numero.trim()}>{crear.isPending ? t("ap.saving") : t("ap.recordBill")}</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("common.cancel")}</button>
       </div>
     </form>
   );
@@ -306,25 +315,26 @@ function NewInvoice({ onClose }: { onClose: () => void }) {
 // ---------------------------------------------------------------------------
 
 function Payments() {
+  const { t } = useTranslation("finance");
   const { hasPermission } = useAuth();
   const lista = usePaginatedQuery<SupplierPayment>({ key: ["supplier-payments"], path: "/payables/payments", pageSize: 20 });
   const [nuevo, setNuevo] = useState(false);
   return (
     <article className="acta">
       <div className="notices-toolbar">
-        <p className="acta-lead">La plataforma no paga: aquí se registra el pago hecho por fuera (cheque, ACH, tarjeta…).</p>
-        {hasPermission("payables.manage") && !nuevo && <button type="button" className="acta-btn is-primary" onClick={() => setNuevo(true)}>Registrar pago</button>}
+        <p className="acta-lead">{t("ap.platformNote")}</p>
+        {hasPermission("payables.manage") && !nuevo && <button type="button" className="acta-btn is-primary" onClick={() => setNuevo(true)}>{t("ap.recordPayment")}</button>}
       </div>
       {nuevo && <NewPayment onClose={() => setNuevo(false)} />}
-      <PaginatedTable list={lista} getRowKey={(p) => p.id} emptyMessage="Sin pagos registrados."
+      <PaginatedTable list={lista} getRowKey={(p) => p.id} emptyMessage={t("ap.noPayments")}
         columns={[
-          { key: "fecha", header: "Fecha", render: (p) => fecha(p.paid_on) },
-          { key: "proveedor", header: "Proveedor", render: (p) => p.supplier_name },
-          { key: "monto", header: "Monto", className: "mono", render: (p) => money(p.amount) },
-          { key: "forma", header: "Forma", render: (p) => <>{p.method_label}{p.reference && <small>{p.reference}</small>}</> },
-          { key: "facturas", header: "Facturas", render: (p) => p.allocations.length },
+          { key: "fecha", header: t("ap.date"), render: (p) => fecha(p.paid_on) },
+          { key: "proveedor", header: t("ap.vendor"), render: (p) => p.supplier_name },
+          { key: "monto", header: t("ap.amountCol"), className: "mono", render: (p) => money(p.amount) },
+          { key: "forma", header: t("ap.method"), render: (p) => <>{p.method_label}{p.reference && <small>{p.reference}</small>}</> },
+          { key: "facturas", header: t("ap.bills"), render: (p) => p.allocations.length },
           { key: "acciones", header: "", render: (p) => p.has_file && (
-            <RowActions><RowAction onClick={() => openFile(`/payables/payments/${p.id}/file`)}>Comprobante</RowAction></RowActions>
+            <RowActions><RowAction onClick={() => openFile(`/payables/payments/${p.id}/file`)}>{t("ap.voucher")}</RowAction></RowActions>
           ) },
         ]} />
     </article>
@@ -332,8 +342,9 @@ function Payments() {
 }
 
 function NewPayment({ onClose }: { onClose: () => void }) {
+  const { t, i18n } = useTranslation("finance");
   const qc = useQueryClient();
-  const { data: cat } = useQuery({ queryKey: ["payables-catalogs"], queryFn: payablesCatalogs, staleTime: Infinity });
+  const { data: cat } = useQuery({ queryKey: ["payables-catalogs", i18n.language], queryFn: payablesCatalogs, staleTime: Infinity });
   const proveedores = usePaginatedQuery<Supplier>({ key: ["suppliers", "select"], path: "/payables/suppliers", pageSize: 200, params: { active: true } });
   const [proveedor, setProveedor] = useState("");
   const { data: facturas } = useQuery({ queryKey: ["open-invoices", proveedor], queryFn: () => openInvoices(proveedor), enabled: !!proveedor });
@@ -355,49 +366,49 @@ function NewPayment({ onClose }: { onClose: () => void }) {
   });
   return (
     <form className="fin-form fin-box" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
-      <h3 className="acta-section-title">Registrar pago</h3>
+      <h3 className="acta-section-title">{t("ap.recordPayment")}</h3>
       <div className="fin-row">
-        <div className="form-field"><label className="form-label" htmlFor="np-sup">Proveedor</label>
+        <div className="form-field"><label className="form-label" htmlFor="np-sup">{t("ap.vendor")}</label>
           <select id="np-sup" value={proveedor} onChange={(e) => setProveedor(e.target.value)} required>
-            <option value="">Elige…</option>
+            <option value="">{t("ap.choose")}</option>
             {proveedores.items.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select></div>
-        <div className="form-field"><label className="form-label" htmlFor="np-date">Fecha del pago</label>
+        <div className="form-field"><label className="form-label" htmlFor="np-date">{t("ap.paymentDate")}</label>
           <input id="np-date" type="date" max={today()} value={fechaP} onChange={(e) => setFechaP(e.target.value)} required /></div>
       </div>
-      {proveedor && (pagables.length === 0 ? <p className="acta-empty">Este proveedor no tiene facturas aprobadas con saldo.</p> : (
+      {proveedor && (pagables.length === 0 ? <p className="acta-empty">{t("ap.noPayableBills")}</p> : (
         <DataTable rows={pagables} isLoading={false} getRowKey={(f) => f.id}
           columns={[
-            { key: "factura", header: "Factura", render: (f) => f.number },
-            { key: "vence", header: "Vence", render: (f) => fecha(f.due_date) },
-            { key: "saldo", header: "Saldo", className: "mono", render: (f) => money(f.balance) },
-            { key: "pagar", header: "Pagar ahora", render: (f) => (
+            { key: "factura", header: t("ap.bill"), render: (f) => f.number },
+            { key: "vence", header: t("ap.due"), render: (f) => fecha(f.due_date) },
+            { key: "saldo", header: t("ap.balance"), className: "mono", render: (f) => money(f.balance) },
+            { key: "pagar", header: t("ap.payNow"), render: (f) => (
               <div className="fin-inline">
-                <input aria-label={`Monto para ${f.number}`} inputMode="decimal" value={montos[f.id] ?? ""} onChange={(e) => setMontos({ ...montos, [f.id]: e.target.value })} />
-                <RowAction onClick={() => setMontos({ ...montos, [f.id]: f.balance })}>Todo</RowAction>
+                <input aria-label={t("ap.amountFor", { number: f.number })} inputMode="decimal" value={montos[f.id] ?? ""} onChange={(e) => setMontos({ ...montos, [f.id]: e.target.value })} />
+                <RowAction onClick={() => setMontos({ ...montos, [f.id]: f.balance })}>{t("ap.all")}</RowAction>
               </div>
             ) },
           ]} />
       ))}
       <div className="fin-row">
-        <div className="form-field"><label className="form-label" htmlFor="np-met">Forma de pago</label>
+        <div className="form-field"><label className="form-label" htmlFor="np-met">{t("ap.paymentMethod")}</label>
           <select id="np-met" value={metodo} onChange={(e) => setMetodo(e.target.value)}>
             {Object.entries(cat?.payment_methods ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select></div>
-        <div className="form-field"><label className="form-label" htmlFor="np-ref">Número de cheque o referencia</label>
+        <div className="form-field"><label className="form-label" htmlFor="np-ref">{t("ap.checkOrRef")}</label>
           <input id="np-ref" value={ref} onChange={(e) => setRef(e.target.value)} /></div>
       </div>
       <div className="fin-row">
-        <div className="form-field"><label className="form-label" htmlFor="np-acc">Cuenta de la que salió</label>
-          <input id="np-acc" value={cuenta} placeholder="Ej.: Chase operativa" onChange={(e) => setCuenta(e.target.value)} /></div>
-        <div className="form-field"><label className="form-label" htmlFor="np-file">Comprobante (opcional)</label>
+        <div className="form-field"><label className="form-label" htmlFor="np-acc">{t("ap.fromAccount")}</label>
+          <input id="np-acc" value={cuenta} placeholder={t("ap.fromAccountPlaceholder")} onChange={(e) => setCuenta(e.target.value)} /></div>
+        <div className="form-field"><label className="form-label" htmlFor="np-file">{t("ap.voucherOptional")}</label>
           <input id="np-file" type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} /></div>
       </div>
-      <p className="notices-hint">Total del pago: <strong>{money(total)}</strong></p>
+      <p className="notices-hint">{t("ap.paymentTotal")} <strong>{money(total)}</strong></p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="acta-actions">
-        <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || total <= 0}>{guardar.isPending ? "Guardando…" : "Registrar pago"}</button>
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cancelar</button>
+        <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || total <= 0}>{guardar.isPending ? t("ap.saving") : t("ap.recordPayment")}</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("common.cancel")}</button>
       </div>
     </form>
   );
@@ -408,6 +419,7 @@ function NewPayment({ onClose }: { onClose: () => void }) {
 // ---------------------------------------------------------------------------
 
 function Suppliers() {
+  const { t } = useTranslation("finance");
   const { hasPermission } = useAuth();
   const puede = hasPermission("suppliers.manage") || hasPermission("payables.approve");
   const [q, setQ] = useState("");
@@ -418,37 +430,38 @@ function Suppliers() {
   return (
     <article className="acta">
       <div className="notices-toolbar">
-        <input aria-label="Buscar proveedor" placeholder="Buscar proveedor o contacto" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input aria-label={t("ap.searchVendor")} placeholder={t("ap.searchVendorPlaceholder")} value={q} onChange={(e) => setQ(e.target.value)} />
         {puede && <div className="acta-actions">
-          <button type="button" className="acta-btn is-quiet" onClick={() => setImportar(!importar)}>Importar CSV</button>
-          <button type="button" className="acta-btn is-primary" onClick={() => setEdit("new")}>Nuevo proveedor</button>
+          <button type="button" className="acta-btn is-quiet" onClick={() => setImportar(!importar)}>{t("ap.importCsv")}</button>
+          <button type="button" className="acta-btn is-primary" onClick={() => setEdit("new")}>{t("ap.newVendor")}</button>
         </div>}
       </div>
       {importar && <ImportSuppliers onClose={() => setImportar(false)} />}
       {edit && <SupplierForm initial={edit === "new" ? {} : edit} onClose={() => setEdit(null)} />}
-      <PaginatedTable list={lista} getRowKey={(s) => s.id} emptyMessage="Sin proveedores."
+      <PaginatedTable list={lista} getRowKey={(s) => s.id} emptyMessage={t("ap.noVendors")}
         rowClassName={(s) => (s.active ? undefined : "fin-inactive")}
         columns={[
-          { key: "proveedor", header: "Proveedor", render: (s) => <><strong>{s.name}</strong><small>{s.legal_name ?? ""}{s.tax_id ? ` · EIN ${s.tax_id}` : ""}</small></> },
-          { key: "contacto", header: "Contacto", render: (s) => <>{s.contact_name}<small>{[s.phone, s.email].filter(Boolean).join(" · ")}</small></> },
-          { key: "condiciones", header: "Condiciones", render: (s) => (s.payment_terms_days === 0 ? "Contado" : `Net ${s.payment_terms_days}`) },
-          { key: "documentos", header: "Documentos", render: (s) => (
+          { key: "proveedor", header: t("ap.vendor"), render: (s) => <><strong>{s.name}</strong><small>{s.legal_name ?? ""}{s.tax_id ? ` · EIN ${s.tax_id}` : ""}</small></> },
+          { key: "contacto", header: t("ap.contact"), render: (s) => <>{s.contact_name}<small>{[s.phone, s.email].filter(Boolean).join(" · ")}</small></> },
+          { key: "condiciones", header: t("ap.terms"), render: (s) => (s.payment_terms_days === 0 ? t("ap.cash") : `Net ${s.payment_terms_days}`) },
+          { key: "documentos", header: t("ap.documents"), render: (s) => (
             <>
               <small>W-9 {s.w9_on_file ? "✓" : "—"}</small>
-              {s.license_expires_on && <small>Licencia vence {fecha(s.license_expires_on)}</small>}
-              {s.insurance_expires_on && <small>Seguro vence {fecha(s.insurance_expires_on)}</small>}
+              {s.license_expires_on && <small>{t("ap.licenseExpires", { date: fecha(s.license_expires_on) })}</small>}
+              {s.insurance_expires_on && <small>{t("ap.insuranceExpires", { date: fecha(s.insurance_expires_on) })}</small>}
             </>
           ) },
-          { key: "saldo", header: "Saldo", className: "mono", render: (s) => money(s.balance) },
-          { key: "acciones", header: "", render: (s) => puede && <RowActions><RowAction onClick={() => setEdit(s)}>Editar</RowAction></RowActions> },
+          { key: "saldo", header: t("ap.balance"), className: "mono", render: (s) => money(s.balance) },
+          { key: "acciones", header: "", render: (s) => puede && <RowActions><RowAction onClick={() => setEdit(s)}>{t("ap.edit")}</RowAction></RowActions> },
         ]} />
     </article>
   );
 }
 
 function SupplierForm({ initial, onClose }: { initial: Partial<Supplier>; onClose: () => void }) {
+  const { t, i18n } = useTranslation("finance");
   const qc = useQueryClient();
-  const { data: cat } = useQuery({ queryKey: ["payables-catalogs"], queryFn: payablesCatalogs, staleTime: Infinity });
+  const { data: cat } = useQuery({ queryKey: ["payables-catalogs", i18n.language], queryFn: payablesCatalogs, staleTime: Infinity });
   const { data: detalle } = useQuery({ queryKey: ["supplier", initial.id], queryFn: () => getSupplier(initial.id!), enabled: !!initial.id });
   const [s, setS] = useState<Partial<Supplier>>({ payment_terms_days: 30, kinds: [], states: [], active: true, w9_on_file: false, ...initial });
   const { hasPermission } = useAuth();
@@ -467,86 +480,87 @@ function SupplierForm({ initial, onClose }: { initial: Partial<Supplier>; onClos
   );
   return (
     <form className="fin-form fin-box" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
-      <h3 className="acta-section-title">{initial.id ? `Editar ${initial.name}` : "Nuevo proveedor"}</h3>
-      <div className="fin-row">{txt("name", "Nombre comercial", { required: true })}{txt("legal_name", "Razón social")}</div>
-      <div className="fin-row">{txt("tax_id", "Tax ID / EIN")}{txt("contact_name", "Persona de contacto")}</div>
-      <div className="fin-row">{txt("phone", "Teléfono")}{txt("email", "Correo")}</div>
-      {txt("address", "Dirección")}
-      <div className="form-field"><span className="form-label">Tipo</span>
+      <h3 className="acta-section-title">{initial.id ? t("ap.editVendor", { name: initial.name }) : t("ap.newVendor")}</h3>
+      <div className="fin-row">{txt("name", t("ap.tradeName"), { required: true })}{txt("legal_name", t("ap.legalName"))}</div>
+      <div className="fin-row">{txt("tax_id", "Tax ID / EIN")}{txt("contact_name", t("ap.contactPerson"))}</div>
+      <div className="fin-row">{txt("phone", t("ap.phone"))}{txt("email", t("ap.email"))}</div>
+      {txt("address", t("ap.address"))}
+      <div className="form-field"><span className="form-label">{t("ap.type")}</span>
         <div className="fin-checks">{Object.entries(cat?.supplier_kinds ?? {}).map(([k, v]) => (
           <label key={k} className="billing-check"><input type="checkbox" checked={(s.kinds ?? []).includes(k)} onChange={() => alternar("kinds", k)} /> {v}</label>))}</div></div>
-      <div className="form-field"><span className="form-label">Estados donde opera</span>
+      <div className="form-field"><span className="form-label">{t("ap.states")}</span>
         <div className="fin-checks">{["CA", "AZ", "NV"].map((st) => (
           <label key={st} className="billing-check"><input type="checkbox" checked={(s.states ?? []).includes(st)} onChange={() => alternar("states", st)} /> {st}</label>))}</div></div>
       <div className="fin-row">
-        <div className="form-field"><label className="form-label" htmlFor="sf-terms">Condiciones de pago (días, 0 = contado)</label>
+        <div className="form-field"><label className="form-label" htmlFor="sf-terms">{t("ap.paymentTerms")}</label>
           <input id="sf-terms" type="number" min={0} max={180} value={s.payment_terms_days ?? 30} onChange={(e) => setS({ ...s, payment_terms_days: Number(e.target.value) })} /></div>
-        <div className="form-field"><label className="form-label" htmlFor="sf-method">Forma de pago habitual</label>
+        <div className="form-field"><label className="form-label" htmlFor="sf-method">{t("ap.usualMethod")}</label>
           <select id="sf-method" value={s.payment_method ?? ""} onChange={(e) => setS({ ...s, payment_method: e.target.value || null })}>
             <option value="">—</option>{Object.entries(cat?.payment_methods ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select></div>
       </div>
       {hasPermission("payables.manage") ? (
-        <div className="form-field"><label className="form-label" htmlFor="sf-bank">Datos bancarios (solo los ve Contabilidad)</label>
+        <div className="form-field"><label className="form-label" htmlFor="sf-bank">{t("ap.bankDetails")}</label>
           <textarea id="sf-bank" rows={2} value={s.bank_details ?? ""} onChange={(e) => setS({ ...s, bank_details: e.target.value || null })} /></div>
       ) : (
-        <p className="fin-note">Datos bancarios: {s.bank_details ? "registrados" : "sin registrar"}. Solo Contabilidad los cambia.</p>
+        <p className="fin-note">{t("ap.bankDetailsNote", { status: s.bank_details ? t("ap.recorded") : t("ap.notRecorded") })}</p>
       )}
-      <div className="fin-row">{txt("license_number", "Licencia de contratista")}
-        <div className="form-field"><label className="form-label" htmlFor="sf-lic">Vence la licencia</label>
+      <div className="fin-row">{txt("license_number", t("ap.contractorLicense"))}
+        <div className="form-field"><label className="form-label" htmlFor="sf-lic">{t("ap.licenseExpiry")}</label>
           <input id="sf-lic" type="date" value={s.license_expires_on ?? ""} onChange={(e) => setS({ ...s, license_expires_on: e.target.value || null })} /></div></div>
       <div className="fin-row">
-        <div className="form-field"><label className="form-label" htmlFor="sf-ins">Vence el seguro</label>
+        <div className="form-field"><label className="form-label" htmlFor="sf-ins">{t("ap.insuranceExpiry")}</label>
           <input id="sf-ins" type="date" value={s.insurance_expires_on ?? ""} onChange={(e) => setS({ ...s, insurance_expires_on: e.target.value || null })} /></div>
-        <label className="billing-check fin-center"><input type="checkbox" checked={!!s.w9_on_file} onChange={(e) => setS({ ...s, w9_on_file: e.target.checked })} /> W-9 recibido</label></div>
-      <div className="form-field"><label className="form-label" htmlFor="sf-notes">Notas</label>
+        <label className="billing-check fin-center"><input type="checkbox" checked={!!s.w9_on_file} onChange={(e) => setS({ ...s, w9_on_file: e.target.checked })} /> {t("ap.w9Received")}</label></div>
+      <div className="form-field"><label className="form-label" htmlFor="sf-notes">{t("ap.notes")}</label>
         <textarea id="sf-notes" rows={2} value={s.notes ?? ""} onChange={(e) => setS({ ...s, notes: e.target.value || null })} /></div>
-      <label className="billing-check"><input type="checkbox" checked={s.active ?? true} onChange={(e) => setS({ ...s, active: e.target.checked })} /> Activo</label>
+      <label className="billing-check"><input type="checkbox" checked={s.active ?? true} onChange={(e) => setS({ ...s, active: e.target.checked })} /> {t("ap.active")}</label>
       {initial.id && (
         <div className="fin-box fin-docs">
-          <strong>Documentos</strong>
-          {(detalle?.documents ?? []).length === 0 ? <p className="acta-empty">Sin documentos.</p> : (
+          <strong>{t("ap.documents")}</strong>
+          {(detalle?.documents ?? []).length === 0 ? <p className="acta-empty">{t("ap.noDocuments")}</p> : (
             <ul>{detalle!.documents!.map((d) => (
               <li key={d.id}><button type="button" className="acta-link" onClick={() => openFile(`/payables/supplier-documents/${d.id}/file`)}>{d.kind_label}</button>
-                {d.expires_on && ` · vence ${fecha(d.expires_on)}`} <small>{d.filename}</small></li>))}</ul>
+                {d.expires_on && ` · ${t("ap.expires", { date: fecha(d.expires_on) })}`} <small>{d.filename}</small></li>))}</ul>
           )}
           <div className="fin-inline">
-            <select aria-label="Tipo de documento" value={doc.kind} onChange={(e) => setDoc({ ...doc, kind: e.target.value })}>
+            <select aria-label={t("ap.documentType")} value={doc.kind} onChange={(e) => setDoc({ ...doc, kind: e.target.value })}>
               {Object.entries(cat?.document_kinds ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
-            <input aria-label="Vence" type="date" value={doc.expires} onChange={(e) => setDoc({ ...doc, expires: e.target.value })} />
-            <input aria-label="Archivo" type="file" accept="image/*,application/pdf" onChange={(e) => setDoc({ ...doc, file: e.target.files?.[0] ?? null })} />
-            <button type="button" className="acta-btn is-quiet" disabled={!doc.file || subir.isPending} onClick={() => subir.mutate()}>Subir</button>
+            <input aria-label={t("ap.due")} type="date" value={doc.expires} onChange={(e) => setDoc({ ...doc, expires: e.target.value })} />
+            <input aria-label={t("ap.file")} type="file" accept="image/*,application/pdf" onChange={(e) => setDoc({ ...doc, file: e.target.files?.[0] ?? null })} />
+            <button type="button" className="acta-btn is-quiet" disabled={!doc.file || subir.isPending} onClick={() => subir.mutate()}>{t("ap.upload")}</button>
           </div>
         </div>
       )}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="acta-actions">
-        <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || !s.name?.trim()}>Guardar</button>
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cancelar</button>
+        <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || !s.name?.trim()}>{t("common.save")}</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("common.cancel")}</button>
       </div>
     </form>
   );
 }
 
 function ImportSuppliers({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation("finance");
   const qc = useQueryClient();
   const [texto, setTexto] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cargar = useMutation({ mutationFn: () => importSuppliers(texto),
-    onSuccess: (r) => { setError(null); setMsg(`${r.created} creados, ${r.skipped} ya existían.${r.invalid.length ? ` Sin nombre: ${r.invalid.join(", ")}` : ""}`); qc.invalidateQueries({ queryKey: ["suppliers"] }); },
+    onSuccess: (r) => { setError(null); setMsg(`${t("ap.importResult", { created: r.created, skipped: r.skipped })}${r.invalid.length ? ` ${t("ap.noName", { rows: r.invalid.join(", ") })}` : ""}`); qc.invalidateQueries({ queryKey: ["suppliers"] }); },
     onError: (e) => setError(apiErrorMessage(e)) });
   return (
     <div className="fin-box fin-form">
-      <p className="acta-lead">Sube el CSV exportado de QuickBooks o Excel. Columnas: nombre, razón social, EIN, contacto, teléfono, correo, dirección, condiciones (días), tipo. Los que ya existen se omiten.</p>
-      <input type="file" accept=".csv,text/csv" aria-label="Archivo CSV" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setTexto(await f.text()); }} />
-      <textarea rows={4} aria-label="Contenido CSV" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={"Nombre,EIN,Teléfono,Condiciones\nFerguson HVAC,12-3456789,(602) 555-0100,30"} />
+      <p className="acta-lead">{t("ap.importHelp")}</p>
+      <input type="file" accept=".csv,text/csv" aria-label={t("ap.csvFile")} onChange={async (e) => { const f = e.target.files?.[0]; if (f) setTexto(await f.text()); }} />
+      <textarea rows={4} aria-label={t("ap.csvContent")} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={t("ap.csvPlaceholder")} />
       {error && <p className="form-error" role="alert">{error}</p>}
       {msg && <p className="info-banner" role="status">{msg}</p>}
       <div className="acta-actions">
-        <button type="button" className="acta-btn is-primary" disabled={!texto.trim() || cargar.isPending} onClick={() => cargar.mutate()}>Importar</button>
-        <button type="button" className="acta-btn is-quiet" onClick={onClose}>Cerrar</button>
+        <button type="button" className="acta-btn is-primary" disabled={!texto.trim() || cargar.isPending} onClick={() => cargar.mutate()}>{t("ap.import")}</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("ap.close")}</button>
       </div>
     </div>
   );
@@ -557,30 +571,32 @@ function ImportSuppliers({ onClose }: { onClose: () => void }) {
 // ---------------------------------------------------------------------------
 
 function AgingView() {
-  const { data } = useQuery({ queryKey: ["payables-aging"], queryFn: payablesAging });
+  const { t, i18n } = useTranslation("finance");
+  const { data } = useQuery({ queryKey: ["payables-aging", i18n.language], queryFn: payablesAging });
   // Reporte calculado completo: se pagina aquí y los totales de arriba suman todo.
   const proveedores = useClientPagination(data?.rows, !data);
-  if (!data) return <p className="acta-empty">Cargando…</p>;
+  if (!data) return <p className="acta-empty">{t("common.loading")}</p>;
   return (
     <article className="acta">
       <div className="fin-kpis">
         {data.buckets.map((b) => <div key={b.key} className={`fin-kpi${b.key !== "current" && Number(data.totals[b.key]) > 0 ? " is-alert" : ""}`}>
           <small>{b.label}</small><strong>{money(data.totals[b.key])}</strong></div>)}
-        <div className="fin-kpi is-total"><small>Total por pagar</small><strong>{money(data.totals.total)}</strong></div>
+        <div className="fin-kpi is-total"><small>{t("ap.totalPayable")}</small><strong>{money(data.totals.total)}</strong></div>
       </div>
-      <PaginatedTable list={proveedores} getRowKey={(r) => r.supplier_id} emptyMessage="No se le debe nada a ningún proveedor."
+      <PaginatedTable list={proveedores} getRowKey={(r) => r.supplier_id} emptyMessage={t("ap.owedNothing")}
         columns={[
-          { key: "proveedor", header: "Proveedor", render: (r) => <><strong>{r.supplier_name}</strong><small>{r.invoices} facturas</small></> },
+          { key: "proveedor", header: t("ap.vendor"), render: (r) => <><strong>{r.supplier_name}</strong><small>{t("ap.billsCount", { count: r.invoices })}</small></> },
           ...data.buckets.map((b) => ({ key: b.key, header: b.label, className: "mono",
             render: (r: (typeof data.rows)[number]) => (Number(r[b.key]) ? money(r[b.key] as string) : "—") })),
-          { key: "total", header: "Total", className: "mono", render: (r) => <strong>{money(r.total)}</strong> },
+          { key: "total", header: t("ap.total"), className: "mono", render: (r) => <strong>{money(r.total)}</strong> },
         ]} />
-      <p className="notices-hint">Al {fecha(data.as_of)}. Vencido = días desde la fecha de vencimiento.</p>
+      <p className="notices-hint">{t("ap.asOf", { date: fecha(data.as_of) })}</p>
     </article>
   );
 }
 
 function SettingsView() {
+  const { t } = useTranslation("finance");
   const qc = useQueryClient();
   const { data } = useQuery({ queryKey: ["finance-settings"], queryFn: getFinanceSettings });
   const [s, setS] = useState<FinanceSettings | null>(null);
@@ -588,22 +604,22 @@ function SettingsView() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { if (data) setS(data); }, [data]);
   const guardar = useMutation({ mutationFn: () => putFinanceSettings(s!), onSuccess: (r) => { qc.setQueryData(["finance-settings"], r); setError(null); setMsg(null); },
-    onError: (e) => { setMsg(null); setError(apiErrorMessage(e)); }, meta: { successMessage: "Ajustes guardados." } });
-  if (!s) return <p className="acta-empty">Cargando…</p>;
+    onError: (e) => { setMsg(null); setError(apiErrorMessage(e)); }, meta: { successMessage: t("ap.settingsSaved") } });
+  if (!s) return <p className="acta-empty">{t("common.loading")}</p>;
   return (
     <article className="acta">
       <form className="fin-form fin-narrow" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
-        <div className="form-field"><label className="form-label" htmlFor="fs-th">Desde este total (USD) la factura necesita dos aprobaciones: Contabilidad y quien autoriza pagos</label>
+        <div className="form-field"><label className="form-label" htmlFor="fs-th">{t("ap.thresholdLabel")}</label>
           <input id="fs-th" inputMode="decimal" value={s.two_approval_threshold} onChange={(e) => setS({ ...s, two_approval_threshold: e.target.value })} /></div>
-        <div className="form-field"><label className="form-label" htmlFor="fs-due">Avisar facturas que vencen en estos días</label>
+        <div className="form-field"><label className="form-label" htmlFor="fs-due">{t("ap.dueAlertLabel")}</label>
           <input id="fs-due" type="number" min={1} max={60} value={s.due_alert_days} onChange={(e) => setS({ ...s, due_alert_days: Number(e.target.value) })} /></div>
-        <div className="form-field"><label className="form-label" htmlFor="fs-doc">Avisar licencias y seguros de proveedores que vencen en estos días</label>
+        <div className="form-field"><label className="form-label" htmlFor="fs-doc">{t("ap.docAlertLabel")}</label>
           <input id="fs-doc" type="number" min={1} max={120} value={s.document_alert_days} onChange={(e) => setS({ ...s, document_alert_days: Number(e.target.value) })} /></div>
-        <div className="form-field"><label className="form-label" htmlFor="fs-max">Monto máximo de un gasto de campo (USD)</label>
+        <div className="form-field"><label className="form-label" htmlFor="fs-max">{t("ap.maxExpenseLabel")}</label>
           <input id="fs-max" inputMode="decimal" value={s.max_expense_amount} onChange={(e) => setS({ ...s, max_expense_amount: e.target.value })} /></div>
         {error && <p className="form-error" role="alert">{error}</p>}
         {msg && <p className="info-banner" role="status">{msg}</p>}
-        <div className="acta-actions"><button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>Guardar</button></div>
+        <div className="acta-actions"><button type="submit" className="acta-btn is-primary" disabled={guardar.isPending}>{t("common.save")}</button></div>
       </form>
     </article>
   );

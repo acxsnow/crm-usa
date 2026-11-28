@@ -1,9 +1,11 @@
 import { Link, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 import "../billing/billing.css";
 import { PaginationControls } from "@/components/PaginationControls";
 import { useAuth } from "@/features/auth/AuthContext";
 import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
+import { formatDateWith } from "@/lib/format";
 import { localISODate, useInstallers } from "./module5Api";
 import type { AgendaRow } from "@/types/fieldOps";
 
@@ -15,7 +17,7 @@ function diasDesdeHoy(dias: number): string {
 }
 
 function diaLargo(iso: string): string {
-  return new Date(`${iso}T12:00:00`).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
+  return formatDateWith(iso, { weekday: "long", day: "numeric", month: "long" });
 }
 
 /** Agrupa filas por fecha de instalación, en el orden en que llegan. */
@@ -36,6 +38,7 @@ function porDia(filas: AgendaRow[]): [string, AgendaRow[]][] {
  * técnico. El servidor aplica los filtros: esconderlos aquí no impediría pedirlos.
  */
 export function AgendaPage() {
+  const { t } = useTranslation("fieldOps");
   const { hasPermission } = useAuth();
   const esDespacho = hasPermission("dispatch.manage");
   // Pestaña y filtros viven en la dirección: al abrir una orden y pulsar
@@ -67,7 +70,7 @@ export function AgendaPage() {
       : { view: "pending", date_to: hastaPendiente, technician_id: tecnico || undefined },
   });
   const filas = lista.items;
-  const nombre = (id: string | null) => tecnicos?.find((t) => t.id === id)?.full_name ?? "Sin asignar";
+  const nombre = (id: string | null) => tecnicos?.find((x) => x.id === id)?.full_name ?? t("agenda.unassigned");
 
   const atrasadas = historial ? [] : filas.filter((f) => f.days_late !== null);
   const deHoy = historial ? [] : filas.filter((f) => f.days_late === null && f.scheduled_date === hoy);
@@ -75,7 +78,7 @@ export function AgendaPage() {
 
   const orden = (fila: AgendaRow) => (
     <li key={fila.project_id} className={fila.days_late !== null ? "agenda-row-late" : undefined}>
-      <Link to={`/projects/${fila.project_id}`} state={{ backTo: `/my-schedule?${params.toString()}`, backLabel: "Agenda" }}>
+      <Link to={`/projects/${fila.project_id}`} state={{ backTo: `/my-schedule?${params.toString()}`, backLabel: t("agenda.myAgenda") }}>
         {fila.title}
       </Link>
       {" · "}
@@ -83,15 +86,15 @@ export function AgendaPage() {
       {esDespacho && <> · {nombre(fila.primary_technician_user_id)}</>}{" "}
       {/* Obra de varios días: tiene más de una jornada en el diario. */}
       {fila.day_count > 1 && (
-        <span className="status-pill">{fila.day_count} jornadas</span>
+        <span className="status-pill">{t("agenda.jobDays", { count: fila.day_count })}</span>
       )}{" "}
       {fila.days_late !== null ? (
         <span className="status-pill status-overdue">
-          ⏱ {fila.days_late === 1 ? "1 día" : `${fila.days_late} días`} de atraso · {diaLargo(fila.scheduled_date ?? "")}
+          ⏱ {t("agenda.lateBy", { count: fila.days_late })} · {diaLargo(fila.scheduled_date ?? "")}
         </span>
       ) : (
         <span className={`status-pill status-${fila.status}`}>
-          {fila.status === "completed" ? "Cerrada" : fila.status === "cancelled" ? "Cancelada" : "Pendiente"}
+          {fila.status === "completed" ? t("agenda.closed") : fila.status === "cancelled" ? t("agenda.canceled") : t("agenda.pending")}
         </span>
       )}
     </li>
@@ -100,56 +103,56 @@ export function AgendaPage() {
   return (
     <div className="list-page agenda-page">
       <div className="page-heading">
-        <h1>{esDespacho ? "Agenda de instalaciones" : "Mi agenda"}</h1>
+        <h1>{esDespacho ? t("agenda.titleDispatch") : t("agenda.titleMine")}</h1>
       </div>
 
-      <nav className="billing-tabs" role="tablist" aria-label="Vista de la agenda">
+      <nav className="billing-tabs" role="tablist" aria-label={t("agenda.viewAria")}>
         <button type="button" role="tab" aria-selected={!historial} className={`billing-tab${!historial ? " is-active" : ""}`}
-          onClick={() => cambiarVista("")}>Pendientes</button>
+          onClick={() => cambiarVista("")}>{t("agenda.tabPending")}</button>
         <button type="button" role="tab" aria-selected={historial} className={`billing-tab${historial ? " is-active" : ""}`}
-          onClick={() => cambiarVista("historial")}>Historial</button>
+          onClick={() => cambiarVista("historial")}>{t("agenda.tabHistory")}</button>
       </nav>
 
       <div className="filter-bar">
         <div className="filter-bar-fields">
           {historial && (
             <div className="filter-bar-field">
-              <label htmlFor="agenda-desde">Desde</label>
+              <label htmlFor="agenda-desde">{t("agenda.from")}</label>
               <input id="agenda-desde" type="date" value={desdeHistorial} onChange={(e) => setFiltro({ desde: e.target.value })} />
             </div>
           )}
           <div className="filter-bar-field">
-            <label htmlFor="agenda-hasta">{historial ? "Hasta" : "Ver hasta"}</label>
+            <label htmlFor="agenda-hasta">{historial ? t("agenda.to") : t("agenda.viewUntil")}</label>
             <input id="agenda-hasta" type="date" value={historial ? hastaHistorial : hastaPendiente}
               min={historial ? undefined : hoy} onChange={(e) => setFiltro({ hasta: e.target.value })} />
           </div>
           {esDespacho && (
             <div className="filter-bar-field">
-              <label htmlFor="agenda-tecnico">Técnico</label>
+              <label htmlFor="agenda-tecnico">{t("agenda.technician")}</label>
               <select id="agenda-tecnico" value={tecnico} onChange={(e) => setFiltro({ tecnico: e.target.value })}>
-                <option value="">Todos</option>
-                {(tecnicos ?? []).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+                <option value="">{t("agenda.all")}</option>
+                {(tecnicos ?? []).map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}
               </select>
             </div>
           )}
         </div>
-        {!historial && <p className="agenda-hint">Lo que falta por hacer. Las órdenes atrasadas salen siempre arriba, sin importar la fecha.</p>}
+        {!historial && <p className="agenda-hint">{t("agenda.hint")}</p>}
       </div>
 
-      {lista.isLoading && <p className="loading-state">Cargando…</p>}
+      {lista.isLoading && <p className="loading-state">{t("agenda.loading")}</p>}
       {!lista.isLoading && filas.length === 0 && (
-        <p className="empty-state">{historial ? "No hay órdenes cerradas en esas fechas." : "Nada pendiente hasta esa fecha. ¡Al día!"}</p>
+        <p className="empty-state">{historial ? t("agenda.emptyHistory") : t("agenda.emptyPending")}</p>
       )}
 
       {atrasadas.length > 0 && (
         <section className="panel agenda-late">
-          <div className="panel-heading"><h3>Atrasadas · {atrasadas.length}</h3></div>
+          <div className="panel-heading"><h3>{t("agenda.late", { count: atrasadas.length })}</h3></div>
           <ul className="plain-list">{atrasadas.map(orden)}</ul>
         </section>
       )}
       {deHoy.length > 0 && (
         <section className="panel agenda-today">
-          <div className="panel-heading"><h3>Hoy · {diaLargo(hoy)}</h3></div>
+          <div className="panel-heading"><h3>{t("agenda.today", { date: diaLargo(hoy) })}</h3></div>
           <ul className="plain-list">{deHoy.map(orden)}</ul>
         </section>
       )}

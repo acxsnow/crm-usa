@@ -15,6 +15,7 @@ from app.modules.accounting.chart import ensure_chart, settings_of
 from app.modules.field_ops.clock import org_today
 from app.modules.users.models import User
 from app.shared.pagination import paginate, pagination_params
+from app.shared.i18n import t
 
 router = APIRouter(prefix="/accounting", tags=["accounting"])
 _read = require_permission("accounting.read")
@@ -191,9 +192,9 @@ async def export_income(date_from: date, date_to: date, db: AsyncSession = Depen
                         current_user: User = Depends(_export)) -> Response:
     await posting.sync(db, organization_id)
     r = await ledger.income_statement(db, organization_id, date_from, date_to)
-    return _csv(ledger.statement_csv("Estado de resultados", f"{date_from} a {date_to}",
-                                     [("Ingresos", r["income"]), ("Costo de ventas", r["cogs"]), ("Gastos", r["expenses"])],
-                                     [("Utilidad bruta", r["gross_profit"]), ("Utilidad neta", r["net_income"])]),
+    return _csv(ledger.statement_csv(t("Estado de resultados"), t("{desde} a {hasta}", desde=date_from, hasta=date_to),
+                                     [(t("Ingresos"), r["income"]), (t("Costo de ventas"), r["cogs"]), (t("Gastos"), r["expenses"])],
+                                     [(t("Utilidad bruta"), r["gross_profit"]), (t("Utilidad neta"), r["net_income"])]),
                 f"estado-de-resultados-{date_from}-{date_to}")
 
 
@@ -204,10 +205,10 @@ async def export_balance(as_of: date | None = None, db: AsyncSession = Depends(g
     await posting.sync(db, organization_id)
     fecha = await _as_of(db, organization_id, as_of)
     r = await ledger.balance_sheet(db, organization_id, fecha)
-    return _csv(ledger.statement_csv("Balance general", str(fecha),
-                                     [("Activos", r["assets"]), ("Pasivos", r["liabilities"]), ("Patrimonio", r["equity"])],
-                                     [("Total activos", r["total_assets"]), ("Utilidad acumulada", r["retained_earnings"]),
-                                      ("Total pasivo y patrimonio", r["total_liabilities_equity"])]), f"balance-general-{fecha}")
+    return _csv(ledger.statement_csv(t("Balance general"), str(fecha),
+                                     [(t("Activos"), r["assets"]), (t("Pasivos"), r["liabilities"]), (t("Patrimonio"), r["equity"])],
+                                     [(t("Total activos"), r["total_assets"]), (t("Utilidad acumulada"), r["retained_earnings"]),
+                                      (t("Total pasivo y patrimonio"), r["total_liabilities_equity"])]), f"balance-general-{fecha}")
 
 
 @router.get("/export/journal.csv")
@@ -216,7 +217,7 @@ async def export_journal(date_from: date, date_to: date, db: AsyncSession = Depe
                          current_user: User = Depends(_export)) -> Response:
     await posting.sync(db, organization_id)
     filas = (await db.execute(ledger.entries_stmt(organization_id, date_from=date_from, date_to=date_to))).scalars().all()
-    salida = [["Fecha", "Número", "Concepto", "Cuenta", "Nombre", "Débito", "Crédito"]]
+    salida = [[t(x) for x in ("Fecha", "Número", "Concepto", "Cuenta", "Nombre", "Débito", "Crédito")]]
     for e in await ledger.entries_out(db, organization_id, list(filas)):
         salida.extend([e["entry_date"], e["number"], e["memo"], l["account_code"], l["account_name"], l["debit"], l["credit"]]
                       for l in e["lines"])
@@ -229,9 +230,10 @@ async def export_tax(year: int = Query(ge=2000, le=2100), db: AsyncSession = Dep
                      current_user: User = Depends(_export)) -> Response:
     await posting.sync(db, organization_id)
     r = await ledger.tax_summary(db, organization_id, year, sensitive=True)
-    salida = [[f"Resumen para impuestos {year}"], [], ["Grupo", "Renglón", "Valor", "Cuentas"]]
+    salida = [[t("Resumen para impuestos {year}", year=year)], [], [t(x) for x in ("Grupo", "Renglón", "Valor", "Cuentas")]]
     salida.extend([f["group"], f["tax_category"], f["amount"], "; ".join(f["accounts"])] for f in r["lines"])
-    salida += [[], ["Utilidad neta", "", r["net_income"]], [], [f"Proveedores para 1099-NEC (desde ${r['threshold_1099']})"],
-               ["Nombre", "TIN", "Dirección", "Pagado", "Falta"]]
+    salida += [[], [t("Utilidad neta"), "", r["net_income"]], [],
+               [t("Proveedores para 1099-NEC (desde ${umbral})", umbral=r["threshold_1099"])],
+               [t(x) for x in ("Nombre", "TIN", "Dirección", "Pagado", "Falta")]]
     salida.extend([c["name"], c["tax_id"], c["address"], c["total_paid"], ", ".join(c["missing"])] for c in r["contractors_1099"])
     return _csv(ledger.to_csv(salida), f"impuestos-{year}")

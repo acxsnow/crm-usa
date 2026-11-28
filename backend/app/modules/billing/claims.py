@@ -150,24 +150,24 @@ async def create_claim(
     cobrables = await case_billable_programs(db, project)
     if cobrables and program_id not in cobrables:
         raise ConflictError(
-            f"{programa.name} no es un programa aprobado del expediente de esta instalación; no se le puede "
+            "{programa} no es un programa aprobado del expediente de esta instalación; no se le puede "
             "cobrar.",
-            code="program_not_of_case",
+            code="program_not_of_case", params={"programa": programa.name},
         )
 
     if any(c.program_id == program_id and c.status != ClaimStatus.withdrawn
            for c in await _claims_of_project(db, project.id)):
         raise ConflictError(
-            f"Esta instalación ya tiene un cobro de {programa.name}. Retíralo si hay que empezar de nuevo.",
-            code="claim_duplicated",
+            "Esta instalación ya tiene un cobro de {programa}. Retíralo si hay que empezar de nuevo.",
+            code="claim_duplicated", params={"programa": programa.name},
         )
 
     tarifa = await program_config.rate_for(db, organization_id=organization_id, program_id=program_id, on=fecha)
     if tarifa is None:
         raise InvalidInputError(
-            f"{programa.name} no tiene tarifa vigente el {fecha.isoformat()} (fecha de la instalación). "
+            "{programa} no tiene tarifa vigente el {fecha} (fecha de la instalación). "
             "Cárgala en la configuración del programa.",
-            code="rate_missing",
+            code="rate_missing", params={"programa": programa.name, "fecha": fecha.isoformat()},
         )
 
     aplican = await program_config.programs_for_address(
@@ -177,9 +177,9 @@ async def create_claim(
     motivo = (override_reason or "").strip() or None
     if jurisdiccion is None and (motivo is None or len(motivo) < MIN_REASON_LENGTH):
         raise InvalidInputError(
-            f"La dirección no está en la zona de {programa.name} en la fecha de la instalación. "
+            "La dirección no está en la zona de {programa} en la fecha de la instalación. "
             "Si el programa acepta el caso, escribe el motivo.",
-            code="program_not_applicable",
+            code="program_not_applicable", params={"programa": programa.name},
         )
 
     case = await case_for_project(db, project)
@@ -199,7 +199,8 @@ async def create_claim(
     except IntegrityError:
         # Otra persona creó el mismo cobro al mismo tiempo (índice único).
         raise ConflictError(
-            f"Esta instalación ya tiene un cobro de {programa.name}.", code="claim_duplicated"
+            "Esta instalación ya tiene un cobro de {programa}.", code="claim_duplicated",
+            params={"programa": programa.name},
         ) from None
 
     invoice = await _issue_invoice(db, claim=claim, project=project, program_name=programa.name)
@@ -309,7 +310,8 @@ async def confirm_manual_check(db, *, organization_id, user, claim_id, code: str
     claim = await _open_claim(db, organization_id, claim_id)
     req = await _manual_requirement(db, claim, code)
     if any(c.code == code for c in claim.checks):
-        raise ConflictError(f"«{req.label}» ya está confirmado.", code="check_already_confirmed")
+        raise ConflictError("«{requisito}» ya está confirmado.", code="check_already_confirmed",
+                            params={"requisito": req.label})
     db.add(RebateClaimCheck(organization_id=organization_id, claim_id=claim.id, code=code,
                             note=(note or "").strip() or None, confirmed_by_user_id=user.id))
     await _audit(db, organization_id, user, "billing.claim_check_confirmed", claim, {"code": code})
@@ -335,8 +337,8 @@ async def _manual_requirement(db, claim, code):
     if req is None:
         raise NotFoundError("Ese requisito no está en el checklist del programa.", code="requirement_not_found")
     if req.kind != "manual":
-        raise InvalidInputError(f"«{req.label}» lo comprueba el sistema; no se confirma a mano.",
-                                code="requirement_is_automatic")
+        raise InvalidInputError("«{requisito}» lo comprueba el sistema; no se confirma a mano.",
+                                code="requirement_is_automatic", params={"requisito": req.label})
     return req
 
 
@@ -353,8 +355,8 @@ async def submit_claim(db, *, organization_id, user, claim_id, portal_reference:
         raise ConflictError("Solo se radica un cobro por radicar o rechazado.", code="claim_not_submittable")
     pendientes = [r["label"] for r in await claim_checklist(db, claim=claim) if not r["met"]]
     if pendientes:
-        raise InvalidInputError("No se puede radicar. Falta: " + "; ".join(pendientes) + ".",
-                                code="claim_requirements_missing")
+        raise InvalidInputError("No se puede radicar. Falta: {faltan}.",
+                                code="claim_requirements_missing", params={"faltan": "; ".join(pendientes)})
     hoy = await org_today(db, organization_id)
     fecha = submitted_on or hoy
     if fecha > hoy:

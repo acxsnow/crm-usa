@@ -81,8 +81,8 @@ async def create_link(db: AsyncSession, *, organization_id: uuid.UUID, user, inv
     if kind == "deposit":
         monto = to_money(amount)
         if monto <= 0 or monto > inv.balance:
-            raise InvalidInputError(f"El anticipo debe ser mayor que cero y hasta el saldo ({inv.balance}).",
-                                    code="invalid_deposit")
+            raise InvalidInputError("El anticipo debe ser mayor que cero y hasta el saldo ({saldo}).",
+                                    code="invalid_deposit", params={"saldo": inv.balance})
     elif kind != "full":
         raise InvalidInputError("Tipo de cobro no válido.", code="invalid_kind")
     for previo in (await db.execute(select(PaymentLink).where(

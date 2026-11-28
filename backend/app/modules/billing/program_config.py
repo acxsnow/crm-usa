@@ -22,8 +22,9 @@ from app.modules.billing.requirements import AUTO_RULES, default_requirements
 from app.modules.cases.models import Program
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
+from app.shared.i18n import N_
 
-JURISDICTION_KINDS = {"city": "Ciudad", "zip": "Código postal"}
+JURISDICTION_KINDS = {"city": N_("Ciudad"), "zip": N_("Código postal")}
 
 
 # ---------------------------------------------------------------------------
@@ -109,10 +110,11 @@ async def add_rate(db, *, organization_id, user, program_id, amount, valid_from:
     for existente in await list_rates(db, organization_id=organization_id, program_id=program_id):
         if _overlaps(existente.valid_from, existente.valid_to, valid_from, valid_to):
             raise ConflictError(
-                f"Ya hay una tarifa vigente entre el {existente.valid_from.isoformat()} y "
-                f"{existente.valid_to.isoformat() if existente.valid_to else 'sin fecha de fin'}. "
+                "Ya hay una tarifa vigente entre el {desde} y {hasta}. "
                 "Cierra esa vigencia antes de agregar otra.",
                 code="rate_period_overlaps",
+                params={"desde": existente.valid_from.isoformat(),
+                        "hasta": existente.valid_to.isoformat() if existente.valid_to else N_("sin fecha de fin")},
             )
     tarifa = ProgramRebateRate(
         organization_id=organization_id, program_id=program_id, amount=monto,
@@ -131,7 +133,7 @@ async def add_rate(db, *, organization_id, user, program_id, amount, valid_from:
 async def close_rate(db, *, organization_id, user, rate_id, valid_to: date) -> ProgramRebateRate:
     """Cierra la vigencia de una tarifa (para cargar la del año siguiente). El
     monto no se edita: los cobros ya creados congelaron el suyo."""
-    tarifa = await _owned(db, ProgramRebateRate, rate_id, organization_id, "La tarifa no existe.", "rate_not_found")
+    tarifa = await _owned(db, ProgramRebateRate, rate_id, organization_id, N_("La tarifa no existe."), "rate_not_found")
     _check_period(tarifa.valid_from, valid_to)
     tarifa.valid_to = valid_to
     await _audit(db, organization_id, user, "billing.rate_closed", tarifa.program_id, {"valid_to": valid_to.isoformat()})
@@ -193,8 +195,8 @@ async def add_jurisdiction(db, *, organization_id, user, program_id, kind: str, 
         if existente.kind == kind and existente.value == normal and _overlaps(
             existente.valid_from, existente.valid_to, valid_from, valid_to
         ):
-            raise ConflictError(f"«{existente.label}» ya está en la jurisdicción para esas fechas.",
-                                code="jurisdiction_duplicated")
+            raise ConflictError("«{etiqueta}» ya está en la jurisdicción para esas fechas.",
+                                code="jurisdiction_duplicated", params={"etiqueta": existente.label})
     j = ProgramJurisdiction(organization_id=organization_id, program_id=program_id, kind=kind, value=normal,
                             label=value.strip(), valid_from=valid_from, valid_to=valid_to)
     db.add(j)
@@ -208,7 +210,7 @@ async def add_jurisdiction(db, *, organization_id, user, program_id, kind: str, 
 
 async def delete_jurisdiction(db, *, organization_id, user, jurisdiction_id) -> None:
     j = await _owned(db, ProgramJurisdiction, jurisdiction_id, organization_id,
-                     "La jurisdicción no existe.", "jurisdiction_not_found")
+                     N_("La jurisdicción no existe."), "jurisdiction_not_found")
     await _audit(db, organization_id, user, "billing.jurisdiction_deleted", j.program_id, {"value": j.value})
     await db.delete(j)
     await db.commit()
@@ -266,7 +268,8 @@ async def add_requirement(db, *, organization_id, user, program_id, label: str, 
     actuales = await list_requirements(db, organization_id=organization_id, program_id=program_id)
     if auto_code:
         if auto_code not in AUTO_RULES:
-            raise InvalidInputError(f"La regla automática «{auto_code}» no existe.", code="unknown_auto_rule")
+            raise InvalidInputError("La regla automática «{regla}» no existe.", code="unknown_auto_rule",
+                                    params={"regla": auto_code})
         code, kind, label = auto_code, "auto", (label or AUTO_RULES[auto_code])
     else:
         if len((label or "").strip()) < 3:
@@ -288,7 +291,7 @@ async def add_requirement(db, *, organization_id, user, program_id, label: str, 
 async def update_requirement(db, *, organization_id, user, requirement_id, changes: dict) -> ProgramClaimRequirement:
     """Activar/desactivar (TECH sin inspección), renombrar o reordenar."""
     req = await _owned(db, ProgramClaimRequirement, requirement_id, organization_id,
-                       "El requisito no existe.", "requirement_not_found")
+                       N_("El requisito no existe."), "requirement_not_found")
     for campo in ("label", "active", "sort_order"):
         if campo in changes and changes[campo] is not None:
             setattr(req, campo, changes[campo])

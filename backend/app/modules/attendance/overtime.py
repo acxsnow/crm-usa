@@ -24,6 +24,7 @@ from app.modules.users.models import User, UserStatus
 from app.shared.audit import record_audit_event
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
+from app.shared.i18n import t
 
 
 async def list_pay_settings(db: AsyncSession, organization_id) -> list[dict]:
@@ -35,7 +36,7 @@ async def list_pay_settings(db: AsyncSession, organization_id) -> list[dict]:
 
 
 def _pay_out(user_id, name: str, tipo: str | None) -> dict:
-    return {"user_id": str(user_id), "name": name, "pay_type": tipo, "pay_type_label": PAY_TYPES.get(tipo),
+    return {"user_id": str(user_id), "name": name, "pay_type": tipo, "pay_type_label": t(PAY_TYPES.get(tipo)) if tipo in PAY_TYPES else None,
             "lunch_included": LUNCH_INCLUDED.get(tipo)}
 
 

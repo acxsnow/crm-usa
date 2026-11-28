@@ -28,6 +28,7 @@ from app.modules.organizations.models import Organization
 from app.shared.audit import record_audit_event
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
+from app.shared.i18n import N_
 from app.shared.files.storage import save_bytes
 from app.shared.files.watermark import (
     VIDEO_MIME_TYPES,
@@ -151,9 +152,9 @@ async def auto_create_project_from_case(db: AsyncSession, *, case, actor_id: uui
         # debería llegar a aprobado; si llega, el mensaje dice qué falta en vez
         # de reventar con un error de base de datos.
         raise InvalidInputError(
-            f"El expediente {case.case_number} no tiene cliente, así que no se "
+            "El expediente {case_number} no tiene cliente, así que no se "
             "puede crear el proyecto de instalación.",
-            code="case_without_customer",
+            code="case_without_customer", params={"case_number": case.case_number},
         )
 
     from app.modules.field_ops.checklist import select_template_for_case
@@ -214,7 +215,8 @@ async def _resolve_evidence_category(
 
     if category is not None and category not in EVIDENCE_CATEGORIES:
         raise InvalidInputError(
-            f"La categoría de evidencia «{category}» no existe.", code="unknown_evidence_category"
+            "La categoría de evidencia «{categoria}» no existe.", code="unknown_evidence_category",
+            params={"categoria": category},
         )
 
     if checklist_item_id is not None:
@@ -236,9 +238,9 @@ async def _resolve_evidence_category(
         if item.evidence_category:
             if category is not None and category != item.evidence_category:
                 raise InvalidInputError(
-                    f"La evidencia de «{item.label}» debe ser de la categoría "
-                    f"«{EVIDENCE_CATEGORIES[item.evidence_category]}».",
+                    "La evidencia de «{label}» debe ser de la categoría «{categoria}».",
                     code="evidence_category_mismatch",
+                    params={"label": item.label, "categoria": EVIDENCE_CATEGORIES[item.evidence_category]},
                 )
             return item.evidence_category
 
@@ -264,9 +266,9 @@ async def upload_evidence(
     mime_type = (file.content_type or "").lower()
     if mime_type not in ALLOWED_EVIDENCE_MIME_TYPES:
         raise InvalidInputError(
-            f"Tipo de archivo no permitido: {mime_type or 'desconocido'}. "
+            "Tipo de archivo no permitido: {tipo}. "
             "Aceptados: fotos (JPEG, PNG, WEBP, HEIC) y videos (MP4, MOV, WEBM).",
-            code="unsupported_evidence_type",
+            code="unsupported_evidence_type", params={"tipo": mime_type or N_("desconocido")},
         )
 
     category = await _resolve_evidence_category(
@@ -279,8 +281,8 @@ async def upload_evidence(
     )
     if existing_count >= MAX_EVIDENCE_PER_PROJECT:
         raise InvalidInputError(
-            f"Este proyecto ya tiene {existing_count} evidencias. El máximo permitido es {MAX_EVIDENCE_PER_PROJECT}.",
-            code="too_many_evidence_files",
+            "Este proyecto ya tiene {cantidad} evidencias. El máximo permitido es {maximo}.",
+            code="too_many_evidence_files", params={"cantidad": existing_count, "maximo": MAX_EVIDENCE_PER_PROJECT},
         )
 
     # Tamaño mientras se recibe y tipo real por contenido (SEG-01, SEG-02).
@@ -411,7 +413,7 @@ async def technician_sign(
         raise NotFoundError("El proyecto no existe.", code="project_not_found")
 
     attestation = await _get_or_create_attestation(db, organization_id=organization_id, project_id=project_id)
-    _ensure_not_signed(attestation.technician_signed_at, "El técnico ya firmó el acta.")
+    _ensure_not_signed(attestation.technician_signed_at, N_("El técnico ya firmó el acta."))
     signature_bytes = decode_signature_png(signature_base64)
     relative_path = save_bytes(
         organization_id=organization_id, subfolder=f"projects/{project_id}/attestation",
@@ -442,7 +444,7 @@ async def customer_sign(
         raise NotFoundError("El proyecto no existe.", code="project_not_found")
 
     attestation = await _get_or_create_attestation(db, organization_id=organization_id, project_id=project_id)
-    _ensure_not_signed(attestation.customer_signed_at, "El cliente ya firmó el acta.")
+    _ensure_not_signed(attestation.customer_signed_at, N_("El cliente ya firmó el acta."))
     signature_bytes = decode_signature_png(signature_base64)
     relative_path = save_bytes(
         organization_id=organization_id, subfolder=f"projects/{project_id}/attestation",
@@ -480,7 +482,7 @@ async def create_customer_signature_request(
     if not customer or not customer.email:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El cliente no tiene un correo registrado.")
     attestation = await _get_or_create_attestation(db, organization_id=organization_id, project_id=project_id)
-    _ensure_not_signed(attestation.customer_signed_at, "El cliente ya firmó el acta.")
+    _ensure_not_signed(attestation.customer_signed_at, N_("El cliente ya firmó el acta."))
     existing = (await db.execute(select(CustomerSignatureToken).where(CustomerSignatureToken.attestation_id == attestation.id))).scalar_one_or_none()
     now = datetime.now(timezone.utc)
     if existing and existing.signed_at is not None:
@@ -509,8 +511,8 @@ async def create_customer_signature_request(
         # aquí dejaba al cliente esperando un correo que nunca llegó.
         from app.shared.errors import ExternalServiceError
 
-        raise ExternalServiceError(f"No se pudo enviar el correo a {customer.email}. Revisa la configuración de correo "
-                                   "e inténtalo de nuevo.", code="email_not_sent")
+        raise ExternalServiceError("No se pudo enviar el correo a {correo}. Revisa la configuración de correo "
+                                   "e inténtalo de nuevo.", code="email_not_sent", params={"correo": customer.email})
     return token
 
 

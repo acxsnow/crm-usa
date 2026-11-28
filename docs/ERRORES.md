@@ -155,3 +155,19 @@ se silenciaba con `except Exception: pass` y nadie se enteraba.
   log como `permission_denied`, junto al `request_id`, para poder
   diagnosticarlo.
 - Los mensajes de sesión inválida y cuenta inactiva también estaban en inglés.
+
+## Mensajes con variables y traducción (plan de idioma, F3)
+
+- El mensaje de un `DomainError` es una **plantilla constante en español** con
+  variables `{nombre}`, y los valores van en `params=`:
+  `InvalidInputError("El rango debe ser de 1 a {maximo} días.", code="invalid_range", params={"maximo": 31})`.
+  Nunca un f-string ni `"..." + valor`: el texto no entraría al catálogo.
+- `exc.message` queda con las variables puestas y en español (logs y pruebas);
+  `exc.template` y `exc.params` son lo que usa el manejador. `domain_detail(exc)`
+  (en `shared/error_handlers.py`) devuelve el texto en el idioma de la petición
+  y también traduce los parámetros de texto (etiquetas de catálogo, listas
+  «a; b; c»).
+- Un texto que llega por variable (`campo`, `requisito`, etiquetas) se marca con
+  `N_()` donde se escribe. Todo mensaje y todo `N_()` está en `app/locales/en.json`
+  con las mismas variables; `tests/test_i18n_catalog.py` lo exige para los
+  módulos de `MODULES_CHECKED` (agregar el módulo ahí al traducirlo).

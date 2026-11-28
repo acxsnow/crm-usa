@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 interface SignaturePadProps {
   onCapture: (dataUrl: string) => void;
@@ -12,6 +13,7 @@ interface SignaturePadProps {
 /** Minimal canvas-based signature capture — technician/customer sign directly
  * in the app (confirmed requirement: replaces the paper signature section). */
 export function SignaturePad({ onCapture, disabled, onDraw, hideCapture }: SignaturePadProps) {
+  const { t } = useTranslation("fieldOps");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawing = useRef(false);
   const traced = useRef(false);
@@ -82,7 +84,7 @@ export function SignaturePad({ onCapture, disabled, onDraw, hideCapture }: Signa
         width={600}
         height={220}
         className="signature-canvas"
-        aria-label="Recuadro para firmar"
+        aria-label={t("pad.aria")}
         style={{ border: "1px solid #d1d5db", borderRadius: 8, background: "white", touchAction: "none", width: "100%", maxWidth: 600, height: "auto" }}
         onPointerDown={start}
         onPointerMove={move}
@@ -91,11 +93,11 @@ export function SignaturePad({ onCapture, disabled, onDraw, hideCapture }: Signa
       />
       <div className="inline-form" style={{ marginTop: "0.5rem" }}>
         <button type="button" className="acta-btn is-quiet" onClick={clear} disabled={disabled || !hasStroke}>
-          Borrar
+          {t("pad.clear")}
         </button>
         {!hideCapture && (
           <button type="button" className="acta-btn is-primary" onClick={capture} disabled={disabled || !hasStroke}>
-            Firmar
+            {t("pad.sign")}
           </button>
         )}
       </div>

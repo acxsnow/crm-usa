@@ -5,46 +5,62 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.accounting.models import Account, AccountingSettings
+from app.shared.i18n import N_, t
 
 # (código, nombre, tipo, llave del sistema, renglón de impuestos)
 DEFAULT_CHART = [
-    ("1000", "Banco operativo", "asset", "bank", None),
-    ("1010", "Stripe por liquidar", "asset", "stripe_clearing", None),
-    ("1020", "Fondos por depositar", "asset", "undeposited", None),
-    ("1100", "Cuentas por cobrar", "asset", "ar", None),
-    ("1200", "Inventario de bodega", "asset", "inventory", None),
-    ("2000", "Cuentas por pagar", "liability", "ap", None),
-    ("2100", "Tarjeta de crédito de la empresa", "liability", "credit_card", None),
-    ("2200", "Reembolsos por pagar a empleados", "liability", "reimbursements", None),
-    ("2300", "Nómina por pagar", "liability", "payroll_payable", None),
+    ("1000", N_("Banco operativo"), "asset", "bank", None),
+    ("1010", N_("Stripe por liquidar"), "asset", "stripe_clearing", None),
+    ("1020", N_("Fondos por depositar"), "asset", "undeposited", None),
+    ("1100", N_("Cuentas por cobrar"), "asset", "ar", None),
+    ("1200", N_("Inventario de bodega"), "asset", "inventory", None),
+    ("2000", N_("Cuentas por pagar"), "liability", "ap", None),
+    ("2100", N_("Tarjeta de crédito de la empresa"), "liability", "credit_card", None),
+    ("2200", N_("Reembolsos por pagar a empleados"), "liability", "reimbursements", None),
+    ("2300", N_("Nómina por pagar"), "liability", "payroll_payable", None),
     # Lo que entró a bodega y todavía no tiene la factura del proveedor asociada
     # (recepción de compras, 26 nov 2026). Se salda al asociar la factura.
-    ("2050", "Compras recibidas por facturar", "liability", "grni", None),
-    ("3000", "Patrimonio inicial", "equity", "opening_equity", None),
-    ("3900", "Utilidades retenidas", "equity", "retained", None),
-    ("4000", "Ingresos por trabajo particular", "income", "income_particular", "Ingresos brutos"),
-    ("4100", "Ingresos por programas de rebate", "income", "income_rebate", "Ingresos brutos"),
-    ("4200", "Cobros adicionales en obra", "income", "income_extra", "Ingresos brutos"),
-    ("5000", "Materiales", "cogs", "cogs_materials", "Costo de ventas: materiales"),
-    ("5010", "Equipos", "cogs", "cogs_equipment", "Costo de ventas: materiales"),
-    ("5020", "Contratistas", "cogs", "cogs_contractor", "Contratistas"),
-    ("5030", "Permisos", "cogs", "cogs_permit", "Impuestos y licencias"),
-    ("5040", "Servicios", "cogs", "cogs_services", "Costo de ventas: otros"),
-    ("5050", "Mano de obra directa", "cogs", "cogs_labor", "Costo de ventas: mano de obra"),
-    ("6100", "Gasolina", "expense", "exp_fuel", "Vehículos"),
-    ("6110", "Viáticos", "expense", "exp_per_diem", "Viajes"),
-    ("6120", "Hotel", "expense", "exp_lodging", "Viajes"),
-    ("6130", "Comida", "expense", "exp_meals", "Comidas (deducción parcial)"),
-    ("6140", "Peajes y parqueo", "expense", "exp_tolls", "Vehículos"),
-    ("6150", "Material menor", "expense", "exp_small_materials", "Suministros"),
-    ("6160", "Herramienta", "expense", "exp_tools", "Suministros"),
-    ("6170", "Otros gastos", "expense", "exp_other", "Otros gastos"),
-    ("6200", "Impuesto de ventas en compras", "expense", "exp_purchase_tax", "Impuestos y licencias"),
-    ("6210", "Fletes y envíos", "expense", "exp_freight", "Otros gastos"),
-    ("6300", "Comisiones de cobro en línea", "expense", "exp_merchant_fees", "Comisiones"),
-    ("6400", "Ajustes de inventario", "expense", "exp_inventory_adjust", "Costo de ventas: otros"),
-    ("6500", "Nómina administrativa", "expense", "exp_payroll", "Salarios"),
+    ("2050", N_("Compras recibidas por facturar"), "liability", "grni", None),
+    ("3000", N_("Patrimonio inicial"), "equity", "opening_equity", None),
+    ("3900", N_("Utilidades retenidas"), "equity", "retained", None),
+    ("4000", N_("Ingresos por trabajo particular"), "income", "income_particular", N_("Ingresos brutos")),
+    ("4100", N_("Ingresos por programas de rebate"), "income", "income_rebate", N_("Ingresos brutos")),
+    ("4200", N_("Cobros adicionales en obra"), "income", "income_extra", N_("Ingresos brutos")),
+    ("5000", N_("Materiales"), "cogs", "cogs_materials", N_("Costo de ventas: materiales")),
+    ("5010", N_("Equipos"), "cogs", "cogs_equipment", N_("Costo de ventas: materiales")),
+    ("5020", N_("Contratistas"), "cogs", "cogs_contractor", N_("Contratistas")),
+    ("5030", N_("Permisos"), "cogs", "cogs_permit", N_("Impuestos y licencias")),
+    ("5040", N_("Servicios"), "cogs", "cogs_services", N_("Costo de ventas: otros")),
+    ("5050", N_("Mano de obra directa"), "cogs", "cogs_labor", N_("Costo de ventas: mano de obra")),
+    ("6100", N_("Gasolina"), "expense", "exp_fuel", N_("Vehículos")),
+    ("6110", N_("Viáticos"), "expense", "exp_per_diem", N_("Viajes")),
+    ("6120", N_("Hotel"), "expense", "exp_lodging", N_("Viajes")),
+    ("6130", N_("Comida"), "expense", "exp_meals", N_("Comidas (deducción parcial)")),
+    ("6140", N_("Peajes y parqueo"), "expense", "exp_tolls", N_("Vehículos")),
+    ("6150", N_("Material menor"), "expense", "exp_small_materials", N_("Suministros")),
+    ("6160", N_("Herramienta"), "expense", "exp_tools", N_("Suministros")),
+    ("6170", N_("Otros gastos"), "expense", "exp_other", N_("Otros gastos")),
+    ("6200", N_("Impuesto de ventas en compras"), "expense", "exp_purchase_tax", N_("Impuestos y licencias")),
+    ("6210", N_("Fletes y envíos"), "expense", "exp_freight", N_("Otros gastos")),
+    ("6300", N_("Comisiones de cobro en línea"), "expense", "exp_merchant_fees", N_("Comisiones")),
+    ("6400", N_("Ajustes de inventario"), "expense", "exp_inventory_adjust", N_("Costo de ventas: otros")),
+    ("6500", N_("Nómina administrativa"), "expense", "exp_payroll", N_("Salarios")),
 ]
+
+
+_FACTORY_NAMES = {code: name for code, name, *_ in DEFAULT_CHART}
+_FACTORY_TAX = {code: tax for code, *_, tax in DEFAULT_CHART}
+
+
+def account_name(code: str, name: str) -> str:
+    """Nombre para mostrar: el de fábrica se traduce al idioma activo; uno que
+    la organización renombró se deja como lo escribió."""
+    return t(name) if _FACTORY_NAMES.get(code) == name else name
+
+
+def tax_category_label(code: str, tax_category: str | None) -> str | None:
+    """Renglón de impuestos para mostrar (mismo criterio que `account_name`)."""
+    return t(tax_category) if tax_category and _FACTORY_TAX.get(code) == tax_category else tax_category
 
 
 async def ensure_chart(db: AsyncSession, organization_id) -> None:

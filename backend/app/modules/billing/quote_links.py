@@ -21,6 +21,7 @@ from app.modules.billing import quotes as quotes_service
 from app.modules.billing.models import QUOTE_STATUS_LABELS, Invoice, Quote, QuoteStatus
 from app.modules.field_ops.clock import org_today
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
+from app.shared.i18n import t
 
 MIN_NAME_LENGTH = 3
 
@@ -62,8 +63,9 @@ async def create_link(db: AsyncSession, *, organization_id, user, quote_id, emai
             "customer_name": cliente.legal_name if cliente else "", "total": _money_text(quote),
             "valid_until": quote.valid_until.isoformat() if quote.valid_until else None})
         if not ok:
-            raise ConflictError(f"El enlace quedó creado pero no se pudo enviar el correo a {destino}. "
-                                "Revisa la configuración de correo o copia el enlace.", code="email_not_sent")
+            raise ConflictError("El enlace quedó creado pero no se pudo enviar el correo a {destino}. "
+                                "Revisa la configuración de correo o copia el enlace.", code="email_not_sent",
+                                params={"destino": destino})
         enviado = destino
     return {"url": url, "emailed_to": enviado}
 
@@ -97,7 +99,7 @@ async def public_view(db: AsyncSession, raw_token: str) -> dict:
     return {
         "company": org.name if org else "", "customer_name": cliente.legal_name if cliente else "",
         "quote_number": quote.quote_number, "version": quote.version, "title": quote.title,
-        "status": estado, "status_label": QUOTE_STATUS_LABELS[estado], "can_decide": estado == QuoteStatus.sent,
+        "status": estado, "status_label": t(QUOTE_STATUS_LABELS[estado]), "can_decide": estado == QuoteStatus.sent,
         "valid_until": quote.valid_until, "notes": quote.notes, "sent_at": quote.sent_at,
         "options": [{"key": o["key"], "label": o["label"], "total": str(o["total"])} for o in quote.option_totals],
         "accepted_option": quote.accepted_option, "total": str(quote.total),

@@ -31,6 +31,7 @@ from app.modules.field_ops.schemas import (
 from app.modules.users.models import User
 from app.shared.errors import NotFoundError
 from app.shared.pagination import paginate, paginate_list, pagination_params
+from app.shared.i18n import t
 
 router = APIRouter(tags=["field-ops"])
 
@@ -371,7 +372,7 @@ async def list_all_permits(
             "permit_number": permit.permit_number,
             "permit_type": permit.permit_type,
             "status": str(permit.status),
-            "status_label": PERMIT_STATUS_LABELS.get(permit.status, str(permit.status)),
+            "status_label": t(PERMIT_STATUS_LABELS.get(permit.status, str(permit.status))),
             "filed_on": permit.filed_on.isoformat() if permit.filed_on else None,
             "approved_on": permit.approved_on.isoformat() if permit.approved_on else None,
             "expires_on": permit.expires_on.isoformat() if permit.expires_on else None,
@@ -416,7 +417,7 @@ async def list_all_inspections(
             "scheduled_for": inspection.scheduled_for.isoformat(),
             "inspector_name": inspection.inspector_name,
             "result": str(inspection.result),
-            "result_label": INSPECTION_RESULT_LABELS.get(inspection.result, str(inspection.result)),
+            "result_label": t(INSPECTION_RESULT_LABELS.get(inspection.result, str(inspection.result))),
             "result_recorded_at": inspection.result_recorded_at.isoformat()
             if inspection.result_recorded_at
             else None,

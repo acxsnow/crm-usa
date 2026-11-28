@@ -22,6 +22,7 @@ from app.modules.billing.schemas import InvoiceResponse, Money, invoice_response
 from app.modules.field_ops.clock import org_today
 from app.modules.users.models import User
 from app.shared.pagination import paginate, paginate_list, pagination_params
+from app.shared.i18n import t
 
 router = APIRouter(tags=["billing-claims"])
 
@@ -152,7 +153,7 @@ def _claim_response(claim, today: date, contexto: dict | None = None) -> dict:
         )},
         "program_code": claim.program.code,
         "program_name": claim.program.name,
-        "status_label": CLAIM_STATUS_LABELS[claim.status],
+        "status_label": t(CLAIM_STATUS_LABELS[claim.status]),
         "invoice": invoice_response(claim.invoice, today) if claim.invoice else None,
         "attempts": [AttemptResponse.model_validate(a) for a in claim.attempts],
     }

@@ -12,6 +12,7 @@ from app.modules.finance.models import EXPENSE_CATEGORIES, EXPENSE_PAYMENT, Expe
 from app.shared import events as domain_events
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
+from app.shared.i18n import t
 
 RECEIPT_MIME = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif", "application/pdf"}
 MAX_RECEIPT_BYTES = 10 * 1024 * 1024
@@ -62,8 +63,8 @@ async def validate_fields(db, organization_id, *, amount, category, payment_meth
     if monto <= ZERO:
         raise InvalidInputError("El monto debe ser mayor que cero.", code="invalid_amount")
     if monto > tope:
-        raise InvalidInputError(f"Un gasto no puede pasar de {tope} USD; si es mayor, es una compra a proveedor.",
-                                code="expense_over_limit")
+        raise InvalidInputError("Un gasto no puede pasar de {tope} USD; si es mayor, es una compra a proveedor.",
+                                code="expense_over_limit", params={"tope": tope})
     from app.modules.field_ops.clock import org_today
 
     if expense_date > await org_today(db, organization_id):
@@ -203,9 +204,9 @@ async def out(db, items: list[Expense]) -> list[dict]:
         "id": str(e.id), "user_id": str(e.user_id), "user_name": personas.get(e.user_id),
         "project_id": str(e.project_id) if e.project_id else None, "project_title": proyectos.get(e.project_id),
         "expense_date": e.expense_date.isoformat(), "category": e.category,
-        "category_label": EXPENSE_CATEGORIES.get(e.category, e.category), "amount": str(to_money(e.amount)),
+        "category_label": t(EXPENSE_CATEGORIES.get(e.category, e.category)), "amount": str(to_money(e.amount)),
         "description": e.description, "payment_method": e.payment_method,
-        "payment_label": EXPENSE_PAYMENT.get(e.payment_method), "status": e.status,
+        "payment_label": t(EXPENSE_PAYMENT.get(e.payment_method, "")) or None, "status": e.status,
         "has_receipt": bool(e.receipt_path), "reviewed_by": personas.get(e.reviewed_by_user_id),
         "reviewed_at": e.reviewed_at.isoformat() if e.reviewed_at else None, "review_notes": e.review_notes,
         "reimbursed_at": e.reimbursed_at.isoformat() if e.reimbursed_at else None,

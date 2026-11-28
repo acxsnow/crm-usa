@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { Trans, useTranslation } from "react-i18next";
 import {
   getProject,
   getProjectAssignments,
@@ -29,6 +30,7 @@ import { ProjectDayLogPanel } from "@/features/warehouse/ProjectDayLogPanel";
 import { ProjectMiniMap } from "@/features/map/ProjectMiniMap";
 import { ProjectCollect } from "@/features/payments/ProjectCollect";
 import { hasAnyPermission } from "@/config/navigation";
+import { formatDateWith } from "@/lib/format";
 
 
 function useGeolocation() {
@@ -55,6 +57,7 @@ function useGeolocation() {
 }
 
 export function ProjectDetailPage() {
+  const { t } = useTranslation("fieldOps");
   const { projectId } = useParams<{ projectId: string }>();
   const { hasPermission, user } = useAuth();
   // Contabilidad abre el acta para cobrar pero no ve evidencias: sin esto la
@@ -71,7 +74,7 @@ export function ProjectDetailPage() {
   // Sin eso, por ejemplo con un enlace directo, se vuelve a Proyectos.
   const volver = (useLocation().state as { backTo?: string; backLabel?: string } | null) ?? {};
   const backTo = volver.backTo ?? "/projects";
-  const backLabel = volver.backLabel ?? "Proyectos";
+  const backLabel = volver.backLabel ?? t("detail.backLabel");
   const geo = useGeolocation();
 
   const { data: project, isLoading: projectLoading } = useQuery({
@@ -102,7 +105,7 @@ export function ProjectDetailPage() {
     enabled: !!projectId,
   });
 
-  if (projectLoading || !project) return <p>Cargando...</p>;
+  if (projectLoading || !project) return <p>{t("detail.loading")}</p>;
   const cerrada = project.status === "completed";
   // El técnico que fue responsable antes o va de ayudante ve la obra sin
   // llenarla: el personal rota y el nuevo sigue donde el otro terminó.
@@ -115,32 +118,30 @@ export function ProjectDetailPage() {
   const technicianName = project.primary_technician_user_id
     ? project.primary_technician_user_id === user?.id
       ? user.full_name
-      : installers?.find((t) => t.id === project.primary_technician_user_id)?.full_name
-        ?? turnos?.find((t) => t.current)?.technician_name ?? "Asignado"
+      : installers?.find((x) => x.id === project.primary_technician_user_id)?.full_name
+        ?? turnos?.find((x) => x.current)?.technician_name ?? t("detail.assigned")
     : null;
 
   return (
     <div className="acta-page">
       <Link to={backTo} className="acta-back">
-        <span aria-hidden="true">‹</span> Volver a {backLabel}
+        <span aria-hidden="true">‹</span> {t("detail.backTo", { label: backLabel })}
       </Link>
       {project.status === "cancelled" && (
         <div className="info-banner read-only-banner" role="status">
-          <strong>Obra cancelada.</strong> {project.cancel_reason ?? ""} Queda en solo lectura.
+          <Trans i18nKey="detail.canceledBanner" ns="fieldOps" values={{ reason: project.cancel_reason ?? "" }} components={{ strong: <strong /> }} />
         </div>
       )}
       {faltaPermiso && (
         <div className="info-banner permit-missing-banner" role="status">
-          <strong>Falta el permiso municipal aprobado.</strong> Se puede instalar y cobrar sin él (radicado, en trámite o
-          sin registrar), pero el expediente no se cierra hasta registrar la aprobación de la ciudad.{" "}
-          <button type="button" className="acta-link" onClick={() => openActaStep("permit")}>Ver el permiso</button>
+          <Trans i18nKey="detail.permitMissing" ns="fieldOps" components={{ strong: <strong /> }} />{" "}
+          <button type="button" className="acta-link" onClick={() => openActaStep("permit")}>{t("detail.viewPermit")}</button>
         </div>
       )}
       {!trabaja && project.status !== "cancelled" && (
         <div className="info-banner read-only-banner" role="status">
-          <strong>Solo lectura.</strong> El técnico responsable de esta obra hoy es{" "}
-          {turnos?.find((t) => t.current)?.technician_name ?? "otro técnico"}. Ves lo que se ha hecho y lo que se
-          va haciendo, pero no la llenas.
+          <Trans i18nKey="detail.readOnlyBanner" ns="fieldOps" components={{ strong: <strong /> }}
+            values={{ name: turnos?.find((x) => x.current)?.technician_name ?? t("detail.anotherTechnician") }} />
         </div>
       )}
       <InstallationRecord
@@ -148,18 +149,18 @@ export function ProjectDetailPage() {
         technicianName={technicianName}
         steps={[
           {
-            key: "permit", title: "Permiso municipal", ...estados.permit,
+            key: "permit", title: t("detail.step.permit"), ...estados.permit,
             body: <PermitsPanel projectId={project.id} canManage={hasPermission("permits.manage")} />,
           },
           {
-            key: "release", title: "Orden liberada", ...estados.release,
+            key: "release", title: t("detail.step.release"), ...estados.release,
             body: (
               <>
                 <ReleaseOrderStep project={project} canSchedule={hasPermission("dispatch.manage")} />
                 <VisitOutcomeCard project={project} coords={geo.coords}
                   canReport={hasPermission("checklists.complete") && trabaja}
                   canSchedule={hasPermission("dispatch.manage")} canCancel={hasPermission("projects.close")} />
-                <h4 className="acta-section-title">Materiales de la orden</h4>
+                <h4 className="acta-section-title">{t("detail.materialsHeading")}</h4>
                 <MaterialsPanel projectId={project.id} canManage={hasPermission("projects.update") && trabaja} closed={cerrada}
                   hasTechnician={Boolean(project.primary_technician_user_id && project.scheduled_date)} />
                 <AssignmentsHistory projectId={project.id} />
@@ -167,7 +168,7 @@ export function ProjectDetailPage() {
             ),
           },
           {
-            key: "checklist", title: "Checklist técnico", ...estados.checklist,
+            key: "checklist", title: t("detail.step.checklist"), ...estados.checklist,
             body: (
               <>
                 {(checklist ?? []).length > 0 && (
@@ -179,39 +180,39 @@ export function ProjectDetailPage() {
             ),
           },
           {
-            key: "equipment", title: "Equipos instalados", ...estados.equipment,
+            key: "equipment", title: t("detail.step.equipment"), ...estados.equipment,
             body: <EquipmentPanel projectId={project.id} canManage={hasPermission("equipment.manage") && trabaja} closed={cerrada}
               confirmedAt={project.equipment_confirmed_at} />,
           },
           // Todas las evidencias de la instalación van en el acta (cliente, 5 nov 2026).
           ...(puedeVerEvidencias ? [{
-            key: "evidence", title: "Evidencias de la instalación", ...estados.evidence,
+            key: "evidence", title: t("detail.step.evidence"), ...estados.evidence,
             body: <ProjectEvidencePanel projectId={project.id} canUpload={trabaja} geoStatus={geo.status} coords={geo.coords} />,
           }] : []),
           {
-            key: "signatures", title: "Firmas del acta", ...estados.signatures,
+            key: "signatures", title: t("detail.step.signatures"), ...estados.signatures,
             body: <SignaturesPanel projectId={project.id} canSign={hasPermission("evidence.create") && trabaja} />,
           },
           {
-            key: "close", title: "Cierre de la instalación", ...estados.close,
+            key: "close", title: t("detail.step.close"), ...estados.close,
             body: (
               <CloseInstallationStep project={project} canClose={hasPermission("checklists.complete") && trabaja}
                 requirements={closeRequirements(project, recordData)} />
             ),
           },
           {
-            key: "review", title: "Confirmación de Administración", ...estados.review,
+            key: "review", title: t("detail.step.review"), ...estados.review,
             body: <ReviewStep project={project} canReview={hasPermission("checklists.approve")} />,
           },
           {
-            key: "inspection", title: "Inspección municipal", ...estados.inspection,
+            key: "inspection", title: t("detail.step.inspection"), ...estados.inspection,
             body: (
               <InspectionsPanel projectId={project.id} canManage={hasPermission("inspections.manage")}
                 installationClosed={cerrada} />
             ),
           },
           {
-            key: "billing", title: "Cobro al programa", ...estados.billing,
+            key: "billing", title: t("detail.step.billing"), ...estados.billing,
             body: (
               <BillingStep project={project} canCreate={hasPermission("billing.submit")}
                 canRead={hasPermission("invoices.read")} canUploadPermit={hasPermission("permits.manage")} />
@@ -220,17 +221,17 @@ export function ProjectDetailPage() {
         ]}
       />
 
-      <section className="acta acta-annex" aria-label="Anexos del acta">
+      <section className="acta acta-annex" aria-label={t("detail.annexAria")}>
         <header className="annex-header">
           <div>
-            <h2 className="acta-title">Anexos</h2>
-            <p className="acta-lead">Ubicación, cobros y tareas internas de esta instalación. Las evidencias y las firmas están en sus pasos del acta.</p>
+            <h2 className="acta-title">{t("detail.annexTitle")}</h2>
+            <p className="acta-lead">{t("detail.annexLead")}</p>
           </div>
           <span className={`annex-gps ${geo.status === "granted" && geo.coords ? "is-on" : "is-off"}`}>
             <PinIcon size={16} />
             {geo.status === "granted" && geo.coords
-              ? <>GPS activo: <strong>{geo.coords.latitude.toFixed(4)}, {geo.coords.longitude.toFixed(4)}</strong></>
-              : geo.status === "denied" ? "Sin GPS: las fotos quedarán marcadas «sin GPS»" : "Buscando GPS…"}
+              ? <Trans i18nKey="detail.gpsOn" ns="fieldOps" values={{ coords: `${geo.coords.latitude.toFixed(4)}, ${geo.coords.longitude.toFixed(4)}` }} components={{ strong: <strong /> }} />
+              : geo.status === "denied" ? t("detail.gpsDenied") : t("detail.gpsSearching")}
           </span>
         </header>
 
@@ -243,11 +244,8 @@ export function ProjectDetailPage() {
         {puedeVerPresupuesto && <JobCostPanel projectId={project.id} />}
         {puedeAnotarExtra && trabaja && (
           <section className="annex-section" aria-labelledby="anexo-extra">
-            <div className="annex-section-head"><h3 id="anexo-extra">Cobro adicional del cliente</h3></div>
-            <p className="acta-lead">
-              Si el dueño de casa pidió algo extra (un breaker, más cable, mover algo) y lo pagó aparte, anótalo
-              aquí y entrégale el efectivo a la oficina.
-            </p>
+            <div className="annex-section-head"><h3 id="anexo-extra">{t("detail.extraTitle")}</h3></div>
+            <p className="acta-lead">{t("detail.extraLead")}</p>
             <ExtraChargeForm projectId={project.id} />
           </section>
         )}
@@ -264,22 +262,23 @@ export function ProjectDetailPage() {
  * el nuevo sigue donde el otro terminó. Solo se muestra cuando ya hubo cambio.
  */
 function AssignmentsHistory({ projectId }: { projectId: string }) {
+  const { t } = useTranslation("fieldOps");
   const { data: turnos } = useQuery({
     queryKey: ["project-assignments", projectId],
     queryFn: () => getProjectAssignments(projectId),
   });
   if (!turnos || turnos.length < 2) return null;
-  const fecha = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-CO", { day: "numeric", month: "short" });
+  const fecha = (iso: string) => formatDateWith(iso, { day: "numeric", month: "short" });
   return (
     <div className="assignments-history">
-      <h4 className="acta-section-title">Técnicos responsables de la obra</h4>
+      <h4 className="acta-section-title">{t("detail.assignmentsTitle")}</h4>
       <ol>
-        {turnos.map((t, i) => (
-          <li key={`${t.technician_user_id}-${i}`} className={t.current ? "is-current" : undefined}>
-            <strong>{t.technician_name ?? "Técnico"}</strong>
+        {turnos.map((x, i) => (
+          <li key={`${x.technician_user_id}-${i}`} className={x.current ? "is-current" : undefined}>
+            <strong>{x.technician_name ?? t("detail.technician")}</strong>
             <span>
-              {t.current ? `desde el ${fecha(t.started_on)} · responsable hoy`
-                : `del ${fecha(t.started_on)} al ${fecha(t.ended_on ?? t.started_on)} · solo lectura`}
+              {x.current ? t("detail.since", { date: fecha(x.started_on) })
+                : t("detail.range", { from: fecha(x.started_on), to: fecha(x.ended_on ?? x.started_on) })}
             </span>
           </li>
         ))}

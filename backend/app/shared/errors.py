@@ -27,7 +27,14 @@ class DomainError(Exception):
 
     default_code = "domain_error"
 
-    def __init__(self, message: str, *, code: str | None = None) -> None:
+    def __init__(self, message: str, *, code: str | None = None, params: dict[str, object] | None = None) -> None:
+        # `message` es la plantilla en español (msgid del catálogo) y `params`
+        # sus variables `{nombre}`: así el manejador la traduce al idioma de la
+        # petición. `message` ya queda con las variables puestas, en español,
+        # para logs y pruebas; la plantilla queda en `template`.
+        self.template = message
+        self.params = dict(params) if params else {}
+        message = message.format(**self.params) if self.params else message
         super().__init__(message)
         self.message = message
         self.code = code or self.default_code

@@ -13,6 +13,7 @@ from app.db.session import get_db
 from app.modules.field_ops import electrical as svc
 from app.modules.users.models import User
 from app.shared.pagination import paginate, paginate_list, pagination_params
+from app.shared.i18n import t
 
 router = APIRouter()
 
@@ -77,9 +78,9 @@ async def _out(db, filas) -> list[ElectricalInspectionResponse]:
             if case else None,
             customer_name=clientes.get(case.customer_id) if case else None,
             technician_user_id=i.technician_user_id, technician_name=nombres.get(i.technician_user_id),
-            scheduled_date=i.scheduled_date, status=i.status, status_label=svc.STATUS.get(i.status, i.status),
+            scheduled_date=i.scheduled_date, status=i.status, status_label=t(svc.STATUS.get(i.status, i.status)),
             notes=i.notes, panel_amperage=i.panel_amperage, viability=i.viability,
-            viability_label=svc.VIABILITY.get(i.viability) if i.viability else None, tons=i.tons,
+            viability_label=t(svc.VIABILITY[i.viability]) if i.viability in svc.VIABILITY else None, tons=i.tons,
             water_heater_eligible=i.water_heater_eligible, induction_eligible=i.induction_eligible,
             result_notes=i.result_notes, completed_at=i.completed_at, cancel_reason=i.cancel_reason))
     return salida
