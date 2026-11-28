@@ -36,7 +36,7 @@ services:
     volumes:
       - ./backend:/app
     command: >
-      sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+      sh -c "pip install -q --disable-pip-version-check -r requirements.txt && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
 
   worker:
     build: ./backend
@@ -82,7 +82,8 @@ services:
       # DEV_HTTPS=1 sirve por HTTPS para probar el GPS en el celular
       # (requiere `sh frontend/scripts/dev-cert.sh`; ver README).
       DEV_HTTPS: ${DEV_HTTPS:-0}
-    command: npm run dev -- --host
+    # Instala lo que falte (dependencias nuevas de un git pull) antes de arrancar.
+    command: sh -c "npm install --no-audit --no-fund && npm run dev -- --host"
 
 volumes:
   postgres_data:
