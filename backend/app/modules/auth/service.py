@@ -21,6 +21,7 @@ from app.modules.users.models import Invitation, PasswordResetToken, User, UserS
 from app.shared.audit import record_audit_event
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import AuthenticationError, InvalidInputError
+from app.shared.i18n import use_locale
 
 settings = get_settings()
 logger = structlog.get_logger(__name__)
@@ -158,7 +159,8 @@ async def request_password_reset(db: AsyncSession, email: str, ip_address: str |
     await db.commit()
 
     reset_link = f"{settings.FRONTEND_APP_URL}/reset-password?token={raw_token}"
-    await send_email(to=user.email_display, template="password_reset_request", context={"reset_link": reset_link})
+    with use_locale(user.language):
+        await send_email(to=user.email_display, template="password_reset_request", context={"reset_link": reset_link})
 
 
 async def confirm_password_reset(db: AsyncSession, raw_token: str, new_password: str) -> None:
@@ -196,7 +198,8 @@ async def confirm_password_reset(db: AsyncSession, raw_token: str, new_password:
     )
     await db.commit()
 
-    await send_email(to=user.email_display, template="password_changed", context={})
+    with use_locale(user.language):
+        await send_email(to=user.email_display, template="password_changed", context={})
 
 
 async def accept_invitation(db: AsyncSession, raw_token: str, password: str) -> User:

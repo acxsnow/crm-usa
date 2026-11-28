@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -61,6 +62,8 @@ class CustomerCreate(BaseModel):
     billing_address: str | None = None
     tags: list[str] | None = None
     notes: str | None = None
+    # Idioma de lo que se le envía y le firma al cliente (correos, SMS, acta).
+    preferred_language: Literal["en", "es"] = "en"
     # El cliente autorizó el tratamiento de sus datos (obligatorio: sin esto no
     # se guarda nada personal). No es una columna del cliente.
     data_consent_accepted: bool = False
@@ -76,6 +79,7 @@ class CustomerUpdate(BaseModel):
     status: CustomerStatus | None = None
     tags: list[str] | None = None
     notes: str | None = None
+    preferred_language: Literal["en", "es"] | None = None
     data_consent_accepted: bool = False
 
 
@@ -90,6 +94,7 @@ class CustomerResponse(BaseModel):
     status: CustomerStatus
     tags: list[str] | None
     notes: str | None
+    preferred_language: str = "en"
     # `companycam` = importado; ahí `has_consent` es falso (no hay constancia en
     # `data_consents`, el aviso se dio en CompanyCam).
     source: str = "app"

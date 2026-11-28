@@ -28,7 +28,7 @@ from app.modules.attendance.service import get_settings, now, pauses_paid, pay_t
 from app.modules.users.models import User
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import InvalidInputError
-from app.shared.i18n import t
+from app.shared.i18n import N_, t
 
 MAX_RANGE_DAYS = 62
 FRESH_LOCATION = timedelta(minutes=15)
@@ -303,13 +303,13 @@ async def payroll_report(db: AsyncSession, *, organization_id: uuid.UUID, date_f
 
 
 COLUMNS = [
-    ("user_name", "Empleado"), ("scheduled_minutes", "Horas programadas"), ("recorded_minutes", "Horas registradas"),
-    ("pause_minutes", "Pausas"), ("approved_minutes", "Horas aprobadas"),
-    ("declared_overtime_hours", "Extras declaradas (h)"), ("approved_overtime_hours", "Extras aprobadas (h)"),
-    ("overtime_value", "Valor de extras (USD)"), ("marked_overtime_minutes", "Extras según marcas (referencia)"),
-    ("absences", "Ausencias"), ("late_arrivals", "Llegadas tarde"), ("early_departures", "Salidas anticipadas"),
-    ("corrections", "Correcciones"), ("novelties", "Novedades"), ("open_entries", "Sin salida"),
-    ("unapproved_entries", "Sin aprobar"),
+    ("user_name", N_("Empleado")), ("scheduled_minutes", N_("Horas programadas")), ("recorded_minutes", N_("Horas registradas")),
+    ("pause_minutes", N_("Pausas")), ("approved_minutes", N_("Horas aprobadas")),
+    ("declared_overtime_hours", N_("Extras declaradas (h)")), ("approved_overtime_hours", N_("Extras aprobadas (h)")),
+    ("overtime_value", N_("Valor de extras (USD)")), ("marked_overtime_minutes", N_("Extras según marcas (referencia)")),
+    ("absences", N_("Ausencias")), ("late_arrivals", N_("Llegadas tarde")), ("early_departures", N_("Salidas anticipadas")),
+    ("corrections", N_("Correcciones")), ("novelties", N_("Novedades")), ("open_entries", N_("Sin salida")),
+    ("unapproved_entries", N_("Sin aprobar")),
 ]
 MINUTE_COLUMNS = {k for k, _ in COLUMNS if k.endswith("_minutes")}
 
@@ -321,8 +321,9 @@ def _hours(minutes: int) -> float:
 def to_xlsx(report: dict) -> bytes:
     """Un .xlsx mínimo escrito a mano (sin dependencias nuevas): una hoja con
     encabezado y una fila por persona. Las horas van en horas decimales."""
-    filas = [[f"Nómina {report['date_from']} a {report['date_to']} · {report['period_status']}"],
-             [t for _, t in COLUMNS]]
+    filas = [[t("Nómina {desde} a {hasta} · {estado}", desde=report["date_from"], hasta=report["date_to"],
+               estado=report["period_status"])],
+             [t(titulo) for _, titulo in COLUMNS]]
     for r in report["rows"]:
         filas.append([_hours(r[k]) if k in MINUTE_COLUMNS else r[k] for k, _ in COLUMNS])
 
@@ -358,7 +359,7 @@ def to_xlsx(report: dict) -> bytes:
         z.writestr("xl/workbook.xml",
                    '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/'
                    'spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/'
-                   'relationships"><sheets><sheet name="Nomina" sheetId="1" r:id="rId1"/></sheets></workbook>')
+                   'relationships"><sheets><sheet name="' + escape(t("Nomina"), {'"': "&quot;"}) + '" sheetId="1" r:id="rId1"/></sheets></workbook>')
         z.writestr("xl/_rels/workbook.xml.rels",
                    '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/'
                    'package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/'
@@ -377,18 +378,20 @@ def to_pdf(report: dict, organization_name: str) -> bytes:
 
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=landscape(letter), leftMargin=24, rightMargin=24, topMargin=24,
-                            bottomMargin=24, title="Reporte de nómina")
+                            bottomMargin=24, title=t("Reporte de nómina"))
     estilos = getSampleStyleSheet()
     reglas = report["rules"]
     partes = [
-        Paragraph(f"{escape(organization_name)} · Reporte para nómina", estilos["Title"]),
-        Paragraph(f"Del {report['date_from']} al {report['date_to']} · Período: {report['period_status']}. "
-                  f"Horas en horas decimales. Extras desde {_hours(reglas['daily_overtime_after_minutes'])} h al día "
-                  f"y {_hours(reglas['weekly_overtime_after_minutes'])} h a la semana. "
-                  "Este reporte no calcula pagos ni descuentos.", estilos["Normal"]),
+        Paragraph(escape(organization_name) + " · " + t("Reporte para nómina"), estilos["Title"]),
+        Paragraph(t("Del {desde} al {hasta} · Período: {estado}. Horas en horas decimales. "
+                    "Extras desde {diarias} h al día y {semanales} h a la semana. "
+                    "Este reporte no calcula pagos ni descuentos.", desde=report["date_from"],
+                    hasta=report["date_to"], estado=report["period_status"],
+                    diarias=_hours(reglas["daily_overtime_after_minutes"]),
+                    semanales=_hours(reglas["weekly_overtime_after_minutes"])), estilos["Normal"]),
         Spacer(1, 10),
     ]
-    datos = [[t for _, t in COLUMNS]]
+    datos = [[t(titulo) for _, titulo in COLUMNS]]
     for r in report["rows"]:
         datos.append([_hours(r[k]) if k in MINUTE_COLUMNS else r[k] for k, _ in COLUMNS])
     tabla = Table(datos, repeatRows=1)

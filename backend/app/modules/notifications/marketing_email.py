@@ -16,6 +16,7 @@ from html import escape
 import structlog
 
 from app.core.config import get_settings
+from app.shared.i18n import current_language, t, use_locale
 
 logger = structlog.get_logger(__name__)
 
@@ -29,7 +30,7 @@ def check_ready() -> None:
     faltan = [n for n in ("MARKETING_EMAIL_FROM", "MARKETING_SMTP_USERNAME", "MARKETING_SMTP_PASSWORD",
                           "MARKETING_POSTAL_ADDRESS") if not getattr(s, n)]
     if faltan:
-        raise MarketingEmailConfigurationError(f"Falta configurar: {', '.join(faltan)}.")
+        raise MarketingEmailConfigurationError(t("Falta configurar: {faltan}.", faltan=", ".join(faltan)))
 
 
 def unsubscribe_url(token: str) -> str:
@@ -38,11 +39,16 @@ def unsubscribe_url(token: str) -> str:
     return f"{base}/api/v1/unsubscribe/{token}"
 
 
-def build_message(*, to: str, subject: str, body: str, unsubscribe_token: str) -> EmailMessage:
+def build_message(*, to: str, subject: str, body: str, unsubscribe_token: str,
+                  language: str | None = None) -> EmailMessage:
+    """`language` es el de quien lo recibe: el pie y el enlace de baja salen en ese idioma."""
     s = get_settings()
     baja = unsubscribe_url(unsubscribe_token)
-    pie = (f"\n\n—\n{s.MARKETING_POSTAL_ADDRESS}\n"
-           f"Recibes este correo porque aceptaste recibir promociones. Para no recibir más: {baja}")
+    with use_locale(language or current_language()):
+        motivo = t("Recibes este correo porque aceptaste recibir promociones.")
+        pie = f"\n\n—\n{s.MARKETING_POSTAL_ADDRESS}\n" + t(
+            "{motivo} Para no recibir más: {enlace}", motivo=motivo, enlace=baja)
+        enlace_baja = t("Darme de baja")
     m = EmailMessage()
     m["From"] = s.MARKETING_EMAIL_FROM or "no-reply@example.com"
     m["To"] = to
@@ -57,8 +63,8 @@ def build_message(*, to: str, subject: str, body: str, unsubscribe_token: str) -
         f"""<div style="font-family:Arial,sans-serif;font-size:15px;color:#171514;max-width:560px">{parrafos}
 <hr style="border:0;border-top:1px solid #ddd;margin:24px 0 12px">
 <p style="font-size:12px;color:#6b6460">{escape(s.MARKETING_POSTAL_ADDRESS)}<br>
-Recibes este correo porque aceptaste recibir promociones.
-<a href="{escape(baja)}">Darme de baja</a></p></div>""", subtype="html")
+{escape(motivo)}
+<a href="{escape(baja)}">{escape(enlace_baja)}</a></p></div>""", subtype="html")
     return m
 
 
@@ -73,10 +79,11 @@ def _smtp_send(message: EmailMessage) -> None:
         smtp.send_message(message)
 
 
-async def send_marketing_email(*, to: str, subject: str, body: str, unsubscribe_token: str) -> str:
+async def send_marketing_email(*, to: str, subject: str, body: str, unsubscribe_token: str,
+                               language: str | None = None) -> str:
     """'sent' o 'test' (modo de prueba). Lanza si el proveedor falla."""
     s = get_settings()
-    mensaje = build_message(to=to, subject=subject, body=body, unsubscribe_token=unsubscribe_token)
+    mensaje = build_message(to=to, subject=subject, body=body, unsubscribe_token=unsubscribe_token, language=language)
     if s.MARKETING_EMAIL_PROVIDER != "smtp":
         logger.info("marketing_email.test_mode", length=len(body))  # sin asunto ni destinatario: llevan datos personales
         return "test"

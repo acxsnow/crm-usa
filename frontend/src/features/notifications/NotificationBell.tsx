@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import "./notifications.css";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -12,6 +13,7 @@ import { listNotices, markAllRead, markRead, noticeKeys, timeAgo, unreadCount, t
  * débil y el teléfono no debe gastar datos en segundo plano.
  */
 export function NotificationBell() {
+  const { t } = useTranslation("notifications");
   const { hasPermission } = useAuth();
   const puede = hasPermission("notifications.read_own") || hasPermission("notifications.manage");
   const qc = useQueryClient();
@@ -45,7 +47,7 @@ export function NotificationBell() {
   return (
     <div className="notice-bell" ref={caja}>
       <button type="button" className="notification-button" aria-haspopup="true" aria-expanded={abierto}
-        aria-label={sinLeer ? `Notificaciones, ${sinLeer} sin leer` : "Notificaciones"} onClick={() => setAbierto((v) => !v)}>
+        aria-label={sinLeer ? t("bell.titleUnread", { count: sinLeer }) : t("bell.title")} onClick={() => setAbierto((v) => !v)}>
         {/* Campana dibujada (antes un rombo ♢ que no se leía como avisos). */}
         <svg className="notice-bell-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
           strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -55,13 +57,13 @@ export function NotificationBell() {
         {sinLeer > 0 && <span className="notice-badge">{sinLeer > 99 ? "99+" : sinLeer}</span>}
       </button>
       {abierto && (
-        <div className="notice-panel" role="dialog" aria-label="Notificaciones">
+        <div className="notice-panel" role="dialog" aria-label={t("bell.title")}>
           <div className="notice-panel-head">
-            <strong>Notificaciones</strong>
-            {sinLeer > 0 && <button type="button" className="acta-link" onClick={() => leerTodo.mutate()}>Marcar todas como leídas</button>}
+            <strong>{t("bell.title")}</strong>
+            {sinLeer > 0 && <button type="button" className="acta-link" onClick={() => leerTodo.mutate()}>{t("bell.markAllRead")}</button>}
           </div>
-          {!lista ? <p className="acta-empty">Cargando…</p> : lista.items.length === 0 ? (
-            <p className="acta-empty">No tienes avisos todavía.</p>
+          {!lista ? <p className="acta-empty">{t("bell.loading")}</p> : lista.items.length === 0 ? (
+            <p className="acta-empty">{t("bell.empty")}</p>
           ) : (
             <ul className="notice-list is-compact">
               {lista.items.map((n) => (
@@ -75,7 +77,7 @@ export function NotificationBell() {
               ))}
             </ul>
           )}
-          <Link to="/notifications" className="notice-panel-all" onClick={() => setAbierto(false)}>Ver todas y ajustes</Link>
+          <Link to="/notifications" className="notice-panel-all" onClick={() => setAbierto(false)}>{t("bell.viewAll")}</Link>
         </div>
       )}
     </div>

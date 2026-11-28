@@ -157,6 +157,8 @@ async def update_customer(
     if not customer:
         raise NotFoundError("El cliente no existe.", code="customer_not_found")
     cambios = payload.model_dump(exclude_unset=True, exclude={"data_consent_accepted"})
+    if cambios.get("preferred_language", "") is None:  # columna obligatoria: null = no cambiar
+        del cambios["preferred_language"]
     # Cambiar notas o etiquetas no captura datos personales; corregir el nombre,
     # el teléfono, el correo o la dirección sí, y ahí se vuelve a pedir la
     # autorización (queda una constancia nueva, no se pisa la anterior).

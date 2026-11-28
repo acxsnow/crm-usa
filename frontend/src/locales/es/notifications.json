@@ -1,0 +1,330 @@
+{
+  "bell": {
+    "title": "Notificaciones",
+    "titleUnread": "Notificaciones, {{count}} sin leer",
+    "markAllRead": "Marcar todas como leídas",
+    "loading": "Cargando…",
+    "empty": "No tienes avisos todavía.",
+    "viewAll": "Ver todas y ajustes"
+  },
+  "time": {
+    "justNow": "ahora"
+  },
+  "page": {
+    "title": "Notificaciones",
+    "subtitle": "Lo que pasa con tus expedientes, instalaciones y cobros, sin tener que buscarlo."
+  },
+  "tabs": {
+    "mine": "Mis avisos",
+    "prefs": "Cómo me avisan",
+    "deliveries": "Envíos",
+    "templates": "Plantillas",
+    "settings": "Alertas"
+  },
+  "mine": {
+    "unreadOnly": "Solo sin leer",
+    "markAllRead": "Marcar todas como leídas",
+    "loading": "Cargando…",
+    "nothingUnread": "Nada sin leer.",
+    "empty": "Todavía no tienes avisos. Aparecen cuando algo de tu trabajo cambia.",
+    "open": " · abrir ›"
+  },
+  "prefs": {
+    "lead": "Siempre ves tus avisos aquí y en la campana. Además puedes recibirlos por:",
+    "email": "Correo",
+    "emailTo": "a {{email}}",
+    "yourEmail": "tu correo",
+    "sms": "SMS",
+    "smsHint": "mensaje corto al celular",
+    "phone": "Celular",
+    "save": "Guardar",
+    "saved": "Preferencias guardadas."
+  },
+  "deliveries": {
+    "status": {
+      "pending": "En cola",
+      "sent": "Enviado",
+      "failed": "Falló",
+      "skipped": "No enviado"
+    },
+    "statusLabel": "Estado",
+    "all": "Todos",
+    "empty": "Sin envíos.",
+    "col": {
+      "notice": "Aviso",
+      "channel": "Canal",
+      "to": "Para",
+      "status": "Estado",
+      "when": "Cuándo"
+    },
+    "channel": {
+      "email": "Correo",
+      "sms": "SMS"
+    },
+    "attempts": "{{count}} intentos",
+    "resend": "Reenviar",
+    "resent": "Reenviado."
+  },
+  "templates": {
+    "loading": "Cargando…",
+    "lead": "Variables disponibles:",
+    "leadEnd": "Las que no apliquen al aviso quedan vacías.",
+    "languageNote": "Estás editando los textos en español, que usan las personas cuyo idioma es español. Quien no tenga texto en su idioma recibe el de fábrica.",
+    "audience": "Para: {{audience}}",
+    "edited": "Editada",
+    "channel": {
+      "in_app": "En la app",
+      "email": "Correo",
+      "sms": "SMS"
+    },
+    "subject": "Asunto",
+    "titleLabel": "Título",
+    "text": "Texto",
+    "smsMessage": "Mensaje (corto)",
+    "smsCount": "{{count}} caracteres · un SMS son 160",
+    "sendVia": "Enviar por {{channel}}",
+    "save": "Guardar",
+    "reset": "Volver al texto original"
+  },
+  "settings": {
+    "approvalDays": "Avisar si un expediente lleva más de estos días hábiles en «Pendiente de aprobación»",
+    "permitDays": "Avisar cuando un permiso venza en estos días o menos",
+    "email": "Correo",
+    "sms": "SMS",
+    "customerSms": "SMS al cliente",
+    "smtpOn": "SMTP activo",
+    "masivOn": "Masiv activo",
+    "testMode": "Modo de prueba (no envía)",
+    "customerSmsOff": "Apagado hasta registrar su consentimiento",
+    "saved": "Guardado. Se aplica en la próxima revisión diaria o al tocar «Revisar ahora».",
+    "created_one": "Se creó {{count}} aviso.",
+    "created_other": "Se crearon {{count}} avisos.",
+    "nothingNew": "No había nada nuevo para avisar.",
+    "checking": "Revisando…",
+    "checkNow": "Revisar ahora",
+    "save": "Guardar"
+  },
+  "campaigns": {
+    "title": "Campañas",
+    "subtitle": "Ofrece tus productos por SMS o correo a los clientes y contactos que tú elijas.",
+    "new": "Nueva campaña",
+    "newAutomation": "Nueva automatización",
+    "tabs": {
+      "campaigns": "Campañas",
+      "automations": "Automatizaciones",
+      "contacts": "Contactos propios",
+      "products": "Productos",
+      "optouts": "Bajas"
+    },
+    "trigger": {
+      "job_completed": "Al cerrar la obra",
+      "maintenance_due": "Recordatorio de mantenimiento"
+    },
+    "status": {
+      "draft": "Borrador",
+      "scheduled": "Programada",
+      "sending": "Enviando",
+      "sent": "Terminada",
+      "cancelled": "Cancelada"
+    },
+    "automationStatus": {
+      "active": "Activa",
+      "paused": "Pausada"
+    },
+    "consent": {
+      "granted": "Con permiso",
+      "none": "Sin permiso",
+      "revoked": "De baja"
+    },
+    "channel": {
+      "sms": "SMS",
+      "email": "Correo",
+      "both": "SMS y correo",
+      "label": "Canal"
+    },
+    "loadingCampaigns": "Cargando campañas…",
+    "noCampaigns": "Todavía no hay campañas. Crea la primera con «Nueva campaña».",
+    "sentQueued": "{{sent}} enviados · {{pending}} en cola",
+    "loadingAutomations": "Cargando automatizaciones…",
+    "noAutomations": "Todavía no hay automatizaciones. Crea la primera con «Nueva automatización».",
+    "automationLine_one": "{{trigger}} · {{channel}} · {{count}} día",
+    "automationLine_other": "{{trigger}} · {{channel}} · {{count}} días",
+    "queuedSent": "{{queued}} en cola · {{sent}} enviados",
+    "preview": {
+      "name": "María",
+      "job": "Cambio completo del sistema",
+      "maintenanceDate": "04/29/2027",
+      "closeDate": "11/01/2026"
+    },
+    "defaultAutomationMessage": "Hola {{nombre}}, gracias por confiar en nosotros en {{obra}}.",
+    "optOutFooter": "Responde STOP para no recibir más.",
+    "automation": {
+      "saved": "Automatización guardada.",
+      "back": "Automatizaciones",
+      "name": "Nombre",
+      "namePlaceholder": "Ej.: Gracias por confiar en nosotros",
+      "event": "Evento",
+      "delay": "Días después del evento",
+      "channelAria": "Canal de automatización",
+      "subject": "Asunto del correo",
+      "subjectPlaceholder": "Ej.: {{nombre}}, gracias por elegirnos",
+      "active": "Automatización activa",
+      "hint": "Se procesa cada hora y solo toma obras cerradas desde que esta automatización quedó activa.",
+      "jobsProcessed": "Obras procesadas",
+      "noConsent": "Sin permiso/contacto",
+      "save": "Guardar automatización",
+      "deleteTitle": "¿Eliminar esta automatización?",
+      "deleteMessage": "No se borrarán los mensajes ya enviados."
+    },
+    "loading": "Cargando…",
+    "message": "Mensaje",
+    "variables": "Variables:",
+    "previewSmsAria": "Vista previa SMS",
+    "previewSms": "Así llega el SMS",
+    "previewEmailAria": "Vista previa correo",
+    "previewEmail": "Así llega el correo",
+    "noSubject": "(sin asunto)",
+    "emailFooter": "Al pie: dirección de la empresa y enlace «Darme de baja».",
+    "queued": "En cola",
+    "sent": "Enviados",
+    "delete": "Eliminar",
+    "back": "Campañas",
+    "draftSaved": "Borrador guardado.",
+    "editor": {
+      "name": "Nombre de la campaña",
+      "namePlaceholder": "Ej.: Mantenimiento de verano",
+      "product": "Producto (opcional)",
+      "noProduct": "Sin producto",
+      "sendBy": "Enviar por",
+      "channelAria": "Canal",
+      "subjectPlaceholder": "Ej.: {{nombre}}, tu A/C listo para el verano",
+      "smsCount": " · SMS: {{count}} caracteres ({{sms}} SMS por persona)",
+      "saveDraft": "Guardar borrador"
+    }
+  },
+  "audience": {
+    "legend": "¿A quién?",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar nombre, teléfono, correo o ciudad",
+    "program": "Programa",
+    "allPrograms": "Todos los programas",
+    "state": "Estado",
+    "allStates": "CA, AZ y NV",
+    "california": "California",
+    "arizona": "Arizona",
+    "nevada": "Nevada",
+    "includeContacts": "Incluir contactos propios",
+    "manual": "{{count}} elegidos a mano",
+    "all": "Todos los que cumplen el filtro ({{count}})",
+    "receive": "{{count}} reciben el mensaje.",
+    "clearSelection": "Quitar selección",
+    "filtersNote": "Los filtros de programa y estado dejan fuera a los contactos propios.",
+    "empty": "Nadie con teléfono o correo cumple el filtro. Puedes cargar contactos propios en la pestaña «Contactos propios».",
+    "col": {
+      "pick": "Elegir",
+      "name": "Nombre",
+      "phone": "Teléfono",
+      "email": "Correo"
+    },
+    "pickAria": "Elegir a {{name}}",
+    "ownContact": "Contacto propio",
+    "customer": "Cliente",
+    "noConsentTitle": "{{count}} sin permiso de mercadeo: no recibirán el mensaje.",
+    "noConsentLaw": "La ley de EE. UU. exige que la persona haya aceptado recibir promociones (TCPA para SMS, CAN-SPAM para correo). Si ya lo aceptaron, regístralo indicando cómo.",
+    "howConsent": "¿Cómo dieron el permiso?",
+    "howConsentPlaceholder": "Ej.: firmaron la casilla de promociones en la visita",
+    "confirm": "Confirmo que estas {{count}} personas aceptaron recibir promociones por {{channel}}.",
+    "recordConsent": "Registrar permiso"
+  },
+  "launch": {
+    "title": "Probar y lanzar",
+    "testModeSms": "Modo de prueba: el SMS no salió porque falta configurar el proveedor.",
+    "testModeEmail": "Modo de prueba: el correo no salió porque falta configurar el proveedor.",
+    "testSentSms": "Prueba enviada a tu celular.",
+    "testSentEmail": "Prueba enviada a {{to}}.",
+    "queued": "En cola: {{count}} envíos.",
+    "phoneAria": "Tu celular para la prueba",
+    "phonePlaceholder": "Tu celular (el de Notificaciones → Cómo me avisan)",
+    "testSms": "Probar SMS",
+    "testEmail": "Probar correo (a mi correo)",
+    "schedule": "Programar (opcional; vacío = ahora)",
+    "hint": "Se guarda el borrador antes de probar y lanzar. Los SMS solo salen de 8 a. m. a 9 p. m. en la hora de cada cliente.",
+    "confirmTitle": "¿Lanzar la campaña?",
+    "confirmMessage": "Después ya no se edita.",
+    "confirmLabel": "Lanzar campaña",
+    "launch": "Lanzar campaña"
+  },
+  "result": {
+    "sent": "Enviados",
+    "pending": "En cola",
+    "failed": "Fallidos",
+    "skipped": "No enviados",
+    "excluded": "Excluidos sin permiso o de baja",
+    "cancelTitle": "¿Cancelar lo que falta por enviar?",
+    "cancelLabel": "Cancelar campaña",
+    "back": "Volver",
+    "empty": "Sin destinatarios.",
+    "col": {
+      "name": "Nombre",
+      "channel": "Canal",
+      "to": "Para",
+      "status": "Estado"
+    },
+    "status": {
+      "pending": "En cola",
+      "sent": "Enviado",
+      "failed": "Falló",
+      "skipped": "No enviado"
+    },
+    "goesOut": "sale {{when}}"
+  },
+  "contacts": {
+    "lead": "Números y correos que no están como clientes (tu lista propia). Pega una persona por línea —nombre, teléfono y/o correo, separados por coma— o sube un archivo CSV.",
+    "contacts": "Contactos",
+    "placeholder": "Juan Pérez, (602) 555-0101, juan@correo.com\nMaría López, 7025550188\nana@correo.com",
+    "csv": "o sube un CSV",
+    "how": "¿Cómo dieron el permiso de recibir promociones?",
+    "howPlaceholder": "Ej.: se inscribieron en la feria de Phoenix (formulario firmado)",
+    "confirm": "Confirmo que todas estas personas aceptaron recibir promociones por SMS y/o correo.",
+    "loading": "Cargando…",
+    "upload": "Cargar contactos",
+    "result": "{{created}} nuevos, {{updated}} actualizados.",
+    "resultOptedOut": " {{count}} ya se habían dado de baja y siguen de baja.",
+    "resultInvalid": " {{count}} líneas sin teléfono ni correo válido: {{lines}}",
+    "yourList": "Tu lista ({{count}})",
+    "empty": "Todavía no hay contactos propios.",
+    "col": {
+      "name": "Nombre",
+      "phone": "Teléfono",
+      "email": "Correo"
+    },
+    "remove": "Quitar",
+    "removeTitle": "¿Quitar este contacto de la lista?"
+  },
+  "products": {
+    "lead": "Lo que ofreces en tus campañas: equipos, mantenimiento o lo que quieras.",
+    "new": "Nuevo producto",
+    "name": "Nombre",
+    "price": "Precio (texto libre)",
+    "pricePlaceholder": "Ej.: $89 o desde $1,200",
+    "description": "Descripción",
+    "active": "Activo",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "empty": "Sin productos todavía.",
+    "inactive": "Inactivo"
+  },
+  "optouts": {
+    "lead": "Quien responde STOP o usa el enlace de baja del correo sale de todas las campañas al instante. Si alguien lo pide por otro medio, regístralo aquí.",
+    "phoneOrEmail": "Teléfono o correo",
+    "unsubscribe": "Dar de baja",
+    "empty": "Nadie se ha dado de baja.",
+    "col": {
+      "channel": "Canal",
+      "address": "Teléfono o correo",
+      "reason": "Motivo",
+      "when": "Cuándo"
+    },
+    "manualReason": "Pidió no recibir más (registro manual)"
+  }
+}

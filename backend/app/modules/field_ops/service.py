@@ -28,7 +28,7 @@ from app.modules.organizations.models import Organization
 from app.shared.audit import record_audit_event
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
-from app.shared.i18n import N_
+from app.shared.i18n import N_, use_locale
 from app.shared.files.storage import save_bytes
 from app.shared.files.watermark import (
     VIDEO_MIME_TYPES,
@@ -505,7 +505,8 @@ async def create_customer_signature_request(
     await db.commit()
     await db.refresh(token)
     link = f"{settings.FRONTEND_APP_URL}/customer-signature?token={raw_token}"
-    enviado = await send_email(to=customer.email, template="customer_signature_request", context={"signing_link": link, "project_title": project.title, "expires_at": token.expires_at.isoformat()})
+    with use_locale(customer.preferred_language):  # el correo sale en el idioma del cliente
+        enviado = await send_email(to=customer.email, template="customer_signature_request", context={"signing_link": link, "project_title": project.title, "expires_at": token.expires_at.isoformat()})
     if not enviado:
         # El enlace quedó creado; pedirlo de nuevo genera otro. Decir «enviado»
         # aquí dejaba al cliente esperando un correo que nunca llegó.

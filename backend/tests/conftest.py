@@ -361,3 +361,35 @@ def _default_language_es(monkeypatch):
     from app.core.config import get_settings
 
     monkeypatch.setattr(get_settings(), "DEFAULT_LANGUAGE", "es")
+
+
+# Plan de idioma, F4: los usuarios y clientes de las pruebas anteriores al plan
+# reciben avisos, correos, actas y SMS en español. En esas pruebas una persona
+# nueva arranca en `es`; las de idioma (`test_i18n*.py`) usan el valor de fábrica
+# (`en`) o lo fijan explícitamente.
+import pytest as _pytest  # noqa: E402
+from sqlalchemy import event as _sa_event  # noqa: E402
+
+from app.modules.crm.models import Customer as _Customer  # noqa: E402
+from app.modules.users.models import User as _User  # noqa: E402
+
+_LEGACY_ES = {"on": True}
+
+
+@_pytest.fixture(autouse=True)
+def _legacy_language(request):
+    _LEGACY_ES["on"] = request.module.__name__.rsplit(".", 1)[-1] not in ("test_i18n", "test_i18n_f4")
+    yield
+    _LEGACY_ES["on"] = True
+
+
+@_sa_event.listens_for(_Customer, "init")
+def _legacy_customers_prefer_spanish(target, args, kwargs):
+    if _LEGACY_ES["on"]:
+        kwargs.setdefault("preferred_language", "es")
+
+
+@_sa_event.listens_for(_User, "init")
+def _legacy_users_speak_spanish(target, args, kwargs):
+    if _LEGACY_ES["on"]:
+        kwargs.setdefault("language", "es")

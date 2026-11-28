@@ -15,6 +15,7 @@ from app.modules.users.models import Invitation, Permission, Role, User, UserRol
 from app.modules.users.selectors import LOCKED_ROLE_CODES, get_org_role_or_404
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
+from app.shared.i18n import use_locale
 
 settings = get_settings()
 
@@ -116,7 +117,8 @@ async def invite_user(
     await db.refresh(user)
 
     invite_link = _invite_link(raw_token)
-    await send_email(to=email, template="account_invitation", context={"invite_link": invite_link, "full_name": full_name})
+    with use_locale(user.language):  # el correo sale en el idioma de quien se invita
+        await send_email(to=email, template="account_invitation", context={"invite_link": invite_link, "full_name": full_name})
     # El enlace también vuelve a quien invita, para copiarlo y mandarlo por
     # WhatsApp si el correo no llega (14 nov 2026).
     user.invite_link = invite_link
