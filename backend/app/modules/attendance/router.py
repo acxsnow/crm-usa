@@ -13,6 +13,7 @@ from app.db.session import get_db
 from app.modules.attendance import mapdata, overtime, reports, review
 from app.modules.attendance import service as svc
 from app.modules.users.models import User
+from app.shared.i18n import t
 from app.shared.pagination import paginate, paginate_list, pagination_params
 
 router = APIRouter(tags=["attendance"])
@@ -461,7 +462,7 @@ async def payroll_report_xlsx(date_from: date, date_to: date, db: AsyncSession =
     await db.commit()
     return Response(reports.to_xlsx(datos),
                     media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="nomina-{date_from}-{date_to}.xlsx"'})
+                    headers={"Content-Disposition": f'attachment; filename="{t("nomina")}-{date_from}-{date_to}.xlsx"'})
 
 
 @router.get("/attendance/payroll/report.pdf")
@@ -474,7 +475,7 @@ async def payroll_report_pdf(date_from: date, date_to: date, db: AsyncSession = 
     org = await db.get(Organization, organization_id)
     await db.commit()
     return Response(reports.to_pdf(datos, org.name if org else ""), media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="nomina-{date_from}-{date_to}.pdf"'})
+                    headers={"Content-Disposition": f'attachment; filename="{t("nomina")}-{date_from}-{date_to}.pdf"'})
 
 
 @router.get("/attendance/payroll/periods")

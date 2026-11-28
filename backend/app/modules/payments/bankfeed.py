@@ -50,9 +50,11 @@ def _dec(v) -> Decimal | None:
 
 async def link_token(organization_id: uuid.UUID, user) -> str:
     from app.core.config import get_settings
+    from app.shared.i18n import recipient_language
 
     s = get_settings()
-    cuerpo = {"client_name": "PAP CRM", "language": "es", "country_codes": ["US"], "products": ["transactions"],
+    # Plaid Link se abre en el idioma de quien conecta el banco (`users.language`).
+    cuerpo = {"client_name": "PAP CRM", "language": recipient_language(getattr(user, "language", None)), "country_codes": ["US"], "products": ["transactions"],
               "user": {"client_user_id": str(organization_id)}, "transactions": {"days_requested": 180}}
     if s.PUBLIC_API_URL:
         cuerpo["webhook"] = f"{s.PUBLIC_API_URL.rstrip('/')}/api/v1/webhooks/plaid"

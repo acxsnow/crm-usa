@@ -171,3 +171,15 @@ se silenciaba con `except Exception: pass` y nadie se enteraba.
   `N_()` donde se escribe. Todo mensaje y todo `N_()` está en `app/locales/en.json`
   con las mismas variables; `tests/test_i18n_catalog.py` lo exige para los
   módulos de `MODULES_CHECKED` (agregar el módulo ahí al traducirlo).
+
+## Lo que ve el cliente final y las comunicaciones (plan de idioma, F4)
+
+- El destinatario define el idioma: usuario interno → `users.language`; cliente →
+  `customers.preferred_language`; sin dato → `DEFAULT_LANGUAGE`. Se genera dentro de
+  `use_locale(...)` (avisos, correos, SMS de cobro, acta en PDF). `send_email` toma el
+  idioma activo o `language=`.
+- Plantillas editables: una por (organización, evento, canal, idioma) (migración 0058).
+  Sin plantilla en el idioma del destinatario se usa el texto de fábrica traducido
+  (`catalog.NOTICES` con `N_()`, textos en `en.json`).
+- Aviso de privacidad: `privacy.notice(language)`; la constancia guarda `document_language`
+  y el texto en el idioma de la petición (el mismo que vio el cliente).

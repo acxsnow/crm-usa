@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_effective_permissions
 from app.core.config import get_settings
 from app.modules.notifications.catalog import DEFAULT_PERMISSION, NOTICES, default_text
+from app.shared.i18n import N_, recipient_language, t, use_locale
 from app.modules.notifications.models import (
     MAX_ATTEMPTS,
     Notification,
@@ -41,7 +42,10 @@ def _now() -> datetime:
 
 
 def render(texto: str, contexto: dict) -> str:
-    return _VAR.sub(lambda m: str(contexto.get(m.group(1)) or ""), texto or "").strip()
+    """Rellena `{{variables}}`. Los valores de fábrica («sin cliente», «El
+    técnico»…) se traducen al idioma activo; los datos de la gente no están en
+    el catálogo y salen tal cual."""
+    return _VAR.sub(lambda m: t(str(contexto.get(m.group(1)) or "")), texto or "").strip()
 
 
 # ---------------------------------------------------------------------------
@@ -59,13 +63,17 @@ async def get_settings_row(db: AsyncSession, organization_id) -> NotificationSet
     return fila
 
 
-async def template_for(db, organization_id, code: str, channel: str) -> tuple[str, str, bool]:
-    """(asunto, cuerpo, activa). Lo editado por la organización o el texto por defecto."""
+async def template_for(db, organization_id, code: str, channel: str,
+                       language: str = "en") -> tuple[str, str, bool]:
+    """(asunto, cuerpo, activa) en ese idioma. Lo editado por la organización
+    para ese idioma o, si no hay, el texto de fábrica traducido."""
+    language = recipient_language(language)
     fila = (await db.execute(select(NotificationTemplate).where(
         NotificationTemplate.organization_id == organization_id, NotificationTemplate.event == code,
-        NotificationTemplate.channel == channel))).scalar_one_or_none()
+        NotificationTemplate.channel == channel, NotificationTemplate.language == language))).scalar_one_or_none()
     if fila is None:
-        asunto, cuerpo = default_text(code, channel)
+        with use_locale(language):
+            asunto, cuerpo = default_text(code, channel)
         return asunto, cuerpo, True
     return fila.subject or "", fila.body, fila.active
 
@@ -111,9 +119,9 @@ async def _case_context(db, case_id) -> tuple:
     vendedor = await db.get(User, case.assigned_salesperson_id) if case.assigned_salesperson_id else None
     return case, {
         "expediente": case.case_number,
-        "cliente": cliente.legal_name if cliente else (case.address_street or "sin cliente"),
-        "programa": programa.name if programa else "sin programa",
-        "vendedor": vendedor.full_name if vendedor else "El vendedor",
+        "cliente": cliente.legal_name if cliente else (case.address_street or N_("sin cliente")),
+        "programa": programa.name if programa else N_("sin programa"),
+        "vendedor": vendedor.full_name if vendedor else N_("El vendedor"),
         "motivo": case.stage_reason or "",
         "direccion": ", ".join(x for x in (case.address_street, case.address_unit, case.address_city) if x),
     }
@@ -171,7 +179,7 @@ async def _resolve(db, event: str, payload: dict) -> tuple[str | None, list, dic
         cerro = payload.get("closed_by_user_id")
         tecnico = await _user(db, cerro)
         ctx["expediente"] = p.case_number or p.title
-        ctx["tecnico"] = tecnico[0].full_name if tecnico else "El técnico"
+        ctx["tecnico"] = tecnico[0].full_name if tecnico else N_("El técnico")
         revisores = [u for u in await _users_with(db, org, DEFAULT_PERMISSION[event]) if str(u.id) != str(cerro)]
         return (event, revisores, ctx, f"/projects/{p.id}?paso=review", ("project", str(p.id)))
     if event == "installation.visit_failed":
@@ -181,12 +189,12 @@ async def _resolve(db, event: str, payload: dict) -> tuple[str | None, list, dic
             return None, [], {}, None, (None, None)
         quien = payload.get("recorded_by_user_id")
         tecnico = await _user(db, quien)
-        ctx.update({"tecnico": tecnico[0].full_name if tecnico else "El técnico",
+        ctx.update({"tecnico": tecnico[0].full_name if tecnico else N_("El técnico"),
                     "fecha": payload.get("scheduled_date", ""),
                     "motivo": f"{payload.get('reason', '')}. {payload.get('notes', '')}".strip(". "),
                     "intentos": str(payload.get("failed_visits", "")), "limite": str(payload.get("limit", "")),
-                    "siguiente": ("Llegó al límite: autoriza otro intento o cancela la obra."
-                                  if payload.get("limit_reached") else "Agéndala otra vez.")})
+                    "siguiente": (N_("Llegó al límite: autoriza otro intento o cancela la obra.")
+                                  if payload.get("limit_reached") else N_("Agéndala otra vez."))})
         agenda = [u for u in await _users_with(db, org, DEFAULT_PERMISSION[event]) if str(u.id) != str(quien)]
         return (event, agenda, ctx, f"/projects/{p.id}?paso=release", ("project", str(p.id)))
     if event == "project.cancelled":
@@ -296,8 +304,8 @@ async def _release_pending(db, org, payload: dict) -> tuple:
     solicitante = await db.get(User, orden.requested_by_user_id) if orden.requested_by_user_id else None
     renglones = len((await db.execute(select(WarehouseReleaseLine.id).where(
         WarehouseReleaseLine.order_id == orden.id))).all())
-    ctx = {"orden": orden.number or "borrador", "obra": obra or "sin obra",
-           "solicitante": solicitante.full_name if solicitante else "El técnico", "lineas": renglones}
+    ctx = {"orden": orden.number or N_("borrador"), "obra": obra or N_("sin obra"),
+           "solicitante": solicitante.full_name if solicitante else N_("El técnico"), "lineas": renglones}
     return ("warehouse.release_pending", await _users_with(db, org, DEFAULT_PERMISSION["warehouse.release_pending"]),
             ctx, "/warehouse/releases", ("warehouse_release", str(orden.id)))
 
@@ -324,16 +332,23 @@ async def _release_delivered(db, payload: dict) -> tuple:
 
 async def notify(db: AsyncSession, *, organization_id, code: str, users: list, context: dict, link: str | None,
                  entity: tuple = (None, None), dedupe_key: str | None = None) -> list[Notification]:
-    """Crea el aviso en la app y los envíos pendientes. No hace commit."""
-    titulo_t, cuerpo_t, _ = await template_for(db, organization_id, code, "in_app")
+    """Crea el aviso en la app y los envíos pendientes. No hace commit.
+
+    Cada aviso, correo y SMS se escribe en el idioma de quien lo recibe
+    (`users.language`) con la plantilla de la organización en ese idioma o, si
+    no tiene, la de fábrica traducida."""
     creados = []
     base_url = get_settings().FRONTEND_APP_URL.rstrip("/")
     for u in users:
         if dedupe_key and (await db.execute(select(Notification.id).where(
                 Notification.user_id == u.id, Notification.dedupe_key == dedupe_key))).first():
             continue
+        idioma = recipient_language(u.language)
+        titulo_t, cuerpo_t, _ = await template_for(db, organization_id, code, "in_app", idioma)
+        with use_locale(idioma):
+            titulo, cuerpo = render(titulo_t, context)[:255], render(cuerpo_t, context)
         n = Notification(organization_id=organization_id, user_id=u.id, event=code,
-                         title=render(titulo_t, context)[:255], body=render(cuerpo_t, context), link=link,
+                         title=titulo, body=cuerpo, link=link,
                          entity_type=entity[0], entity_id=entity[1], dedupe_key=dedupe_key, created_at=_now())
         db.add(n)
         await db.flush()
@@ -344,14 +359,16 @@ async def notify(db: AsyncSession, *, organization_id, code: str, users: list, c
         if pref.sms_enabled and pref.sms_phone:
             canales.append(("sms", pref.sms_phone))
         for canal, destino in canales:
-            asunto_t, texto_t, activa = await template_for(db, organization_id, code, canal)
+            asunto_t, texto_t, activa = await template_for(db, organization_id, code, canal, idioma)
             if not activa:
                 continue
-            texto = render(texto_t, context)
-            if canal == "email" and link:
-                texto += f"\n\nÁbrelo en PAP.CRM: {base_url}{link}"
+            with use_locale(idioma):
+                texto = render(texto_t, context)
+                if canal == "email" and link:
+                    texto += "\n\n" + t("Ábrelo en PAP.CRM: {url}", url=f"{base_url}{link}")
+                asunto = render(asunto_t, context)[:255] or None
             db.add(NotificationDelivery(organization_id=organization_id, notification_id=n.id, channel=canal,
-                                        to=destino, subject=render(asunto_t, context)[:255] or None, body=texto,
+                                        to=destino, subject=asunto, body=texto,
                                         status="pending", attempts=0, next_attempt_at=_now(), created_at=_now()))
         creados.append(n)
     return creados
@@ -382,7 +399,7 @@ async def _send(d: NotificationDelivery) -> None:
     if d.channel == "email":
         from app.modules.notifications.email import send_text_email
 
-        await send_text_email(to=d.to, subject=d.subject or "Aviso de PAP.CRM", body=d.body)
+        await send_text_email(to=d.to, subject=d.subject or t("Aviso de PAP.CRM"), body=d.body)
     elif d.channel == "sms":
         if settings.SMS_PROVIDER != "masiv":
             raise SkipDelivery("Modo de prueba: SMS_PROVIDER no es masiv, no se envió.")
@@ -513,7 +530,7 @@ async def _warehouse_count_alert(db, organization_id, hoy, zona) -> int:
     dias = (hoy - local_date(ultimo, zona)).days if ultimo else None
     if dias is not None and dias < COUNT_EVERY_DAYS:
         return 0
-    contexto = {"fecha": local_date(ultimo, zona).isoformat() if ultimo else "nunca",
+    contexto = {"fecha": local_date(ultimo, zona).isoformat() if ultimo else N_("nunca"),
                 "dias": str(dias) if dias is not None else "—"}
     return len(await notify(db, organization_id=organization_id, code="warehouse.count_due",
                             users=await _users_with(db, organization_id, "warehouse.manage"), context=contexto,
@@ -548,7 +565,7 @@ async def _finance_alerts(db, organization_id, hoy) -> int:
     proveedores = await _users_with(db, organization_id, "suppliers.manage")
     for prov in (await db.execute(select(Supplier).where(Supplier.organization_id == organization_id,
                                                          Supplier.active.is_(True)))).scalars().all():
-        for doc, vence in (("Licencia", prov.license_expires_on), ("Seguro", prov.insurance_expires_on)):
+        for doc, vence in ((N_("Licencia"), prov.license_expires_on), (N_("Seguro"), prov.insurance_expires_on)):
             if vence and hoy <= vence <= limite_doc:
                 total += len(await notify(db, organization_id=organization_id, code="supplier.document_expiring",
                                           users=proveedores, context={"proveedor": prov.name, "documento": doc,

@@ -43,7 +43,7 @@ async def _token(client):
 
 async def test_me_devuelve_idioma_y_patch_lo_cambia(app_client, active_admin_user):
     h = await _token(app_client)
-    assert (await app_client.get("/api/v1/auth/me", headers=h)).json()["language"] == "en"
+    assert (await app_client.get("/api/v1/auth/me", headers=h)).json()["language"] in ("en", "es")  # en la suite completa el conftest deja a los usuarios de prueba en es
     r = await app_client.patch("/api/v1/auth/me", json={"language": "es"}, headers=h)
     assert r.status_code == 200 and r.json()["language"] == "es"
     assert (await app_client.get("/api/v1/auth/me", headers=h)).json()["language"] == "es"

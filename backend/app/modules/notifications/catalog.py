@@ -6,169 +6,170 @@ organización edita la plantilla de cada uno por separado.
 
 Los textos usan variables `{{nombre}}`; una variable sin valor queda vacía.
 """
+from app.shared.i18n import N_, t
 
 # código → (descripción para la pantalla de plantillas, permiso de quien lo
 # recibe o "salesperson"/"technician" si va a una persona concreta)
 NOTICES: dict[str, dict] = {
     "case.submitted": {
-        "label": "Expediente enviado a revisión", "audience": "Administración (cases.review)",
-        "title": "Expediente por revisar: {{expediente}}",
-        "body": "{{vendedor}} envió el expediente {{expediente}} de {{cliente}} ({{programa}}).",
+        "label": N_("Expediente enviado a revisión"), "audience": N_("Administración (cases.review)"),
+        "title": N_("Expediente por revisar: {{expediente}}"),
+        "body": N_("{{vendedor}} envió el expediente {{expediente}} de {{cliente}} ({{programa}})."),
     },
     "case.returned": {
-        "label": "Expediente devuelto al vendedor", "audience": "Vendedor del expediente",
-        "title": "Expediente devuelto: {{expediente}}",
-        "body": "Administración devolvió el expediente de {{cliente}}: {{motivo}}. Corrígelo y vuelve a enviarlo.",
+        "label": N_("Expediente devuelto al vendedor"), "audience": N_("Vendedor del expediente"),
+        "title": N_("Expediente devuelto: {{expediente}}"),
+        "body": N_("Administración devolvió el expediente de {{cliente}}: {{motivo}}. Corrígelo y vuelve a enviarlo."),
     },
     "case.approved": {
-        "label": "Expediente aprobado", "audience": "Vendedor del expediente",
-        "title": "Expediente aprobado: {{expediente}}",
-        "body": "El expediente de {{cliente}} fue aprobado. {{motivo}}",
+        "label": N_("Expediente aprobado"), "audience": N_("Vendedor del expediente"),
+        "title": N_("Expediente aprobado: {{expediente}}"),
+        "body": N_("El expediente de {{cliente}} fue aprobado. {{motivo}}"),
     },
     "case.rejected": {
-        "label": "Expediente rechazado", "audience": "Vendedor del expediente",
-        "title": "Expediente rechazado: {{expediente}}",
-        "body": "El expediente de {{cliente}} fue rechazado: {{motivo}}",
+        "label": N_("Expediente rechazado"), "audience": N_("Vendedor del expediente"),
+        "title": N_("Expediente rechazado: {{expediente}}"),
+        "body": N_("El expediente de {{cliente}} fue rechazado: {{motivo}}"),
     },
     "case.on_hold": {
-        "label": "Expediente en espera del programa", "audience": "Vendedor del expediente",
-        "title": "Expediente en espera: {{expediente}}",
-        "body": "El expediente de {{cliente}} quedó en espera del programa: {{motivo}}",
+        "label": N_("Expediente en espera del programa"), "audience": N_("Vendedor del expediente"),
+        "title": N_("Expediente en espera: {{expediente}}"),
+        "body": N_("El expediente de {{cliente}} quedó en espera del programa: {{motivo}}"),
     },
     "installation.scheduled": {
-        "label": "Instalación agendada", "audience": "Técnico asignado",
-        "title": "Instalación agendada: {{fecha}}",
-        "body": "Tienes una instalación el {{fecha}}: {{cliente}}, {{direccion}}.",
+        "label": N_("Instalación agendada"), "audience": N_("Técnico asignado"),
+        "title": N_("Instalación agendada: {{fecha}}"),
+        "body": N_("Tienes una instalación el {{fecha}}: {{cliente}}, {{direccion}}."),
     },
     "installation.closed": {
-        "label": "Instalación cerrada: acta por confirmar", "audience": "Administración (checklists.approve)",
-        "title": "Instalación cerrada: {{expediente}}",
-        "body": "{{tecnico}} cerró la instalación de {{cliente}} ({{direccion}}). Revisa y confirma el acta.",
+        "label": N_("Instalación cerrada: acta por confirmar"), "audience": N_("Administración (checklists.approve)"),
+        "title": N_("Instalación cerrada: {{expediente}}"),
+        "body": N_("{{tecnico}} cerró la instalación de {{cliente}} ({{direccion}}). Revisa y confirma el acta."),
     },
     "installation.visit_failed": {
-        "label": "Visita de instalación fallida", "audience": "Agenda (dispatch.manage)",
-        "title": "Visita fallida: {{proyecto}}",
-        "body": "{{tecnico}} no pudo instalar en {{direccion}} ({{fecha}}): {{motivo}}. Visitas fallidas: "
-                "{{intentos}} de {{limite}}. {{siguiente}}",
+        "label": N_("Visita de instalación fallida"), "audience": N_("Agenda (dispatch.manage)"),
+        "title": N_("Visita fallida: {{proyecto}}"),
+        "body": N_("{{tecnico}} no pudo instalar en {{direccion}} ({{fecha}}): {{motivo}}. Visitas fallidas: "
+                "{{intentos}} de {{limite}}. {{siguiente}}"),
     },
     "project.cancelled": {
-        "label": "Obra cancelada", "audience": "Técnico del proyecto",
-        "title": "Obra cancelada: {{proyecto}}",
-        "body": "Administración canceló la obra {{proyecto}}: {{motivo}}",
+        "label": N_("Obra cancelada"), "audience": N_("Técnico del proyecto"),
+        "title": N_("Obra cancelada: {{proyecto}}"),
+        "body": N_("Administración canceló la obra {{proyecto}}: {{motivo}}"),
     },
     "project.returned_to_technician": {
-        "label": "Acta devuelta al técnico", "audience": "Técnico del proyecto",
-        "title": "Acta devuelta: {{proyecto}}",
-        "body": "Administración devolvió el acta de {{proyecto}}: {{motivo}}",
+        "label": N_("Acta devuelta al técnico"), "audience": N_("Técnico del proyecto"),
+        "title": N_("Acta devuelta: {{proyecto}}"),
+        "body": N_("Administración devolvió el acta de {{proyecto}}: {{motivo}}"),
     },
     "claim.rejected": {
-        "label": "Cobro rechazado por el programa", "audience": "Cobro (billing.submit)",
-        "title": "Cobro rechazado: {{proyecto}}",
-        "body": "El programa rechazó el cobro de {{proyecto}}. Revísalo y vuelve a radicarlo.",
+        "label": N_("Cobro rechazado por el programa"), "audience": N_("Cobro (billing.submit)"),
+        "title": N_("Cobro rechazado: {{proyecto}}"),
+        "body": N_("El programa rechazó el cobro de {{proyecto}}. Revísalo y vuelve a radicarlo."),
     },
     "claim.paid": {
-        "label": "Cobro pagado", "audience": "Cobro (billing.submit)",
-        "title": "Cobro pagado: {{proyecto}}",
-        "body": "El programa pagó {{monto}} por {{proyecto}}.",
+        "label": N_("Cobro pagado"), "audience": N_("Cobro (billing.submit)"),
+        "title": N_("Cobro pagado: {{proyecto}}"),
+        "body": N_("El programa pagó {{monto}} por {{proyecto}}."),
     },
     "case.approval_overdue": {
-        "label": "Alerta: expediente sin aprobar", "audience": "Administración (cases.review)",
-        "title": "Lleva {{dias}} días hábiles sin aprobar: {{expediente}}",
-        "body": "El expediente {{expediente}} de {{cliente}} lleva {{dias}} días hábiles en «Pendiente de aprobación».",
+        "label": N_("Alerta: expediente sin aprobar"), "audience": N_("Administración (cases.review)"),
+        "title": N_("Lleva {{dias}} días hábiles sin aprobar: {{expediente}}"),
+        "body": N_("El expediente {{expediente}} de {{cliente}} lleva {{dias}} días hábiles en «Pendiente de aprobación»."),
     },
     "permit.expiring": {
-        "label": "Alerta: permiso por vencer", "audience": "Permisos (permits.manage)",
-        "title": "Permiso por vencer: {{proyecto}}",
-        "body": "El permiso {{permiso}} de {{proyecto}} vence el {{fecha}}.",
+        "label": N_("Alerta: permiso por vencer"), "audience": N_("Permisos (permits.manage)"),
+        "title": N_("Permiso por vencer: {{proyecto}}"),
+        "body": N_("El permiso {{permiso}} de {{proyecto}} vence el {{fecha}}."),
     },
     "expense.submitted": {
-        "label": "Gasto de campo por revisar", "audience": "Quien aprueba gastos (expenses.approve)",
-        "title": "Gasto por revisar: {{monto}}",
-        "body": "{{persona}} registró un gasto de {{monto}} ({{categoria}}): {{descripcion}}.",
+        "label": N_("Gasto de campo por revisar"), "audience": N_("Quien aprueba gastos (expenses.approve)"),
+        "title": N_("Gasto por revisar: {{monto}}"),
+        "body": N_("{{persona}} registró un gasto de {{monto}} ({{categoria}}): {{descripcion}}."),
     },
     "expense.approved": {
-        "label": "Gasto de campo aprobado", "audience": "Quien registró el gasto",
-        "title": "Gasto aprobado: {{monto}}",
-        "body": "Tu gasto de {{monto}} ({{categoria}}) fue aprobado.",
+        "label": N_("Gasto de campo aprobado"), "audience": N_("Quien registró el gasto"),
+        "title": N_("Gasto aprobado: {{monto}}"),
+        "body": N_("Tu gasto de {{monto}} ({{categoria}}) fue aprobado."),
     },
     "expense.rejected": {
-        "label": "Gasto de campo rechazado", "audience": "Quien registró el gasto",
-        "title": "Gasto rechazado: {{monto}}",
-        "body": "Tu gasto de {{monto}} ({{categoria}}) fue rechazado: {{motivo}}",
+        "label": N_("Gasto de campo rechazado"), "audience": N_("Quien registró el gasto"),
+        "title": N_("Gasto rechazado: {{monto}}"),
+        "body": N_("Tu gasto de {{monto}} ({{categoria}}) fue rechazado: {{motivo}}"),
     },
     "payable.pending_approval": {
-        "label": "Factura de proveedor por aprobar", "audience": "Quien aprueba pagos (payables.approve)",
-        "title": "Factura por aprobar: {{proveedor}} {{factura}}",
-        "body": "{{proveedor}} · factura {{factura}} por {{monto}}, vence el {{fecha}}.",
+        "label": N_("Factura de proveedor por aprobar"), "audience": N_("Quien aprueba pagos (payables.approve)"),
+        "title": N_("Factura por aprobar: {{proveedor}} {{factura}}"),
+        "body": N_("{{proveedor}} · factura {{factura}} por {{monto}}, vence el {{fecha}}."),
     },
     "payable.paid_now": {
-        "label": "Factura de proveedor pagada al momento", "audience": "Quien aprueba pagos (payables.approve)",
-        "title": "Pagada al momento: {{proveedor}} {{factura}}",
-        "body": "{{persona}} registró la factura {{factura}} de {{proveedor}} por {{monto}} como pagada al momento.",
+        "label": N_("Factura de proveedor pagada al momento"), "audience": N_("Quien aprueba pagos (payables.approve)"),
+        "title": N_("Pagada al momento: {{proveedor}} {{factura}}"),
+        "body": N_("{{persona}} registró la factura {{factura}} de {{proveedor}} por {{monto}} como pagada al momento."),
     },
     "supplier.bank_changed": {
-        "label": "Cambiaron los datos bancarios de un proveedor", "audience": "Quien aprueba pagos (payables.approve)",
-        "title": "Datos bancarios cambiados: {{proveedor}}",
-        "body": "{{persona}} cambió los datos bancarios de {{proveedor}}. Confírmalo con el proveedor antes del próximo pago.",
+        "label": N_("Cambiaron los datos bancarios de un proveedor"), "audience": N_("Quien aprueba pagos (payables.approve)"),
+        "title": N_("Datos bancarios cambiados: {{proveedor}}"),
+        "body": N_("{{persona}} cambió los datos bancarios de {{proveedor}}. Confírmalo con el proveedor antes del próximo pago."),
     },
     "payable.due_soon": {
-        "label": "Alerta: factura de proveedor por vencer", "audience": "Cuentas por pagar",
-        "title": "Vence el {{fecha}}: {{proveedor}} {{factura}}",
-        "body": "A la factura {{factura}} de {{proveedor}} le quedan {{monto}} por pagar y vence el {{fecha}}.",
+        "label": N_("Alerta: factura de proveedor por vencer"), "audience": N_("Cuentas por pagar"),
+        "title": N_("Vence el {{fecha}}: {{proveedor}} {{factura}}"),
+        "body": N_("A la factura {{factura}} de {{proveedor}} le quedan {{monto}} por pagar y vence el {{fecha}}."),
     },
     "supplier.document_expiring": {
-        "label": "Alerta: licencia o seguro de proveedor por vencer", "audience": "Proveedores (suppliers.manage)",
-        "title": "{{documento}} de {{proveedor}} vence el {{fecha}}",
-        "body": "Pide a {{proveedor}} la renovación de su {{documento}} (vence el {{fecha}}).",
+        "label": N_("Alerta: licencia o seguro de proveedor por vencer"), "audience": N_("Proveedores (suppliers.manage)"),
+        "title": N_("{{documento}} de {{proveedor}} vence el {{fecha}}"),
+        "body": N_("Pide a {{proveedor}} la renovación de su {{documento}} (vence el {{fecha}})."),
     },
     "warehouse.release_pending": {
-        "label": "Salida de bodega por autorizar",
-        "audience": "Quien autoriza salidas (warehouse.approve_release)",
-        "title": "Salida por autorizar: {{orden}}",
-        "body": "{{solicitante}} pidió material de bodega para {{obra}} ({{lineas}} renglones). "
-                "Apruébala o recházala.",
+        "label": N_("Salida de bodega por autorizar"),
+        "audience": N_("Quien autoriza salidas (warehouse.approve_release)"),
+        "title": N_("Salida por autorizar: {{orden}}"),
+        "body": N_("{{solicitante}} pidió material de bodega para {{obra}} ({{lineas}} renglones). "
+                "Apruébala o recházala."),
     },
     "warehouse.release_delivered": {
-        "label": "Salida de bodega entregada", "audience": "Quien pidió la salida",
-        "title": "Salida entregada: {{orden}}",
-        "body": "Bodega entregó la orden {{orden}}. {{faltantes}}",
+        "label": N_("Salida de bodega entregada"), "audience": N_("Quien pidió la salida"),
+        "title": N_("Salida entregada: {{orden}}"),
+        "body": N_("Bodega entregó la orden {{orden}}. {{faltantes}}"),
     },
     "warehouse.stock_low": {
-        "label": "Alerta: artículo en su mínimo", "audience": "Bodega (warehouse.manage)",
-        "title": "Por reponer: {{articulo}}",
-        "body": "{{articulo}} quedó en {{existencia}} (mínimo {{minimo}}). Hay que reponerlo.",
+        "label": N_("Alerta: artículo en su mínimo"), "audience": N_("Bodega (warehouse.manage)"),
+        "title": N_("Por reponer: {{articulo}}"),
+        "body": N_("{{articulo}} quedó en {{existencia}} (mínimo {{minimo}}). Hay que reponerlo."),
     },
     "warehouse.count_due": {
-        "label": "Alerta: toca el conteo mensual de bodega", "audience": "Bodega (warehouse.manage)",
-        "title": "Toca contar la bodega",
-        "body": "El último conteo físico fue el {{fecha}} (hace {{dias}} días). Toca el conteo mensual.",
+        "label": N_("Alerta: toca el conteo mensual de bodega"), "audience": N_("Bodega (warehouse.manage)"),
+        "title": N_("Toca contar la bodega"),
+        "body": N_("El último conteo físico fue el {{fecha}} (hace {{dias}} días). Toca el conteo mensual."),
     },
     # Cotización por enlace (billing/quote_links.py, spec 2026-10-31)
     "quote.customer_accepted": {
-        "label": "El cliente aceptó una cotización", "audience": "Quien maneja cotizaciones (quotes.manage)",
-        "title": "Cotización aceptada: {{cotizacion}} · {{monto}}",
-        "body": "{{cliente}} aceptó y firmó la cotización {{cotizacion}} por {{monto}}. Ya nacieron la factura en borrador y la obra por agendar.",
+        "label": N_("El cliente aceptó una cotización"), "audience": N_("Quien maneja cotizaciones (quotes.manage)"),
+        "title": N_("Cotización aceptada: {{cotizacion}} · {{monto}}"),
+        "body": N_("{{cliente}} aceptó y firmó la cotización {{cotizacion}} por {{monto}}. Ya nacieron la factura en borrador y la obra por agendar."),
     },
     "quote.customer_rejected": {
-        "label": "El cliente rechazó una cotización", "audience": "Quien maneja cotizaciones (quotes.manage)",
-        "title": "Cotización rechazada: {{cotizacion}}",
-        "body": "{{cliente}} no aceptó la cotización {{cotizacion}}. Motivo: {{motivo}}.",
+        "label": N_("El cliente rechazó una cotización"), "audience": N_("Quien maneja cotizaciones (quotes.manage)"),
+        "title": N_("Cotización rechazada: {{cotizacion}}"),
+        "body": N_("{{cliente}} no aceptó la cotización {{cotizacion}}. Motivo: {{motivo}}."),
     },
     # Pagos en línea (payments/, spec 2026-10-25-pagos-tarjeta)
     "payment.received": {
-        "label": "Pago en línea recibido", "audience": "Quien registra pagos (invoices.record_payment)",
-        "title": "Pago recibido: {{factura}} · {{monto}}",
-        "body": "{{cliente}} pagó {{monto}} de la factura {{factura}} con {{metodo}}. Saldo: {{saldo}}.",
+        "label": N_("Pago en línea recibido"), "audience": N_("Quien registra pagos (invoices.record_payment)"),
+        "title": N_("Pago recibido: {{factura}} · {{monto}}"),
+        "body": N_("{{cliente}} pagó {{monto}} de la factura {{factura}} con {{metodo}}. Saldo: {{saldo}}."),
     },
     "payment.failed": {
-        "label": "Pago en línea fallido", "audience": "Quien registra pagos (invoices.record_payment)",
-        "title": "Pago fallido: {{factura}}",
-        "body": "El pago de {{cliente}} por {{monto}} de la factura {{factura}} no se completó ({{metodo}}). Contacta al cliente.",
+        "label": N_("Pago en línea fallido"), "audience": N_("Quien registra pagos (invoices.record_payment)"),
+        "title": N_("Pago fallido: {{factura}}"),
+        "body": N_("El pago de {{cliente}} por {{monto}} de la factura {{factura}} no se completó ({{metodo}}). Contacta al cliente."),
     },
     "payment.disputed": {
-        "label": "Disputa de un pago con tarjeta", "audience": "Quien registra pagos (invoices.record_payment)",
-        "title": "Disputa abierta: {{factura}} · {{monto}}",
-        "body": "{{cliente}} abrió una disputa por {{monto}} en la factura {{factura}}. Responde en Stripe antes de la fecha límite.",
+        "label": N_("Disputa de un pago con tarjeta"), "audience": N_("Quien registra pagos (invoices.record_payment)"),
+        "title": N_("Disputa abierta: {{factura}} · {{monto}}"),
+        "body": N_("{{cliente}} abrió una disputa por {{monto}} en la factura {{factura}}. Responde en Stripe antes de la fecha límite."),
     },
 }
 
@@ -197,8 +198,9 @@ DEFAULT_PERMISSION = {
 
 
 def default_text(code: str, channel: str) -> tuple[str, str]:
-    """(asunto o título, cuerpo) por defecto. El SMS va corto: solo el título."""
+    """(asunto o título, cuerpo) de fábrica en el idioma activo (`use_locale`).
+    El SMS va corto: solo el título."""
     n = NOTICES[code]
     if channel == "sms":
-        return "", n["title"]
-    return n["title"], n["body"]
+        return "", t(n["title"])
+    return t(n["title"]), t(n["body"])

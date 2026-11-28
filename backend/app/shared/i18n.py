@@ -50,6 +50,12 @@ def N_(msgid: str) -> str:
     return msgid
 
 
+def recipient_language(value: str | None) -> str:
+    """Idioma de quien recibe un correo, SMS, aviso o documento: el suyo
+    (`users.language`, `customers.preferred_language`) o, sin dato, el por defecto."""
+    return normalize_language(value) or get_settings().DEFAULT_LANGUAGE
+
+
 def t(msgid: str, **params: object) -> str:
     lang = current_language()
     text = msgid if lang == "es" else _catalog(lang).get(msgid, msgid)

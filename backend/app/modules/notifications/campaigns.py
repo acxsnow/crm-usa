@@ -35,12 +35,13 @@ from app.modules.notifications.models import (
 from app.modules.notifications.service import render
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
+from app.shared.i18n import N_, recipient_language, t, use_locale
 from app.shared.normalize import normalize_phone
 
 logger = structlog.get_logger(__name__)
 
 CHANNELS = ("sms", "email", "both")
-OPT_OUT_FOOTER = "Responde STOP para no recibir más."
+OPT_OUT_FOOTER = N_("Responde STOP para no recibir más.")
 _OPT_OUT_PHRASE = re.compile(r"\b(responde|responder|env[ií]a|escribe|reply|text)\s+stop\b", re.I)
 # Solo palabras inequívocas: un "sí" puede ser respuesta a otra cosa.
 START_WORDS = {"START", "UNSTOP"}
@@ -80,12 +81,17 @@ def next_allowed(moment: datetime, zone: str) -> datetime:
     return datetime.combine(dia, time(START_HOUR), tz).astimezone(timezone.utc)
 
 
-def with_footer(texto: str) -> str:
+def with_footer(texto: str, language: str | None = None) -> str:
     """Agrega cómo darse de baja, salvo que el mensaje ya lo diga con una frase
     de baja. Una palabra suelta no cuenta: un nombre o una obra con «stop»
-    (Stopford, «Stop leak») dejaría el SMS sin el aviso que exige la ley."""
+    (Stopford, «Stop leak») dejaría el SMS sin el aviso que exige la ley.
+    El aviso sale en el idioma de quien lo recibe (`language`); sin dato, en el
+    idioma por defecto (inglés), no en el de quien arma la campaña."""
     texto = (texto or "").strip()
-    return texto if _OPT_OUT_PHRASE.search(texto) else f"{texto} {OPT_OUT_FOOTER}"
+    if _OPT_OUT_PHRASE.search(texto):
+        return texto
+    with use_locale(recipient_language(language)):
+        return f"{texto} {t(OPT_OUT_FOOTER)}"
 
 
 def channels_of(campaign_channel: str) -> list[str]:
@@ -263,13 +269,15 @@ async def audience(db: AsyncSession, organization_id, filters: dict | None = Non
             "program_id": str(caso.program_id) if caso and caso.program_id else None,
             "program": programas.get(caso.program_id) if caso else None,
             "stage": caso.stage_code if caso else None, "tags": cl.tags or [],
+            "language": cl.preferred_language,
         })
     if f.get("include_contacts", True):
         for k in (await db.execute(select(MarketingContact).where(
                 MarketingContact.organization_id == organization_id))).scalars().all():
             filas.append({"key": f"k:{k.id}", "kind": "contact", "customer_id": None, "contact_id": str(k.id),
                           "name": k.name or "Contacto", "phone": k.phone, "email": k.email, "state": None,
-                          "city": None, "program_id": None, "program": None, "stage": None, "tags": []})
+                          "city": None, "program_id": None, "program": None, "stage": None, "tags": [],
+                          "language": None})
     for r in filas:
         r["consent"] = (sms[r["phone"]].status if r["phone"] in sms else "none") if r["phone"] else "no_phone"
         r["email_consent"] = (mails[r["email"]].status if r["email"] in mails else "none") if r["email"] else "no_email"
@@ -476,8 +484,8 @@ async def launch(db: AsyncSession, *, organization_id, user, campaign_id, schedu
             try:
                 check_ready()
             except MarketingEmailConfigurationError as exc:
-                raise InvalidInputError(f"El correo de campañas no está listo. {exc}",
-                                        code="marketing_email_not_ready") from None
+                raise InvalidInputError("El correo de campañas no está listo. {detalle}",
+                                        code="marketing_email_not_ready", params={"detalle": str(exc)}) from None
     filas = await audience(db, organization_id, c.audience)
     inicio = max(scheduled_at or _now(), _now())
     resumen, en_cola, vistos = {}, 0, set()
@@ -500,7 +508,7 @@ async def launch(db: AsyncSession, *, organization_id, user, campaign_id, schedu
                 phone=f["phone"] if canal == "sms" else None, email=f["email"] if canal == "email" else None,
                 timezone=zona, status="pending", attempts=0,
                 subject=render(c.subject or "", ctx) if canal == "email" else None,
-                body=with_footer(cuerpo) if canal == "sms" else cuerpo,
+                body=with_footer(cuerpo, f.get("language")) if canal == "sms" else cuerpo,
                 next_attempt_at=next_allowed(inicio, zona) if canal == "sms" else inicio))
             en_cola += 1
     if en_cola == 0:
@@ -542,10 +550,11 @@ async def _sms(to: str, body: str) -> str:
     return "sent"
 
 
-async def _email(to: str, subject: str, body: str, token: str) -> str:
+async def _email(to: str, subject: str, body: str, token: str, language: str | None = None) -> str:
     from app.modules.notifications.marketing_email import send_marketing_email
 
-    return await send_marketing_email(to=to, subject=subject, body=body, unsubscribe_token=token)
+    return await send_marketing_email(to=to, subject=subject, body=body, unsubscribe_token=token,
+                                      language=recipient_language(language))
 
 
 async def _current_consent(db, r: CampaignRecipient):
@@ -580,7 +589,13 @@ async def send_due(db: AsyncSession, limit: int = 200) -> int:
         r.attempts += 1
         try:
             if r.channel == "email":
-                resultado = await _email(r.address, r.subject or c.name, r.body, permiso.unsubscribe_token)
+                idioma = None
+                if r.customer_id:
+                    from app.modules.crm.models import Customer
+
+                    cliente = await db.get(Customer, r.customer_id)
+                    idioma = cliente.preferred_language if cliente else None
+                resultado = await _email(r.address, r.subject or c.name, r.body, permiso.unsubscribe_token, idioma)
             else:
                 resultado = await _sms(r.address, r.body)
         except Exception as exc:

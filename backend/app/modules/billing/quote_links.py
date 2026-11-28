@@ -21,7 +21,7 @@ from app.modules.billing import quotes as quotes_service
 from app.modules.billing.models import QUOTE_STATUS_LABELS, Invoice, Quote, QuoteStatus
 from app.modules.field_ops.clock import org_today
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
-from app.shared.i18n import t
+from app.shared.i18n import t, use_locale
 
 MIN_NAME_LENGTH = 3
 
@@ -58,10 +58,12 @@ async def create_link(db: AsyncSession, *, organization_id, user, quote_id, emai
     enviado = None
     if email:
         org = await db.get(Organization, organization_id)
-        ok = await send_email(to=destino, template="quote_link", context={
-            "quote_link": url, "quote_number": quote.quote_number, "company": org.name if org else "",
-            "customer_name": cliente.legal_name if cliente else "", "total": _money_text(quote),
-            "valid_until": quote.valid_until.isoformat() if quote.valid_until else None})
+        idioma = cliente.preferred_language if cliente else None
+        with use_locale(idioma):  # el correo y «desde $…» salen en el idioma del cliente
+            ok = await send_email(to=destino, template="quote_link", context={
+                "quote_link": url, "quote_number": quote.quote_number, "company": org.name if org else "",
+                "customer_name": cliente.legal_name if cliente else "", "total": _money_text(quote),
+                "valid_until": quote.valid_until.isoformat() if quote.valid_until else None})
         if not ok:
             raise ConflictError("El enlace quedó creado pero no se pudo enviar el correo a {destino}. "
                                 "Revisa la configuración de correo o copia el enlace.", code="email_not_sent",
@@ -72,7 +74,7 @@ async def create_link(db: AsyncSession, *, organization_id, user, quote_id, emai
 
 def _money_text(quote: Quote) -> str:
     if quote.options:
-        return "desde $" + f"{min(o['total'] for o in quote.option_totals):,.2f}"
+        return t("desde ${monto}", monto=f"{min(o['total'] for o in quote.option_totals):,.2f}")
     return f"${quote.total:,.2f}"
 
 

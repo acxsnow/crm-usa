@@ -7,6 +7,7 @@ from email.message import EmailMessage
 import structlog
 
 from app.core.config import get_settings
+from app.shared.i18n import N_, current_language, t, use_locale
 
 logger = structlog.get_logger(__name__)
 settings = get_settings()
@@ -38,7 +39,7 @@ def check_smtp_credentials() -> None:
             ) from exc
 
 
-async def send_email(*, to: str, template: str, context: dict) -> bool:
+async def send_email(*, to: str, template: str, context: dict, language: str | None = None) -> bool:
     """Envía un correo. Devuelve si se logró.
 
     **No lanza.** Las operaciones que mandan correo (invitar a alguien,
@@ -48,7 +49,10 @@ async def send_email(*, to: str, template: str, context: dict) -> bool:
     hacerlo creyendo que no pasó nada.
 
     El fallo queda registrado con el motivo. Cuando exista la cola del módulo 7,
-    este es el punto donde se encola con reintentos."""
+    este es el punto donde se encola con reintentos.
+
+    `language` es el idioma de quien lo recibe (`users.language` o
+    `customers.preferred_language`); sin él se usa el de la petición."""
     # Los enlaces llevan secretos (restablecer contraseña, invitaciones, firma
     # del cliente). Nunca se escriben en el log.
     sensitive_keys = ("token", "password", "link", "url", "secret")
@@ -73,7 +77,7 @@ async def send_email(*, to: str, template: str, context: dict) -> bool:
 
     try:
         check_smtp_credentials()
-        subject, body = _render_template(template, context)
+        subject, body = _render_template(template, context, language)
         await asyncio.to_thread(_send_smtp, to, subject, body)
     except Exception as exc:
         logger.warning(
@@ -91,28 +95,43 @@ async def send_email(*, to: str, template: str, context: dict) -> bool:
     return True
 
 
-def _render_template(template: str, context: dict) -> tuple[str, str]:
-    """Small transactional-text catalog; replace with branded HTML templates later."""
+def _render_template(template: str, context: dict, language: str | None = None) -> tuple[str, str]:
+    """Small transactional-text catalog; replace with branded HTML templates later.
+    Se escribe en el idioma de quien lo recibe."""
+    with use_locale(language or current_language()):
+        return _texts(template, context)
+
+
+def _texts(template: str, context: dict) -> tuple[str, str]:
     if template == "customer_signature_request":
         return (
-            "Firma requerida para tu proyecto",
-            f"Hola,\n\nEl equipo solicita tu firma para el proyecto: {context.get('project_title', 'tu proyecto')}.\n\nFirma aquí: {context.get('signing_link', '')}\n\nEste enlace vence el {context.get('expires_at', '')}.\n\nSi no esperabas este correo, puedes ignorarlo.",
+            t(N_("Firma requerida para tu proyecto")),
+            t("Hola,\n\nEl equipo solicita tu firma para el proyecto: {proyecto}.\n\nFirma aquí: {enlace}\n\n"
+              "Este enlace vence el {vence}.\n\nSi no esperabas este correo, puedes ignorarlo.",
+              proyecto=context.get("project_title") or t("tu proyecto"), enlace=context.get("signing_link", ""),
+              vence=context.get("expires_at", "")),
         )
     if template == "quote_link":
+        empresa = context.get("company") or t("tu contratista")
         return (
-            f"Cotización {context.get('quote_number', '')} de {context.get('company', 'tu contratista')}",
-            f"Hola {context.get('customer_name', '')},\n\n{context.get('company', 'Tu contratista')} te envió la "
-            f"cotización {context.get('quote_number', '')} por {context.get('total', '')}.\n\n"
-            f"Revísala, elige la opción y fírmala aquí: {context.get('quote_link', '')}\n\n"
-            f"Vigente hasta: {context.get('valid_until') or 'sin fecha límite'}.",
+            t("Cotización {numero} de {empresa}", numero=context.get("quote_number", ""), empresa=empresa),
+            t("Hola {cliente},\n\n{empresa} te envió la cotización {numero} por {total}.\n\n"
+              "Revísala, elige la opción y fírmala aquí: {enlace}\n\nVigente hasta: {vigente}.",
+              cliente=context.get("customer_name", ""), empresa=context.get("company") or t("Tu contratista"),
+              numero=context.get("quote_number", ""), total=context.get("total", ""),
+              enlace=context.get("quote_link", ""), vigente=context.get("valid_until") or t("sin fecha límite")),
         )
     if template == "account_invitation":
-        return ("Invitación a tu cuenta", f"Has sido invitado a usar la plataforma. Acepta la invitación aquí: {context.get('invite_link', '')}")
+        return (t("Invitación a tu cuenta"),
+                t("Has sido invitado a usar la plataforma. Acepta la invitación aquí: {enlace}",
+                  enlace=context.get("invite_link", "")))
     if template == "password_reset_request":
-        return ("Restablece tu contraseña", f"Solicitaste restablecer tu contraseña. Continúa aquí: {context.get('reset_link', '')}")
+        return (t("Restablece tu contraseña"),
+                t("Solicitaste restablecer tu contraseña. Continúa aquí: {enlace}", enlace=context.get("reset_link", "")))
     if template == "password_changed":
-        return ("Tu contraseña fue actualizada", "Tu contraseña fue actualizada correctamente. Si no fuiste tú, contacta al administrador.")
-    return ("Notificación de PAP.CRM", "Tienes una nueva notificación en PAP.CRM.")
+        return (t("Tu contraseña fue actualizada"),
+                t("Tu contraseña fue actualizada correctamente. Si no fuiste tú, contacta al administrador."))
+    return (t("Notificación de PAP.CRM"), t("Tienes una nueva notificación en PAP.CRM."))
 
 
 def _send_smtp(to: str, subject: str, body: str) -> None:
