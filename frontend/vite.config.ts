@@ -23,8 +23,8 @@ export default defineConfig({
       manifest: {
         name: "PAP CRM",
         short_name: "PAP CRM",
-        description: "CRM y operación en campo de Delta HVAC",
-        lang: "es",
+        description: "CRM and field operations for Delta HVAC",
+        lang: "en",
         theme_color: "#ffffff",
         background_color: "#ffffff",
         display: "standalone",

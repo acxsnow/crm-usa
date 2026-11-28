@@ -55,6 +55,9 @@ class Customer(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     source: Mapped[str] = mapped_column(String(20), default="app", server_default="app", nullable=False)
     external_ref: Mapped[str | None] = mapped_column(String(64))
 
+    # Idioma preferido del cliente final para correos y avisos (opcional; en por defecto).
+    preferred_language: Mapped[str] = mapped_column(String(5), default="en", server_default="en", nullable=False)
+
     legal_name: Mapped[str] = mapped_column(String(255), nullable=False)
     customer_type: Mapped[CustomerType] = mapped_column(
         Enum(CustomerType, name="customer_type"), default=CustomerType.individual, nullable=False

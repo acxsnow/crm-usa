@@ -1,0 +1,94 @@
+{
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "clear": "Clear",
+    "close": "Close",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "apply": "Apply",
+    "view": "View",
+    "hide": "Hide",
+    "show": "Show",
+    "add": "Add",
+    "create": "Create",
+    "download": "Download",
+    "upload": "Upload",
+    "retry": "Try again",
+    "yes": "Yes",
+    "no": "No",
+    "more": "More",
+    "signOut": "Sign out"
+  },
+  "status": {
+    "loading": "Loading…",
+    "saving": "Saving…",
+    "searching": "Searching…",
+    "noResults": "No results to show.",
+    "noResultsFor": "No results for “{{query}}”.",
+    "nothingToPick": "Nothing to choose from.",
+    "all": "All"
+  },
+  "errors": {
+    "saveFailed": "Couldn't save the changes. Try again.",
+    "loadFailed": "Couldn't load the data. Try again.",
+    "network": "No connection to the server. Check your signal and try again.",
+    "generic": "Something went wrong. Try again.",
+    "noPermission": "You don't have permission to do this."
+  },
+  "table": {
+    "filters": "Filters",
+    "pageRange": "{{from}}–{{to}} of {{total}}",
+    "searchFailed": "Search failed. Check your connection and try again."
+  },
+  "picker": {
+    "placeholder": "Type to search",
+    "firstN": "Showing the first {{count}}. Type more to narrow down."
+  },
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "consent": {
+    "version": "Version {{version}} · {{language}}",
+    "languageEn": "English",
+    "languageEs": "Spanish"
+  },
+  "file": {
+    "cannotDisplay": "This file can't be displayed here. Use “Download”.",
+    "defaultName": "file",
+    "view": "View file"
+  },
+  "language": {
+    "label": "Language",
+    "english": "English",
+    "spanish": "Español",
+    "saveFailed": "Couldn't save your language preference."
+  },
+  "layout": {
+    "closeMenu": "Close menu",
+    "openMenu": "Open menu",
+    "menu": "Menu",
+    "mainNav": "Main navigation",
+    "quickAccess": "Quick access",
+    "more": "More",
+    "caption": "FIELD OPERATIONS",
+    "moduleUnavailable": "This module isn't available yet",
+    "myProfile": "My profile",
+    "signOut": "Sign out"
+  },
+  "relative": {
+    "justNow": "just now"
+  },
+  "toast": {
+    "saved": "Changes saved."
+  },
+  "misc": {
+    "system": "System"
+  }
+}

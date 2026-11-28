@@ -1,0 +1,20 @@
+{
+  "Demasiados intentos de ingreso. Espera {minutos} minutos e inténtalo de nuevo, o recupera tu contraseña.": "Too many sign-in attempts. Wait {minutos} minutes and try again, or reset your password.",
+  "El correo o la contraseña no son correctos.": "The email or password is incorrect.",
+  "El enlace para restablecer la contraseña no es válido o ya venció.": "The password reset link is not valid or has expired.",
+  "El idioma no es válido. Usa en o es.": "The language is not valid. Use en or es.",
+  "El usuario no existe.": "The user does not exist.",
+  "Hay datos inválidos en: {campos}.": "Invalid data in: {campos}.",
+  "La invitación no es válida o ya venció.": "The invitation is not valid or has expired.",
+  "La operación choca con datos que ya existen. Actualiza la página y vuelve a intentarlo.": "This operation conflicts with existing data. Refresh the page and try again.",
+  "La sesión no es válida. Vuelve a iniciar sesión.": "Your session is not valid. Please sign in again.",
+  "Los datos enviados no son válidos.": "The data you sent is not valid.",
+  "No tienes permiso para realizar esta acción.": "You don't have permission to do this.",
+  "Not found.": "Not found.",
+  "Ocurrió un error inesperado. Si vuelve a pasar, comparte el código de referencia con soporte.": "Something went wrong. If it happens again, share the reference code with support.",
+  "Sesión cerrada.": "Signed out.",
+  "Si hay una cuenta activa con ese correo, te enviamos un enlace para recuperar la contraseña.": "If there is an active account with that email, we sent you a link to reset your password.",
+  "Tu contraseña se cambió.": "Your password was changed.",
+  "Tu cuenta no está activa. Contacta al administrador.": "Your account is not active. Contact your administrator.",
+  "Tu sesión no es válida o ya venció. Vuelve a iniciar sesión.": "Your session is not valid or has expired. Please sign in again."
+}

@@ -64,6 +64,7 @@ async def list_users(
                 status=u.status,
                 roles=[ur.role.code for ur in u.roles],
                 last_login_at=u.last_login_at,
+                language=u.language,
             )
             for u in users
         ],
@@ -229,6 +230,7 @@ def _user_response(user: User) -> UserResponse:
         status=user.status,
         roles=[ur.role.code for ur in user.roles],
         last_login_at=user.last_login_at,
+        language=user.language,
     )
 
 
@@ -264,5 +266,6 @@ async def update_user(
         actor=current_user,
         user_id=user_id,
         full_name=payload.full_name,
+        language=payload.language,
     )
     return _user_response(user)

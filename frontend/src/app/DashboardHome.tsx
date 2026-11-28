@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/AuthContext";
 import { PaginatedTable, RowActions } from "@/components/DataTable";
 import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
@@ -9,17 +10,7 @@ import { listCustomersPage } from "@/features/crm/api";
 import { listProjectsPage } from "@/features/field-ops/api";
 import { getFinanceDashboard } from "@/features/billing/api";
 import { KpiCard } from "@/components/ui/KpiCard";
-
-/** «hace 12 min», «hace 3 h», «hace 2 días». */
-function haceCuanto(iso: string): string {
-  const segundos = (new Date(iso).getTime() - Date.now()) / 1000;
-  const rtf = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
-  const pasos: [Intl.RelativeTimeFormatUnit, number][] = [["day", 86400], ["hour", 3600], ["minute", 60]];
-  for (const [unidad, s] of pasos) {
-    if (Math.abs(segundos) >= s) return rtf.format(Math.round(segundos / s), unidad);
-  }
-  return "hace un momento";
-}
+import { currentLocale, formatDate, formatMoney, formatRelative } from "@/lib/format";
 
 /** Color del avatar según hacia dónde se movió el expediente. */
 function colorDeEtapa(stage: string): string {
@@ -35,6 +26,8 @@ function iniciales(nombre: string | null): string {
 }
 
 export function DashboardHome() {
+  const { t } = useTranslation("dashboard");
+  const { t: tc } = useTranslation();
   const { user, hasPermission } = useAuth();
   const canSeeTasks = hasPermission("projects.read_all") || hasPermission("projects.read_assigned");
   const canSeeCases =
@@ -54,10 +47,10 @@ export function DashboardHome() {
   });
 
   const accionesRapidas = [
-    { show: hasPermission("cases.create"), to: "/sales/visit", icon: "+", color: "coral", title: "Tocar una puerta", hint: "Abre el expediente de una visita" },
-    { show: canSeeCases, to: "/cases", icon: "✓", color: "purple", title: "Ver expedientes", hint: "El tablero por etapa" },
-    { show: canSeeTasks, to: "/projects", icon: "▣", color: "blue", title: "Ver proyectos", hint: "Instalaciones en curso" },
-    { show: canSeeCustomers, to: "/customers", icon: "♙", color: "green", title: "Ver clientes", hint: "Consulta tu cartera" },
+    { show: hasPermission("cases.create"), to: "/sales/visit", icon: "+", color: "coral", title: t("quick.knockDoor"), hint: t("quick.knockDoorHint") },
+    { show: canSeeCases, to: "/cases", icon: "✓", color: "purple", title: t("quick.projects"), hint: t("quick.projectsHint") },
+    { show: canSeeTasks, to: "/projects", icon: "▣", color: "blue", title: t("quick.jobs"), hint: t("quick.jobsHint") },
+    { show: canSeeCustomers, to: "/customers", icon: "♙", color: "green", title: t("quick.customers"), hint: t("quick.customersHint") },
   ].filter((a) => a.show);
 
   // Expedientes que siguen en juego: los que ya abrieron la puerta y todavía
@@ -102,34 +95,34 @@ export function DashboardHome() {
   });
 
   const today = new Date();
-  const formattedDate = today.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-  const monthName = today.toLocaleDateString("es-CO", { month: "long" });
+  const formattedDate = today.toLocaleDateString(currentLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const monthName = today.toLocaleDateString(currentLocale(), { month: "long" });
 
   return (
     <div className="dashboard-page">
-      <div className="page-heading dashboard-heading"><div><p className="eyebrow">{formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1)}</p><h1>Buenos días, {user?.full_name?.split(" ")[0] || "equipo"} <span className="wave">✦</span></h1><p className="page-subtitle">Aquí tienes lo que está pasando hoy en tu operación.</p></div>{hasPermission("cases.create") && <Link className="primary-button" to="/sales/visit">+ Tocar una puerta</Link>}</div>
+      <div className="page-heading dashboard-heading"><div><p className="eyebrow">{formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1)}</p><h1>{t("greeting", { name: user?.full_name?.split(" ")[0] || t("team") })} <span className="wave">✦</span></h1><p className="page-subtitle">{t("subtitle")}</p></div>{hasPermission("cases.create") && <Link className="primary-button" to="/sales/visit">+ {t("knockDoor")}</Link>}</div>
       {/* Solo los indicadores que este rol puede ver: antes salían todos, con «—»
           en los que no tenía permiso (propuesta UI/UX V1: sin datos de relleno). */}
-      <section className="metric-grid" aria-label="Resumen de operación">
-        {canSeeCases && <KpiCard icon="✓" label="Expedientes activos" value={activeCases ?? "—"} loading={cargandoExpedientes}
-          note="En prospecto, revisión o aprobados" to="/cases" />}
-        {canSeeCustomers && <KpiCard icon="♙" label="Clientes registrados" value={customers?.total ?? "—"} loading={cargandoClientes}
-          note="Total en tu cartera" to="/customers" />}
-        {canSeeTasks && <KpiCard icon="▣" label="Proyectos en curso" value={activeProjects ?? "—"} loading={cargandoProyectos}
-          note="Planificados, programados o activos" to="/projects" />}
-        {canSeeFinance && <KpiCard icon="$" label="Cobrado este mes" loading={cargandoFinanzas}
-          value={finanzas ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(finanzas.paid_this_month) : "—"}
-          note={`Pagos registrados en ${monthName}`} />}
+      <section className="metric-grid" aria-label={t("summary")}>
+        {canSeeCases && <KpiCard icon="✓" label={t("kpi.activeProjects")} value={activeCases ?? "—"} loading={cargandoExpedientes}
+          note={t("kpi.activeProjectsNote")} to="/cases" />}
+        {canSeeCustomers && <KpiCard icon="♙" label={t("kpi.customers")} value={customers?.total ?? "—"} loading={cargandoClientes}
+          note={t("kpi.customersNote")} to="/customers" />}
+        {canSeeTasks && <KpiCard icon="▣" label={t("kpi.jobsInProgress")} value={activeProjects ?? "—"} loading={cargandoProyectos}
+          note={t("kpi.jobsNote")} to="/projects" />}
+        {canSeeFinance && <KpiCard icon="$" label={t("kpi.collected")} loading={cargandoFinanzas}
+          value={finanzas ? formatMoney(finanzas.paid_this_month, { decimals: 0 }) : "—"}
+          note={t("kpi.collectedNote", { month: monthName })} />}
       </section>
       <div className="dashboard-columns">
         {canSeeCases && (
           <section className="panel activity-panel">
             <div className="panel-heading">
-              <div><h2>Actividad reciente</h2><p>Los últimos movimientos de los expedientes</p></div>
-              <Link className="ghost-button" to="/cases">Ver todo →</Link>
+              <div><h2>{t("activity.title")}</h2><p>{t("activity.subtitle")}</p></div>
+              <Link className="ghost-button" to="/cases">{t("activity.viewAll")}</Link>
             </div>
             <div className="activity-list">
-              {actividad && actividad.length === 0 && <p className="page-subtitle">Todavía no hay movimientos.</p>}
+              {actividad && actividad.length === 0 && <p className="page-subtitle">{t("activity.empty")}</p>}
               {(actividad ?? []).map((a: CaseActivityItem) => (
                 <Link
                   key={`${a.case_id}-${a.occurred_at}-${a.to_stage_code}`}
@@ -139,9 +132,9 @@ export function DashboardHome() {
                   <span className={`activity-avatar ${colorDeEtapa(a.to_stage_code)}`}>{iniciales(a.actor_name)}</span>
                   <div>
                     <strong>{a.case_number} · {a.label}</strong>
-                    <p>{a.customer_name ?? a.address ?? "Sin dirección"} · por {a.actor_name ?? "el sistema"}</p>
+                    <p>{t("activity.by", { what: a.customer_name ?? a.address ?? t("activity.noAddress"), who: a.actor_name ?? t("activity.system") })}</p>
                   </div>
-                  <time dateTime={a.occurred_at}>{haceCuanto(a.occurred_at)}</time>
+                  <time dateTime={a.occurred_at}>{formatRelative(a.occurred_at, tc("relative.justNow"))}</time>
                 </Link>
               ))}
             </div>
@@ -149,7 +142,7 @@ export function DashboardHome() {
         )}
         {accionesRapidas.length > 0 && (
           <section className="panel quick-panel">
-            <div className="panel-heading"><div><h2>Acciones rápidas</h2><p>Lo que puedes hacer ahora</p></div></div>
+            <div className="panel-heading"><div><h2>{t("quick.title")}</h2><p>{t("quick.subtitle")}</p></div></div>
             {accionesRapidas.map((a) => (
               <Link key={a.to} to={a.to} className="quick-action">
                 <span className={`quick-icon ${a.color}`}>{a.icon}</span>
@@ -163,14 +156,14 @@ export function DashboardHome() {
 
       {canSeeTasks && (
         <div className="overdue-section">
-          <div className="panel-heading"><div><h2>Tareas vencidas {vencidas.total > 0 && <span className="status-pill status-inactive">{vencidas.total}</span>}</h2><p>Revisa estos pendientes para mantener el ritmo</p></div></div>
-          <PaginatedTable list={vencidas} getRowKey={(t) => t.id} emptyMessage="No hay tareas vencidas — al día."
+          <div className="panel-heading"><div><h2>{t("overdue.title")} {vencidas.total > 0 && <span className="status-pill status-inactive">{vencidas.total}</span>}</h2><p>{t("overdue.subtitle")}</p></div></div>
+          <PaginatedTable list={vencidas} getRowKey={(task) => task.id} emptyMessage={t("overdue.empty")}
             columns={[
-              { key: "tarea", header: "Tarea", render: (t) => t.title },
-              { key: "proyecto", header: "Proyecto", render: (t) => t.project_title },
-              { key: "vencia", header: "Vencía", render: (t) => (t.due_date ? new Date(t.due_date).toLocaleDateString() : "—") },
-              { key: "acciones", header: "", render: (t) => (
-                <RowActions><Link className="acta-link" to={`/projects/${t.project_id}`}>Ver proyecto</Link></RowActions>
+              { key: "tarea", header: t("overdue.task"), render: (task) => task.title },
+              { key: "proyecto", header: t("overdue.job"), render: (task) => task.project_title },
+              { key: "vencia", header: t("overdue.due"), render: (task) => formatDate(task.due_date) },
+              { key: "acciones", header: "", render: (task) => (
+                <RowActions><Link className="acta-link" to={`/projects/${task.project_id}`}>{t("overdue.viewJob")}</Link></RowActions>
               ) },
             ]} />
         </div>

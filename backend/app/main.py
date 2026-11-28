@@ -11,7 +11,8 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.shared.error_handlers import build_unhandled_error_response, register_error_handlers
-from app.shared.request_context import clear_request_context, set_request_context
+from app.shared.i18n import normalize_language
+from app.shared.request_context import clear_request_context, set_locale, set_request_context
 
 settings = get_settings()
 configure_logging()
@@ -53,6 +54,8 @@ async def add_request_id(request: Request, call_next):
         ip_address=request.client.host if request.client else None,
         user_agent=request.headers.get("User-Agent"),
     )
+    # Idioma de la respuesta: Accept-Language (en|es); sin él, DEFAULT_LANGUAGE.
+    set_locale(normalize_language(request.headers.get("Accept-Language")))
     try:
         response = await call_next(request)
     except Exception as exc:
@@ -66,6 +69,7 @@ async def add_request_id(request: Request, call_next):
     finally:
         structlog.contextvars.clear_contextvars()
         clear_request_context()
+        set_locale(None)
     response.headers["X-Request-ID"] = request_id
     return response
 

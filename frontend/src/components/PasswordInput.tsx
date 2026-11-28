@@ -1,4 +1,5 @@
 import { useState, type InputHTMLAttributes } from "react";
+import { useTranslation } from "react-i18next";
 
 /**
  * Campo de contraseña con el botón del ojo para verla u ocultarla. Lo usan el
@@ -6,13 +7,14 @@ import { useState, type InputHTMLAttributes } from "react";
  * `type="button"` para no enviar el formulario.
  */
 export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
   return (
     <span className="password-field">
       <input {...props} type={visible ? "text" : "password"} />
       <button type="button" className="password-toggle" aria-pressed={visible}
-        aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
-        title={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+        aria-label={visible ? t("password.hide") : t("password.show")}
+        title={visible ? t("password.hide") : t("password.show")}
         onClick={() => setVisible((v) => !v)}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8"
           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">

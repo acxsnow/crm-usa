@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 from app.modules.users.models import UserStatus
 
@@ -22,6 +23,7 @@ class UserResponse(BaseModel):
     status: UserStatus
     roles: list[str]
     last_login_at: datetime | None
+    language: str = "en"
 
     model_config = {"from_attributes": True}
 
@@ -118,4 +120,12 @@ class UserRolesUpdate(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    full_name: str = Field(min_length=1, max_length=255)
+    full_name: str | None = Field(default=None, min_length=1, max_length=255)
+    # Idioma de la interfaz (en | es).
+    language: Literal["en", "es"] | None = None
+
+    @model_validator(mode="after")
+    def _at_least_one(self):
+        if self.full_name is None and self.language is None:
+            raise ValueError("full_name or language is required")
+        return self

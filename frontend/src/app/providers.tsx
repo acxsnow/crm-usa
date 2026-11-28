@@ -4,6 +4,7 @@ import { AuthProvider } from "@/features/auth/AuthContext";
 import { Toaster } from "@/components/Toaster";
 import { ConfirmHost } from "@/components/ui/ConfirmDialog";
 import { toast } from "@/lib/toast";
+import i18n from "@/i18n";
 
 declare module "@tanstack/react-query" {
   interface Register {
@@ -23,7 +24,7 @@ const queryClient = new QueryClient({
   mutationCache: new MutationCache({
     onSuccess: (_data, _variables, _context, mutation) => {
       const meta = mutation.options.meta;
-      if (!meta?.silent) toast(meta?.successMessage ?? "Cambios guardados.");
+      if (!meta?.silent) toast(meta?.successMessage ?? i18n.t("toast.saved"));
     },
   }),
 });

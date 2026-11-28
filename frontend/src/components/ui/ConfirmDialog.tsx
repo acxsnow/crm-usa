@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 /**
  * Confirmaciones sin `window.confirm`/`window.prompt` (propuesta UI/UX V1): un
@@ -44,6 +45,7 @@ export function askText(p: Omit<Pedido, "resolve" | "input"> & { label?: string;
 }
 
 export function ConfirmHost() {
+  const { t } = useTranslation();
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [texto, setTexto] = useState("");
   const caja = useRef<HTMLDivElement>(null);
@@ -100,10 +102,10 @@ export function ConfirmHost() {
           )}
           <div className="ui-dialog-actions">
             <button type="button" className="acta-btn" onClick={() => cerrar(pedido.input ? null : false)}>
-              {pedido.cancelLabel ?? "Cancelar"}
+              {pedido.cancelLabel ?? t("actions.cancel")}
             </button>
             <button type="submit" className={`acta-btn is-primary${pedido.danger ? " is-danger" : ""}`} disabled={falta}>
-              {pedido.confirmLabel ?? "Confirmar"}
+              {pedido.confirmLabel ?? t("actions.confirm")}
             </button>
           </div>
         </form>

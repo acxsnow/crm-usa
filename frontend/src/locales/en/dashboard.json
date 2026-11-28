@@ -1,0 +1,47 @@
+{
+  "greeting": "Good morning, {{name}}",
+  "team": "team",
+  "subtitle": "Here's what's happening today in your operation.",
+  "knockDoor": "Knock on a door",
+  "summary": "Operations summary",
+  "kpi": {
+    "activeProjects": "Active projects",
+    "activeProjectsNote": "New lead, review or approved",
+    "customers": "Customers",
+    "customersNote": "Total in your book",
+    "jobsInProgress": "Jobs in progress",
+    "jobsNote": "Planned, scheduled or active",
+    "collected": "Collected this month",
+    "collectedNote": "Payments recorded in {{month}}"
+  },
+  "activity": {
+    "title": "Recent activity",
+    "subtitle": "Latest project movements",
+    "viewAll": "View all →",
+    "empty": "No activity yet.",
+    "noAddress": "No address",
+    "by": "{{what}} · by {{who}}",
+    "system": "the system"
+  },
+  "quick": {
+    "title": "Quick actions",
+    "subtitle": "What you can do now",
+    "knockDoor": "Knock on a door",
+    "knockDoorHint": "Opens the project for a site visit",
+    "projects": "View projects",
+    "projectsHint": "The board by stage",
+    "jobs": "View jobs",
+    "jobsHint": "Installations in progress",
+    "customers": "View customers",
+    "customersHint": "Browse your book"
+  },
+  "overdue": {
+    "title": "Overdue tasks",
+    "subtitle": "Review these to keep up the pace",
+    "empty": "No overdue tasks — you're up to date.",
+    "task": "Task",
+    "job": "Job",
+    "due": "Due",
+    "viewJob": "View job"
+  }
+}

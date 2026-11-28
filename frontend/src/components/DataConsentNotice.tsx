@@ -8,6 +8,7 @@
  * de cliente, expediente de venta y firma pública.
  */
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { apiClient } from "@/lib/apiClient";
 
 export interface ConsentNotice {
@@ -28,11 +29,12 @@ export function useConsentNotice() {
 
 /** El texto que el cliente lee, tal como queda guardado en la constancia. */
 export function DataConsentNotice({ notice, className = "" }: { notice: ConsentNotice; className?: string }) {
+  const { t } = useTranslation();
   return (
     <div className={`ui-consent ${className}`.trim()}>
       <p className="ui-consent-title">{notice.title}</p>
       {notice.body.split("\n\n").map((parrafo, i) => <p key={i}>{parrafo}</p>)}
-      <small>Versión {notice.version} · {notice.language === "es" ? "español" : "inglés"}</small>
+      <small>{t("consent.version", { version: notice.version, language: notice.language === "es" ? t("consent.languageEs") : t("consent.languageEn") })}</small>
     </div>
   );
 }

@@ -4437,3 +4437,12 @@ a.ui-person:hover .ui-person-name { color: var(--red); }
 .invite-link-box p { margin: 0; font-size: 0.9rem; }
 .invite-link-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .invite-link-row input { flex: 1 1 260px; min-width: 0; }
+
+/* Selector de idioma (English / Español): compacto, sirve a 390 px. */
+.language-switcher { display: inline-flex; border: 1px solid #d0d5dd; border-radius: 8px; overflow: hidden; flex: none; }
+.language-switcher button { border: 0; background: transparent; padding: 0.3rem 0.6rem; font: inherit; font-size: 0.8rem; min-height: 32px; cursor: pointer; color: inherit; }
+.language-switcher button.is-active { background: #101828; color: #fff; }
+.auth-lang { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+.menu-account .language-switcher { align-self: flex-start; margin: 0.25rem 0; }
+.public-lang { display: flex; justify-content: flex-end; padding: 0.5rem 1rem 0; }
+@media (max-width: 767px) { .topbar-language { display: none; } }

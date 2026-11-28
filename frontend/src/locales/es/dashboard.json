@@ -1,0 +1,47 @@
+{
+  "greeting": "Buenos días, {{name}}",
+  "team": "equipo",
+  "subtitle": "Aquí tienes lo que está pasando hoy en tu operación.",
+  "knockDoor": "Tocar una puerta",
+  "summary": "Resumen de operación",
+  "kpi": {
+    "activeProjects": "Expedientes activos",
+    "activeProjectsNote": "En prospecto, revisión o aprobados",
+    "customers": "Clientes registrados",
+    "customersNote": "Total en tu cartera",
+    "jobsInProgress": "Obras en curso",
+    "jobsNote": "Planificadas, programadas o activas",
+    "collected": "Cobrado este mes",
+    "collectedNote": "Pagos registrados en {{month}}"
+  },
+  "activity": {
+    "title": "Actividad reciente",
+    "subtitle": "Los últimos movimientos de los expedientes",
+    "viewAll": "Ver todo →",
+    "empty": "Todavía no hay movimientos.",
+    "noAddress": "Sin dirección",
+    "by": "{{what}} · por {{who}}",
+    "system": "el sistema"
+  },
+  "quick": {
+    "title": "Acciones rápidas",
+    "subtitle": "Lo que puedes hacer ahora",
+    "knockDoor": "Tocar una puerta",
+    "knockDoorHint": "Abre el expediente de una visita",
+    "projects": "Ver expedientes",
+    "projectsHint": "El tablero por etapa",
+    "jobs": "Ver obras",
+    "jobsHint": "Instalaciones en curso",
+    "customers": "Ver clientes",
+    "customersHint": "Consulta tu cartera"
+  },
+  "overdue": {
+    "title": "Tareas vencidas",
+    "subtitle": "Revisa estos pendientes para mantener el ritmo",
+    "empty": "No hay tareas vencidas — al día.",
+    "task": "Tarea",
+    "job": "Obra",
+    "due": "Vencía",
+    "viewJob": "Ver obra"
+  }
+}

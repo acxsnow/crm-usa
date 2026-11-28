@@ -61,6 +61,7 @@ import { PayInvoicePage } from "@/features/payments/PayInvoicePage";
 import { PublicQuotePage } from "@/features/billing/PublicQuotePage";
 import { DispatchBoardPage } from "@/features/field-ops/DispatchBoardPage";
 import { ElectricalInspectionsPage } from "@/features/field-ops/ElectricalInspections";
+import { PublicLanguageBar } from "@/components/PublicLanguageBar";
 
 /**
  * Cada ruta declara qué módulo o permiso la habilita.
@@ -74,10 +75,10 @@ export const router = createBrowserRouter([
   { path: "/forgot-password", element: <ForgotPasswordPage /> },
   { path: "/reset-password", element: <ResetPasswordPage /> },
   { path: "/accept-invitation", element: <AcceptInvitationPage /> },
-  { path: "/customer-signature", element: <CustomerSignaturePage /> },
+  { path: "/customer-signature", element: <PublicLanguageBar><CustomerSignaturePage /></PublicLanguageBar> },
   // Factura en línea del cliente, sin sesión (pagos, spec 2026-10-25).
-  { path: "/pagar/:token", element: <PayInvoicePage /> },
-  { path: "/cotizacion/:token", element: <PublicQuotePage /> },
+  { path: "/pagar/:token", element: <PublicLanguageBar><PayInvoicePage /></PublicLanguageBar> },
+  { path: "/cotizacion/:token", element: <PublicLanguageBar><PublicQuotePage /></PublicLanguageBar> },
   {
     path: "/",
     element: (
@@ -91,7 +92,7 @@ export const router = createBrowserRouter([
       {
         path: "customers",
         element: (
-          <RequireAccess permission="customers.read" moduleLabel="Clientes">
+          <RequireAccess permission="customers.read" moduleLabel="Customers">
             <CustomersPage />
           </RequireAccess>
         ),
@@ -99,7 +100,7 @@ export const router = createBrowserRouter([
       {
         path: "customers/:customerId",
         element: (
-          <RequireAccess permission="customers.read" moduleLabel="Clientes">
+          <RequireAccess permission="customers.read" moduleLabel="Customers">
             <CustomerDetailPage />
           </RequireAccess>
         ),
@@ -107,7 +108,7 @@ export const router = createBrowserRouter([
       {
         path: "projects",
         element: (
-          <RequireAccess permission={["projects.read_all", "projects.read_assigned"]} moduleLabel="Proyectos e instalación">
+          <RequireAccess permission={["projects.read_all", "projects.read_assigned"]} moduleLabel="Jobs and installation">
             <ProjectsPage />
           </RequireAccess>
         ),
@@ -115,7 +116,7 @@ export const router = createBrowserRouter([
       {
         path: "review",
         element: (
-          <RequireAccess permission={[...REVIEW_INBOX_PERMISSIONS]} moduleLabel="Por revisar">
+          <RequireAccess permission={[...REVIEW_INBOX_PERMISSIONS]} moduleLabel="To review">
             <ReviewInboxPage />
           </RequireAccess>
         ),
@@ -125,7 +126,7 @@ export const router = createBrowserRouter([
       {
         path: "projects/:projectId",
         element: (
-          <RequireAccess permission={["projects.read_all", "projects.read_assigned"]} moduleLabel="Proyectos e instalación">
+          <RequireAccess permission={["projects.read_all", "projects.read_assigned"]} moduleLabel="Jobs and installation">
             <ProjectDetailPage />
           </RequireAccess>
         ),
@@ -133,7 +134,7 @@ export const router = createBrowserRouter([
       {
         path: "works-calendar",
         element: (
-          <RequireAccess permission={["projects.read_all", "dispatch.manage", "daylogs.manage"]} moduleLabel="el calendario de obras">
+          <RequireAccess permission={["projects.read_all", "dispatch.manage", "daylogs.manage"]} moduleLabel="the job calendar">
             <WorksCalendarPage />
           </RequireAccess>
         ),
@@ -141,7 +142,7 @@ export const router = createBrowserRouter([
       {
         path: "dispatch",
         element: (
-          <RequireAccess permission="dispatch.manage" moduleLabel="el despacho">
+          <RequireAccess permission="dispatch.manage" moduleLabel="dispatch">
             <DispatchBoardPage />
           </RequireAccess>
         ),
@@ -149,7 +150,7 @@ export const router = createBrowserRouter([
       {
         path: "electrical-inspections",
         element: (
-          <RequireAccess permission={["dispatch.manage", "checklists.complete"]} moduleLabel="las inspecciones eléctricas">
+          <RequireAccess permission={["dispatch.manage", "checklists.complete"]} moduleLabel="electrical inspections">
             <ElectricalInspectionsPage />
           </RequireAccess>
         ),
@@ -157,7 +158,7 @@ export const router = createBrowserRouter([
       {
         path: "my-schedule",
         element: (
-          <RequireAccess permission={["dispatch.read_own", "dispatch.manage"]} moduleLabel="la agenda">
+          <RequireAccess permission={["dispatch.read_own", "dispatch.manage"]} moduleLabel="the schedule">
             <AgendaPage />
           </RequireAccess>
         ),
@@ -165,7 +166,7 @@ export const router = createBrowserRouter([
       {
         path: "technician-monitor",
         element: (
-          <RequireAccess permission="dashboards.operations" moduleLabel="el monitor de técnicos">
+          <RequireAccess permission="dashboards.operations" moduleLabel="the technician monitor">
             <TechnicianMonitorPage />
           </RequireAccess>
         ),
@@ -173,7 +174,7 @@ export const router = createBrowserRouter([
       {
         path: "invoices",
         element: (
-          <RequireAccess permission="invoices.read" moduleLabel="Facturación y cobros">
+          <RequireAccess permission="invoices.read" moduleLabel="Invoicing and payments">
             <InvoicesPage />
           </RequireAccess>
         ),
@@ -181,7 +182,7 @@ export const router = createBrowserRouter([
       {
         path: "sales",
         element: (
-          <RequireAccess permission="cases.create" moduleLabel="Mi día">
+          <RequireAccess permission="cases.create" moduleLabel="My day">
             <SalesHomePage />
           </RequireAccess>
         ),
@@ -189,7 +190,7 @@ export const router = createBrowserRouter([
       {
         path: "sales/visit",
         element: (
-          <RequireAccess permission="cases.create" moduleLabel="las visitas">
+          <RequireAccess permission="cases.create" moduleLabel="site visits">
             <VisitPage />
           </RequireAccess>
         ),
@@ -197,7 +198,7 @@ export const router = createBrowserRouter([
       {
         path: "cases",
         element: (
-          <RequireAccess permission={["cases.read_own", "cases.read_all"]} moduleLabel="Expedientes">
+          <RequireAccess permission={["cases.read_own", "cases.read_all"]} moduleLabel="Projects">
             <CasesBoardPage />
           </RequireAccess>
         ),
@@ -205,7 +206,7 @@ export const router = createBrowserRouter([
       {
         path: "expenses",
         element: (
-          <RequireAccess permission={["expenses.create_own", "expenses.read_all", "expenses.approve"]} moduleLabel="Gastos de campo">
+          <RequireAccess permission={["expenses.create_own", "expenses.read_all", "expenses.approve"]} moduleLabel="Field expenses">
             <ExpensesPage />
           </RequireAccess>
         ),
@@ -213,7 +214,7 @@ export const router = createBrowserRouter([
       {
         path: "payables",
         element: (
-          <RequireAccess permission={["payables.manage", "suppliers.manage", "payables.approve"]} moduleLabel="Proveedores y pagos">
+          <RequireAccess permission={["payables.manage", "suppliers.manage", "payables.approve"]} moduleLabel="Vendors and bills">
             <PayablesPage />
           </RequireAccess>
         ),
@@ -221,7 +222,7 @@ export const router = createBrowserRouter([
       {
         path: "accounting",
         element: (
-          <RequireAccess permission="accounting.read" moduleLabel="Contabilidad">
+          <RequireAccess permission="accounting.read" moduleLabel="Accounting">
             <AccountingPage />
           </RequireAccess>
         ),
@@ -229,7 +230,7 @@ export const router = createBrowserRouter([
       {
         path: "finance-close",
         element: (
-          <RequireAccess permission={["reconciliation.manage", "profitability.read"]} moduleLabel="Conciliación y rentabilidad">
+          <RequireAccess permission={["reconciliation.manage", "profitability.read"]} moduleLabel="Reconciliation and profitability">
             <FinanceClosePage />
           </RequireAccess>
         ),
@@ -237,7 +238,7 @@ export const router = createBrowserRouter([
       {
         path: "reports",
         element: (
-          <RequireAccess permission={"reports.view"} moduleLabel="Reportes">
+          <RequireAccess permission={"reports.view"} moduleLabel="Reports">
             <ReportsPage />
           </RequireAccess>
         ),
@@ -245,7 +246,7 @@ export const router = createBrowserRouter([
       {
         path: "warehouse",
         element: (
-          <RequireAccess permission={["warehouse.read", "warehouse.manage", "warehouse.count"]} moduleLabel="Bodega">
+          <RequireAccess permission={["warehouse.read", "warehouse.manage", "warehouse.count"]} moduleLabel="Warehouse">
             <WarehouseStockPage />
           </RequireAccess>
         ),
@@ -253,7 +254,7 @@ export const router = createBrowserRouter([
       {
         path: "warehouse/items",
         element: (
-          <RequireAccess permission={["warehouse.read", "warehouse.manage", "warehouse.count"]} moduleLabel="Bodega">
+          <RequireAccess permission={["warehouse.read", "warehouse.manage", "warehouse.count"]} moduleLabel="Warehouse">
             <WarehouseItemsPage />
           </RequireAccess>
         ),
@@ -262,7 +263,7 @@ export const router = createBrowserRouter([
         path: "warehouse/releases",
         element: (
           <RequireAccess permission={["warehouse.read", "warehouse.request_release", "warehouse.approve_release",
-            "warehouse.deliver", "warehouse.manage"]} moduleLabel="Bodega">
+            "warehouse.deliver", "warehouse.manage"]} moduleLabel="Warehouse">
             <WarehouseReleasesPage />
           </RequireAccess>
         ),
@@ -270,7 +271,7 @@ export const router = createBrowserRouter([
       {
         path: "warehouse/movements",
         element: (
-          <RequireAccess permission={["warehouse.read", "warehouse.manage", "warehouse.count"]} moduleLabel="Bodega">
+          <RequireAccess permission={["warehouse.read", "warehouse.manage", "warehouse.count"]} moduleLabel="Warehouse">
             <WarehouseMovementsPage />
           </RequireAccess>
         ),
@@ -278,7 +279,7 @@ export const router = createBrowserRouter([
       {
         path: "warehouse/receipts",
         element: (
-          <RequireAccess permission={["warehouse.read", "warehouse.manage", "payables.manage"]} moduleLabel="Bodega">
+          <RequireAccess permission={["warehouse.read", "warehouse.manage", "payables.manage"]} moduleLabel="Warehouse">
             <WarehouseReceiptsPage />
           </RequireAccess>
         ),
@@ -286,7 +287,7 @@ export const router = createBrowserRouter([
       {
         path: "warehouse/counts",
         element: (
-          <RequireAccess permission={["warehouse.count"]} moduleLabel="Bodega">
+          <RequireAccess permission={["warehouse.count"]} moduleLabel="Warehouse">
             <WarehouseCountsPage />
           </RequireAccess>
         ),
@@ -294,7 +295,7 @@ export const router = createBrowserRouter([
       {
         path: "warehouse/serials",
         element: (
-          <RequireAccess permission={["warehouse.read", "warehouse.manage", "warehouse.count"]} moduleLabel="Bodega">
+          <RequireAccess permission={["warehouse.read", "warehouse.manage", "warehouse.count"]} moduleLabel="Warehouse">
             <WarehouseSerialsPage />
           </RequireAccess>
         ),
@@ -302,7 +303,7 @@ export const router = createBrowserRouter([
       {
         path: "warehouse/kits",
         element: (
-          <RequireAccess permission={["warehouse.read", "warehouse.kits_manage", "warehouse.manage"]} moduleLabel="Bodega">
+          <RequireAccess permission={["warehouse.read", "warehouse.kits_manage", "warehouse.manage"]} moduleLabel="Warehouse">
             <WarehouseKitsPage />
           </RequireAccess>
         ),
@@ -310,7 +311,7 @@ export const router = createBrowserRouter([
       {
         path: "warehouse/purchasing",
         element: (
-          <RequireAccess permission={["budgets.manage", "budgets.approve", "warehouse.read"]} moduleLabel="Bodega">
+          <RequireAccess permission={["budgets.manage", "budgets.approve", "warehouse.read"]} moduleLabel="Warehouse">
             <WarehousePurchasingPage />
           </RequireAccess>
         ),
@@ -318,7 +319,7 @@ export const router = createBrowserRouter([
       {
         path: "warehouse/cost-templates",
         element: (
-          <RequireAccess permission={["budgets.manage"]} moduleLabel="Bodega">
+          <RequireAccess permission={["budgets.manage"]} moduleLabel="Warehouse">
             <CostTemplatesPage />
           </RequireAccess>
         ),
@@ -326,7 +327,7 @@ export const router = createBrowserRouter([
       {
         path: "permits",
         element: (
-          <RequireAccess permission={["permits.manage", "inspections.manage", "projects.read_all"]} moduleLabel="Permisos e inspecciones">
+          <RequireAccess permission={["permits.manage", "inspections.manage", "projects.read_all"]} moduleLabel="Permits and inspections">
             <PermitsPage />
           </RequireAccess>
         ),
@@ -334,7 +335,7 @@ export const router = createBrowserRouter([
       {
         path: "campaigns",
         element: (
-          <RequireAccess permission="notifications.manage" moduleLabel="Campañas">
+          <RequireAccess permission="notifications.manage" moduleLabel="Campaigns">
             <CampaignsPage />
           </RequireAccess>
         ),
@@ -342,7 +343,7 @@ export const router = createBrowserRouter([
       {
         path: "notifications",
         element: (
-          <RequireAccess permission={["notifications.read_own", "notifications.manage"]} moduleLabel="Notificaciones">
+          <RequireAccess permission={["notifications.read_own", "notifications.manage"]} moduleLabel="Notifications">
             <NotificationsPage />
           </RequireAccess>
         ),
@@ -350,7 +351,7 @@ export const router = createBrowserRouter([
       {
         path: "checklists",
         element: (
-          <RequireAccess permission="checklists.manage" moduleLabel="Checklists de instalación">
+          <RequireAccess permission="checklists.manage" moduleLabel="Installation checklists">
             <ChecklistTemplatesPage />
           </RequireAccess>
         ),
@@ -358,7 +359,7 @@ export const router = createBrowserRouter([
       {
         path: "cases/:caseId/review",
         element: (
-          <RequireAccess permission={["cases.review", "cases.approve", "documents.review"]} moduleLabel="la revisión de expedientes">
+          <RequireAccess permission={["cases.review", "cases.approve", "documents.review"]} moduleLabel="project review">
             <CaseReviewPage />
           </RequireAccess>
         ),
@@ -370,7 +371,7 @@ export const router = createBrowserRouter([
       {
         path: "cases/:caseId/form",
         element: (
-          <RequireAccess permission={["cases.read_own", "cases.read_all"]} moduleLabel="Expedientes">
+          <RequireAccess permission={["cases.read_own", "cases.read_all"]} moduleLabel="Projects">
             <CaseFormPage />
           </RequireAccess>
         ),
@@ -378,7 +379,7 @@ export const router = createBrowserRouter([
       {
         path: "programs",
         element: (
-          <RequireAccess permission="programs.manage" moduleLabel="Configuración de programas">
+          <RequireAccess permission="programs.manage" moduleLabel="Program settings">
             <ProgramsPage />
           </RequireAccess>
         ),
@@ -386,7 +387,7 @@ export const router = createBrowserRouter([
       {
         path: "programs/versions/:versionId",
         element: (
-          <RequireAccess permission="programs.manage" moduleLabel="Configuración de programas">
+          <RequireAccess permission="programs.manage" moduleLabel="Program settings">
             <VersionEditorPage />
           </RequireAccess>
         ),
@@ -394,7 +395,7 @@ export const router = createBrowserRouter([
       {
         path: "invoices/claims/:claimId",
         element: (
-          <RequireAccess permission="invoices.read" moduleLabel="Facturación y cobros">
+          <RequireAccess permission="invoices.read" moduleLabel="Invoicing and payments">
             <ClaimDetailPage />
           </RequireAccess>
         ),
@@ -402,7 +403,7 @@ export const router = createBrowserRouter([
       {
         path: "invoices/quotes/:quoteId",
         element: (
-          <RequireAccess permission="quotes.manage" moduleLabel="Cotizaciones">
+          <RequireAccess permission="quotes.manage" moduleLabel="Estimates">
             <QuoteDetailPage />
           </RequireAccess>
         ),
@@ -410,7 +411,7 @@ export const router = createBrowserRouter([
       {
         path: "users",
         element: (
-          <RequireAccess permission="users.manage" moduleLabel="Usuarios y roles">
+          <RequireAccess permission="users.manage" moduleLabel="Users and roles">
             <UsersPage />
           </RequireAccess>
         ),
@@ -418,7 +419,7 @@ export const router = createBrowserRouter([
       {
         path: "roles",
         element: (
-          <RequireAccess permission="roles.manage" moduleLabel="Roles y permisos">
+          <RequireAccess permission="roles.manage" moduleLabel="Roles and permissions">
             <RolesPage />
           </RequireAccess>
         ),
@@ -426,7 +427,7 @@ export const router = createBrowserRouter([
       {
         path: "audit-log",
         element: (
-          <RequireAccess permission="audit.read" moduleLabel="Auditoría">
+          <RequireAccess permission="audit.read" moduleLabel="Audit log">
             <AuditLogPage />
           </RequireAccess>
         ),
@@ -435,12 +436,12 @@ export const router = createBrowserRouter([
       // Turnos, asistencia, nómina y mapa operativo (spec 2026-10-24-turnos-mapa).
       {
         path: "my-shift",
-        element: <RequireAccess permission={["attendance.clock"]} moduleLabel="Mi turno"><MyShiftPage /></RequireAccess>,
+        element: <RequireAccess permission={["attendance.clock"]} moduleLabel="My shift"><MyShiftPage /></RequireAccess>,
       },
       {
         path: "shifts",
         element: (
-          <RequireAccess permission={["shifts.manage", "attendance.review"]} moduleLabel="la malla de turnos">
+          <RequireAccess permission={["shifts.manage", "attendance.review"]} moduleLabel="the shift schedule">
             <ShiftPlannerPage />
           </RequireAccess>
         ),
@@ -448,7 +449,7 @@ export const router = createBrowserRouter([
       {
         path: "attendance",
         element: (
-          <RequireAccess permission={["attendance.dashboard"]} moduleLabel="el panel de asistencia">
+          <RequireAccess permission={["attendance.dashboard"]} moduleLabel="the attendance dashboard">
             <AttendanceDashboardPage />
           </RequireAccess>
         ),
@@ -456,26 +457,26 @@ export const router = createBrowserRouter([
       {
         path: "attendance-review",
         element: (
-          <RequireAccess permission={["attendance.review"]} moduleLabel="las novedades y horas">
+          <RequireAccess permission={["attendance.review"]} moduleLabel="attendance exceptions and hours">
             <AttendanceReviewPage />
           </RequireAccess>
         ),
       },
       {
         path: "payroll",
-        element: <RequireAccess permission={["attendance.dashboard"]} moduleLabel="la nómina"><PayrollPage /></RequireAccess>,
+        element: <RequireAccess permission={["attendance.dashboard"]} moduleLabel="payroll"><PayrollPage /></RequireAccess>,
       },
       {
         path: "operations-map",
         element: (
-          <RequireAccess permission={["locations.view", "projects.read_assigned"]} moduleLabel="el mapa operativo">
+          <RequireAccess permission={["locations.view", "projects.read_assigned"]} moduleLabel="the operations map">
             <OperationsMapPage />
           </RequireAccess>
         ),
       },
       {
         path: "banking",
-        element: <RequireAccess permission={["bankfeeds.manage"]} moduleLabel="la banca"><BankingPage /></RequireAccess>,
+        element: <RequireAccess permission={["bankfeeds.manage"]} moduleLabel="banking"><BankingPage /></RequireAccess>,
       },
       { path: "*", element: <Navigate to="/" replace /> },
     ],

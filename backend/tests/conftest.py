@@ -351,3 +351,13 @@ def _notifications_off(monkeypatch):
     from app.modules.notifications import dispatch
 
     monkeypatch.setattr(dispatch, "get_settings", lambda: type("S", (), {"NOTIFICATIONS_DISPATCH": "off"})())
+
+
+@pytest.fixture(autouse=True)
+def _default_language_es(monkeypatch):
+    """Las pruebas anteriores al plan de idioma comparan textos en español: sin
+    `Accept-Language`, la API responde en español. Las pruebas de i18n lo
+    sobrescriben (`tests/test_i18n.py`)."""
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "DEFAULT_LANGUAGE", "es")

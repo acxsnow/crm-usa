@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 /** Espera tras la última tecla antes de consultar: escribir «tubo» es una sola petición. */
 const ESPERA_MS = 300;
@@ -40,8 +41,9 @@ export interface SearchPickerProps<T> {
  */
 export function SearchPicker<T>({
   label, value, onChange, search, queryKey, getKey, getLabel, renderOption, pageSize,
-  placeholder = "Escribe para buscar", clearLabel, pendingLabel, disabled,
+  placeholder, clearLabel, pendingLabel, disabled,
 }: SearchPickerProps<T>) {
+  const { t } = useTranslation();
   const listaId = useId();
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState("");
@@ -112,7 +114,7 @@ export function SearchPicker<T>({
           aria-activedescendant={abierto && opciones[activo] ? opcionId(activo) : undefined}
           autoComplete="off"
           value={mostrado}
-          placeholder={!abierto && !value && pendingLabel ? pendingLabel : placeholder}
+          placeholder={!abierto && !value && pendingLabel ? pendingLabel : placeholder ?? t("picker.placeholder")}
           disabled={disabled}
           onFocus={abrir}
           onClick={() => { if (!abierto) abrir(); }}
@@ -128,10 +130,10 @@ export function SearchPicker<T>({
       {abierto && (
         <ul className="search-picker-list" id={listaId} role="listbox" aria-label={label}>
           {isError ? (
-            <li className="search-picker-note" role="presentation">No se pudo buscar. Revisa la conexión e inténtalo de nuevo.</li>
+            <li className="search-picker-note" role="presentation">{t("table.searchFailed")}</li>
           ) : opciones.length === 0 ? (
             <li className="search-picker-note" role="presentation">
-              {pendiente || isFetching ? "Buscando…" : buscado ? `Sin resultados para «${buscado}».` : "No hay nada para elegir."}
+              {pendiente || isFetching ? t("status.searching") : buscado ? t("status.noResultsFor", { query: buscado }) : t("status.nothingToPick")}
             </li>
           ) : (
             opciones.map((item, i) => (
@@ -146,7 +148,7 @@ export function SearchPicker<T>({
           )}
           {opciones.length >= pageSize && (
             <li className="search-picker-note" role="presentation">
-              Se muestran los primeros {pageSize}. Escribe más para afinar.
+              {t("picker.firstN", { count: pageSize })}
             </li>
           )}
         </ul>

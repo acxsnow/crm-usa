@@ -1,0 +1,21 @@
+[
+  "features/accounting",
+  "features/attendance",
+  "features/audit",
+  "features/billing",
+  "features/cases",
+  "features/crm",
+  "features/field-ops",
+  "features/finance",
+  "features/map",
+  "features/notifications",
+  "features/payments",
+  "features/programs",
+  "features/review",
+  "features/roles",
+  "features/sales",
+  "features/search",
+  "features/users",
+  "features/warehouse",
+  "types"
+]

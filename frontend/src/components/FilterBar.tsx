@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
 
 export type FilterFieldDef =
   | { key: string; label: string; type: "text"; placeholder?: string }
@@ -12,6 +13,7 @@ interface FilterBarProps {
 }
 
 export function FilterBar({ fields, values, onApply, onClear }: FilterBarProps) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<Record<string, string>>(values);
   const [open, setOpen] = useState(true);
   // Si los filtros cambian desde fuera (el «Ver todos» del buscador global con
@@ -32,7 +34,7 @@ export function FilterBar({ fields, values, onApply, onClear }: FilterBarProps) 
   return (
     <form className="filter-bar" onSubmit={handleSubmit}>
       <button type="button" className="filter-bar-toggle" onClick={() => setOpen((o) => !o)}>
-        {open ? "▾" : "▸"} Filtros
+        {open ? "▾" : "▸"} {t("table.filters")}
       </button>
       {open && (
         <>
@@ -52,7 +54,7 @@ export function FilterBar({ fields, values, onApply, onClear }: FilterBarProps) 
                     value={draft[field.key] ?? ""}
                     onChange={(e) => setDraft((d) => ({ ...d, [field.key]: e.target.value }))}
                   >
-                    <option value="">Todos</option>
+                    <option value="">{t("status.all")}</option>
                     {field.options.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {opt.label}
@@ -65,10 +67,10 @@ export function FilterBar({ fields, values, onApply, onClear }: FilterBarProps) 
           </div>
           <div className="filter-bar-actions">
             <button type="submit" className="primary-button">
-              Buscar
+              {t("actions.search")}
             </button>
             <button type="button" className="link-button" onClick={handleClear}>
-              Limpiar
+              {t("actions.clear")}
             </button>
           </div>
         </>

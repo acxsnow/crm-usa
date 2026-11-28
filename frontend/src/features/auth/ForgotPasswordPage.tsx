@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { apiClient } from "@/lib/apiClient";
+import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation("auth");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -13,7 +16,7 @@ export function ForgotPasswordPage() {
       const response = await apiClient.post("/auth/password-reset/request", { email });
       setMessage(response.data.message);
     } catch {
-      setMessage("Si hay una cuenta activa con ese correo, te enviamos un enlace para recuperar la contraseña.");
+      setMessage(t("forgot.sent"));
     } finally {
       setIsSubmitting(false);
     }
@@ -22,22 +25,23 @@ export function ForgotPasswordPage() {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit}>
-        <h1>¿Olvidaste tu contraseña?</h1>
+        <div className="auth-lang"><LanguageSwitcher /></div>
+        <h1>{t("forgot.title")}</h1>
         {message ? (
           <p>{message}</p>
         ) : (
           <>
             <label>
-              Correo
+              {t("forgot.email")}
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
             </label>
             <button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "Enviando…" : "Enviar enlace"}
+              {isSubmitting ? t("forgot.sending") : t("forgot.send")}
             </button>
           </>
         )}
         <a className="auth-link" href="/login">
-          Volver a iniciar sesión
+          {t("forgot.backToLogin")}
         </a>
       </form>
     </div>

@@ -131,6 +131,8 @@ class User(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     # this works even without Redis, unlike a single-token denylist.
     token_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Idioma de la interfaz (en | es); los usuarios existentes quedan en inglés.
+    language: Mapped[str] = mapped_column(String(5), default="en", server_default="en", nullable=False)
     is_available: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     roles: Mapped[list["UserRole"]] = relationship(

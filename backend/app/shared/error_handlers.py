@@ -20,6 +20,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.shared.i18n import t
 from app.shared.errors import (
     AuthenticationError,
     ConflictError,
@@ -108,7 +109,7 @@ def build_unhandled_error_response(request: Request, exc: Exception) -> JSONResp
     return error_response(
         request,
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        detail=GENERIC_ERROR_MESSAGE,
+        detail=t(GENERIC_ERROR_MESSAGE),
         code="internal_error",
     )
 
@@ -123,13 +124,13 @@ def register_error_handlers(app: FastAPI) -> None:
         # Son fallos esperados (el usuario pidió algo que no existe, chocó con
         # una regla): se registran en info, no como incidentes.
         logger.info("domain_error", code=exc.code, detail=exc.message, **_request_context(request))
-        return error_response(request, status_code=status_code, detail=exc.message, code=exc.code)
+        return error_response(request, status_code=status_code, detail=t(exc.message), code=exc.code)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_exception(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         """Mantiene funcionando el código que todavía usa `HTTPException`, pero
         con el mismo formato de respuesta que el resto."""
-        detail = exc.detail if isinstance(exc.detail, str) else str(exc.detail)
+        detail = t(exc.detail if isinstance(exc.detail, str) else str(exc.detail))
         return error_response(
             request,
             status_code=exc.status_code,
@@ -154,9 +155,9 @@ def register_error_handlers(app: FastAPI) -> None:
         ]
         if errors:
             campos = ", ".join(e["field"] for e in errors if e["field"])
-            detail = f"Hay datos inválidos en: {campos}." if campos else "Los datos enviados no son válidos."
+            detail = t("Hay datos inválidos en: {campos}.", campos=campos) if campos else t("Los datos enviados no son válidos.")
         else:
-            detail = "Los datos enviados no son válidos."
+            detail = t("Los datos enviados no son válidos.")
 
         logger.info("validation_error", errors=errors, **_request_context(request))
         return error_response(
@@ -178,7 +179,7 @@ def register_error_handlers(app: FastAPI) -> None:
         return error_response(
             request,
             status_code=status.HTTP_409_CONFLICT,
-            detail=GENERIC_CONFLICT_MESSAGE,
+            detail=t(GENERIC_CONFLICT_MESSAGE),
             code="conflict",
         )
 
@@ -188,7 +189,7 @@ def register_error_handlers(app: FastAPI) -> None:
         return error_response(
             request,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=GENERIC_ERROR_MESSAGE,
+            detail=t(GENERIC_ERROR_MESSAGE),
             code="internal_error",
         )
 

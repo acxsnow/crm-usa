@@ -2,8 +2,11 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { apiClient } from "@/lib/apiClient";
 import { PasswordInput } from "@/components/PasswordInput";
+import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export function AcceptInvitationPage() {
+  const { t } = useTranslation("auth");
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const navigate = useNavigate();
@@ -15,7 +18,7 @@ export function AcceptInvitationPage() {
     event.preventDefault();
     setError(null);
     if (password.length < 12) {
-      setError("La contraseña debe tener al menos 12 caracteres.");
+      setError(t("reset.tooShort"));
       return;
     }
     setIsSubmitting(true);
@@ -26,7 +29,7 @@ export function AcceptInvitationPage() {
       // guardar la sesión y saltar directo al tablero.
       navigate("/login", { replace: true, state: { activated: true } });
     } catch {
-      setError("El enlace de la invitación no es válido o ya venció. Pide una invitación nueva.");
+      setError(t("accept.invalidLink"));
     } finally {
       setIsSubmitting(false);
     }
@@ -35,14 +38,15 @@ export function AcceptInvitationPage() {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit}>
-        <h1>Activa tu cuenta</h1>
+        <div className="auth-lang"><LanguageSwitcher /></div>
+        <h1>{t("accept.title")}</h1>
         <label>
-          Elige una contraseña
+          {t("accept.choose")}
           <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required minLength={12} />
         </label>
         {error && <p className="form-error">{error}</p>}
         <button type="submit" disabled={isSubmitting || !token}>
-          {isSubmitting ? "Activando…" : "Activar cuenta"}
+          {isSubmitting ? t("accept.activating") : t("accept.activate")}
         </button>
       </form>
     </div>
