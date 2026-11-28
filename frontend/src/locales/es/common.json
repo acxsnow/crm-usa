@@ -1,0 +1,94 @@
+{
+  "actions": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "search": "Buscar",
+    "clear": "Limpiar",
+    "close": "Cerrar",
+    "confirm": "Confirmar",
+    "back": "Volver",
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "apply": "Aplicar",
+    "view": "Ver",
+    "hide": "Ocultar",
+    "show": "Mostrar",
+    "add": "Agregar",
+    "create": "Crear",
+    "download": "Descargar",
+    "upload": "Subir",
+    "retry": "Intentar de nuevo",
+    "yes": "Sí",
+    "no": "No",
+    "more": "Más",
+    "signOut": "Salir"
+  },
+  "status": {
+    "loading": "Cargando…",
+    "saving": "Guardando…",
+    "searching": "Buscando…",
+    "noResults": "Sin resultados para mostrar.",
+    "noResultsFor": "Sin resultados para «{{query}}».",
+    "nothingToPick": "No hay nada para elegir.",
+    "all": "Todos"
+  },
+  "errors": {
+    "saveFailed": "No se pudieron guardar los cambios. Inténtalo de nuevo.",
+    "loadFailed": "No se pudieron cargar los datos. Inténtalo de nuevo.",
+    "network": "No hay conexión con el servidor. Revisa la señal e inténtalo de nuevo.",
+    "generic": "Algo salió mal. Inténtalo de nuevo.",
+    "noPermission": "No tienes permiso para realizar esta acción."
+  },
+  "table": {
+    "filters": "Filtros",
+    "pageRange": "{{from}}–{{to}} de {{total}}",
+    "searchFailed": "No se pudo buscar. Revisa la conexión e inténtalo de nuevo."
+  },
+  "picker": {
+    "placeholder": "Escribe para buscar",
+    "firstN": "Se muestran los primeros {{count}}. Escribe más para afinar."
+  },
+  "password": {
+    "show": "Mostrar contraseña",
+    "hide": "Ocultar contraseña"
+  },
+  "consent": {
+    "version": "Versión {{version}} · {{language}}",
+    "languageEn": "inglés",
+    "languageEs": "español"
+  },
+  "file": {
+    "cannotDisplay": "Este archivo no se puede mostrar aquí. Usa «Descargar».",
+    "defaultName": "archivo",
+    "view": "Ver archivo"
+  },
+  "language": {
+    "label": "Idioma",
+    "english": "English",
+    "spanish": "Español",
+    "saveFailed": "No se pudo guardar tu preferencia de idioma."
+  },
+  "layout": {
+    "closeMenu": "Cerrar menú",
+    "openMenu": "Abrir menú",
+    "menu": "Menú",
+    "mainNav": "Navegación principal",
+    "quickAccess": "Accesos rápidos",
+    "more": "Más",
+    "caption": "GESTIÓN DE CAMPO",
+    "moduleUnavailable": "Este módulo todavía no está disponible",
+    "myProfile": "Mi perfil",
+    "signOut": "Salir"
+  },
+  "relative": {
+    "justNow": "hace un momento"
+  },
+  "toast": {
+    "saved": "Cambios guardados."
+  },
+  "misc": {
+    "system": "Sistema"
+  }
+}

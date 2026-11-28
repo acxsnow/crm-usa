@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     APP_NAME: str = "CRM Field Operations API"
     ENVIRONMENT: str = "development"  # development | staging | production
     API_V1_PREFIX: str = "/api/v1"
+    # Idioma de respuestas sin Accept-Language (en | es).
+    DEFAULT_LANGUAGE: str = "en"
     DEBUG: bool = True
 
     # Database

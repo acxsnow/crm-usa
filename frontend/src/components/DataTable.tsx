@@ -1,4 +1,5 @@
 import { Fragment, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { PaginationControls } from "@/components/PaginationControls";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 
@@ -55,7 +56,7 @@ export function DataTable<T>({
   columns,
   rows,
   isLoading,
-  emptyMessage = "Sin resultados para mostrar.",
+  emptyMessage,
   getRowKey,
   renderDetailRow,
   expandable,
@@ -64,10 +65,11 @@ export function DataTable<T>({
   groupBy,
   footer,
 }: DataTableProps<T>) {
+  const { t } = useTranslation();
   const [abiertas, setAbiertas] = useState<Record<string, boolean>>({});
   if (isLoading) return <SkeletonRows rows={5} />;
   // Sin filas, solo el mensaje: una tabla vacía en el celular quedaba como una tarjeta hueca.
-  if (rows.length === 0) return <p className="acta-empty table-empty">{emptyMessage}</p>;
+  if (rows.length === 0) return <p className="acta-empty table-empty">{emptyMessage ?? t("status.noResults")}</p>;
 
   function cellValue(row: T, key: string): ReactNode {
     const value = (row as Record<string, unknown>)[key];
@@ -177,9 +179,10 @@ export function RowAction({ variant = "link", className, ...props }: ButtonHTMLA
 
 /** El botón estándar para desplegar el detalle de una fila («Ver 46 renglones ▾»). */
 export function ExpandToggle({ expanded, onToggle, children }: { expanded: boolean; onToggle: () => void; children: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <button type="button" className="row-expand" aria-expanded={expanded} onClick={onToggle}>
-      {expanded ? "Ocultar" : "Ver"} {children}<span aria-hidden="true">{expanded ? "▴" : "▾"}</span>
+      {expanded ? t("actions.hide") : t("actions.view")} {children}<span aria-hidden="true">{expanded ? "▴" : "▾"}</span>
     </button>
   );
 }

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { apiClient, isSessionRejected, refreshAccessToken, setAccessToken, setOnSessionExpired } from "@/lib/apiClient";
+import { applyLanguage } from "@/i18n";
 import type { CurrentUser } from "@/types/auth";
 
 interface AuthContextValue {
@@ -54,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await apiClient.get<CurrentUser>("/auth/me");
       setUser(response.data);
       saveProfile(response.data);
+      applyLanguage(response.data.language);
     } catch (error) {
       // Sin señal se conserva el perfil guardado; solo un 401 cierra la sesión.
       if (isSessionRejected(error)) endSession();
@@ -75,7 +77,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(() => fetchCurrentUser())
       .catch((error) => {
         if (isSessionRejected(error)) endSession();
-        else setUser(loadProfile());
+        else {
+          const guardado = loadProfile();
+          setUser(guardado);
+          applyLanguage(guardado?.language);
+        }
       })
       .finally(() => setIsLoading(false));
   }, [fetchCurrentUser, endSession]);

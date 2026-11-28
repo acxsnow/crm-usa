@@ -483,7 +483,8 @@ async def update_user(
     organization_id: uuid.UUID,
     actor: User,
     user_id: uuid.UUID,
-    full_name: str,
+    full_name: str | None = None,
+    language: str | None = None,
 ) -> User:
     user = (
         await db.execute(
@@ -493,8 +494,11 @@ async def update_user(
     if user is None:
         raise NotFoundError("El usuario no existe.", code="user_not_found")
 
-    before = {"full_name": user.full_name}
-    user.full_name = full_name
+    before = {"full_name": user.full_name, "language": user.language}
+    if full_name is not None:
+        user.full_name = full_name
+    if language is not None:
+        user.language = language
     await db.flush()
 
     await record_audit_event(
@@ -505,7 +509,7 @@ async def update_user(
         entity_type="User",
         entity_id=str(user.id),
         before_data=before,
-        after_data={"full_name": full_name},
+        after_data={"full_name": user.full_name, "language": user.language},
     )
     await db.commit()
     await db.refresh(user)

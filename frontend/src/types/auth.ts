@@ -2,6 +2,8 @@ export interface CurrentUser {
   id: string;
   email: string;
   full_name: string;
+  /** Idioma de la interfaz de esta persona (`en` | `es`). */
+  language: "en" | "es";
   organization_id: string;
   /** Códigos de rol (`salesperson`). Para lógica, no para mostrar. */
   roles: string[];

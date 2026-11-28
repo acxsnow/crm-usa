@@ -2,8 +2,11 @@ import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { apiClient } from "@/lib/apiClient";
 import { PasswordInput } from "@/components/PasswordInput";
+import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
 export function ResetPasswordPage() {
+  const { t } = useTranslation(["auth", "common"]);
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const [password, setPassword] = useState("");
@@ -16,11 +19,11 @@ export function ResetPasswordPage() {
     event.preventDefault();
     setError(null);
     if (password.length < 12) {
-      setError("La contraseña debe tener al menos 12 caracteres.");
+      setError(t("reset.tooShort"));
       return;
     }
     if (password !== confirmPassword) {
-      setError("Las contraseñas no coinciden.");
+      setError(t("reset.mismatch"));
       return;
     }
     setIsSubmitting(true);
@@ -28,7 +31,7 @@ export function ResetPasswordPage() {
       await apiClient.post("/auth/password-reset/confirm", { token, new_password: password });
       setSuccess(true);
     } catch {
-      setError("El enlace no es válido o ya venció. Pide uno nuevo.");
+      setError(t("reset.invalidLink"));
     } finally {
       setIsSubmitting(false);
     }
@@ -37,24 +40,25 @@ export function ResetPasswordPage() {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit}>
-        <h1>Nueva contraseña</h1>
+        <div className="auth-lang"><LanguageSwitcher /></div>
+        <h1>{t("reset.title")}</h1>
         {success ? (
           <p>
-            Tu contraseña cambió. <a href="/login">Iniciar sesión</a>
+            {t("reset.changed")} <a href="/login">{t("reset.signIn")}</a>
           </p>
         ) : (
           <>
             <label>
-              Contraseña nueva
+              {t("reset.newPassword")}
               <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required minLength={12} />
             </label>
             <label>
-              Confirma la contraseña
+              {t("reset.confirm")}
               <PasswordInput value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={12} />
             </label>
             {error && <p className="form-error">{error}</p>}
             <button type="submit" disabled={isSubmitting || !token}>
-              {isSubmitting ? "Guardando…" : "Guardar contraseña"}
+              {isSubmitting ? t("common:status.saving") : t("reset.save")}
             </button>
           </>
         )}

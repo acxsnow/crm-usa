@@ -37,6 +37,8 @@ class CurrentUserResponse(BaseModel):
     # Etiquetas visibles de los roles ("Técnico"), para no mostrar códigos.
     role_names: list[str] = []
     permissions: list[str]
+    # Idioma de la interfaz de esta persona (en | es).
+    language: str = "en"
     # Módulos que este usuario puede abrir. El menú y las rutas del frontend se
     # construyen con esto, en vez de repetir allá la lógica de agrupamiento.
     modules: list[str] = []

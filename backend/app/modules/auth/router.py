@@ -15,6 +15,7 @@ from app.modules.auth.schemas import (
     PasswordResetConfirmSchema,
     PasswordResetRequestSchema,
 )
+from app.shared.i18n import t
 from app.modules.users.models import User
 from app.modules.users.schemas import UserUpdate
 from app.modules.users.selectors import modules_for_organization
@@ -74,12 +75,12 @@ async def login(payload: LoginRequest, request: Request, response: Response, db:
         if primera_vez:
             await auth_service.record_failed_login(db, normalized_email, reason="locked", ip=client_ip)
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                            detail=LOCKED_LOGIN_ERROR.format(minutos=settings.LOGIN_WINDOW_MINUTES))
+                            detail=t(LOCKED_LOGIN_ERROR, minutos=settings.LOGIN_WINDOW_MINUTES))
 
     user = await auth_service.authenticate_user(db, payload.email, payload.password)
     if not user:
         await auth_service.record_failed_login(db, normalized_email, reason="invalid_credentials", ip=client_ip)
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=GENERIC_LOGIN_ERROR)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=t(GENERIC_LOGIN_ERROR))
 
     access_token, refresh_token = await auth_service.issue_token_pair(db, user)
     _set_refresh_cookie(response, refresh_token)
@@ -155,6 +156,7 @@ async def _current_user_response(db: AsyncSession, user: User) -> CurrentUserRes
         id=user.id,
         email=user.email_display,
         full_name=user.full_name,
+        language=user.language,
         organization_id=user.organization_id,
         roles=[ur.role.code for ur in user.roles],
         role_names=[ur.role.name for ur in user.roles],
@@ -190,5 +192,7 @@ async def update_me(
     from app.modules.users import service as users_service
 
     user = await users_service.update_user(db, organization_id=current_user.organization_id, actor=current_user,
-                                           user_id=current_user.id, full_name=payload.full_name.strip())
+                                           user_id=current_user.id,
+                                           full_name=payload.full_name.strip() if payload.full_name else None,
+                                           language=payload.language)
     return await _current_user_response(db, user)

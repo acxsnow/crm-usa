@@ -1,4 +1,5 @@
 import axios, { AxiosError, type AxiosInstance } from "axios";
+import i18n from "@/i18n";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
@@ -33,13 +34,17 @@ apiClient.interceptors.request.use((config) => {
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
+  // El servidor traduce sus mensajes según este idioma.
+  config.headers["Accept-Language"] = i18n.language;
   return config;
 });
 
 let refreshPromise: Promise<string> | null = null;
 
 async function pedirAccessToken(): Promise<string> {
-  const response = await axios.post<{ access_token: string }>(`${API_BASE_URL}/auth/refresh`, null, { withCredentials: true });
+  const response = await axios.post<{ access_token: string }>(`${API_BASE_URL}/auth/refresh`, null, {
+    withCredentials: true, headers: { "Accept-Language": i18n.language },
+  });
   accessToken = response.data.access_token;
   return accessToken;
 }

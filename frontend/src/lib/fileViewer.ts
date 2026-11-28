@@ -5,25 +5,27 @@
  * pestaña con el archivo local quedaba en blanco. Ahora se muestra encima de la
  * pantalla, con «Cerrar» y «Descargar».
  */
-export function showFile(blob: Blob, name = "archivo") {
+import i18n from "@/i18n";
+
+export function showFile(blob: Blob, name = i18n.t("file.defaultName")) {
   const url = URL.createObjectURL(blob);
   const tipo = blob.type || "";
   const capa = document.createElement("div");
   capa.className = "file-viewer";
   capa.setAttribute("role", "dialog");
   capa.setAttribute("aria-modal", "true");
-  capa.setAttribute("aria-label", "Ver archivo");
+  capa.setAttribute("aria-label", i18n.t("file.view"));
 
   const barra = document.createElement("div");
   barra.className = "file-viewer-bar";
   const bajar = document.createElement("a");
   bajar.href = url;
   bajar.download = name;
-  bajar.textContent = "Descargar";
+  bajar.textContent = i18n.t("actions.download");
   bajar.className = "file-viewer-btn";
   const cerrar = document.createElement("button");
   cerrar.type = "button";
-  cerrar.textContent = "Cerrar";
+  cerrar.textContent = i18n.t("actions.close");
   cerrar.className = "file-viewer-btn is-primary";
   barra.append(bajar, cerrar);
 
@@ -46,7 +48,7 @@ export function showFile(blob: Blob, name = "archivo") {
     cuerpo = f;
   } else {
     const p = document.createElement("p");
-    p.textContent = "Este archivo no se puede mostrar aquí. Usa «Descargar».";
+    p.textContent = i18n.t("file.cannotDisplay");
     cuerpo = p;
   }
   cuerpo.classList.add("file-viewer-body");

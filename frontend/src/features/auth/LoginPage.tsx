@@ -1,6 +1,9 @@
 import { useState, type FormEvent } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import i18n from "@/i18n";
 import { useAuth } from "./AuthContext";
 import { PasswordInput } from "@/components/PasswordInput";
 import { Icon } from "@/components/ui/Icon";
@@ -9,16 +12,17 @@ import { Icon } from "@/components/ui/Icon";
  * errada; si se dicen igual, quien está bloqueado sigue probando claves. */
 function loginErrorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
-    if (!err.response) return "No hay conexión con el servidor. Revisa la señal e inténtalo de nuevo.";
+    if (!err.response) return i18n.t("errors.network");
     if (err.response.status === 429) {
       const detail = (err.response.data as { detail?: unknown } | undefined)?.detail;
-      return typeof detail === "string" ? detail : "Demasiados intentos de ingreso. Espera unos minutos.";
+      return typeof detail === "string" ? detail : i18n.t("auth:login.tooMany");
     }
   }
-  return "El correo o la contraseña no son correctos.";
+  return i18n.t("auth:login.invalid");
 }
 
 export function LoginPage() {
+  const { t } = useTranslation("auth");
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -46,22 +50,23 @@ export function LoginPage() {
   return (
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit}>
+        <div className="auth-lang"><LanguageSwitcher /></div>
         <div className="auth-brand"><span className="auth-logo" aria-hidden="true">P</span><span className="auth-brand-name">PAP CRM</span></div>
-        <h1>Iniciar sesión</h1>
+        <h1>{t("login.title")}</h1>
         <label>
-          Correo
+          {t("login.email")}
           <span className="auth-input"><Icon name="mail" /><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus /></span>
         </label>
         <label>
-          Contraseña
+          {t("login.password")}
           <span className="auth-input"><Icon name="lock" /><PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required /></span>
         </label>
         {error && <p className="form-error">{error}</p>}
         <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Entrando…" : "Entrar"}
+          {isSubmitting ? t("login.submitting") : t("login.submit")}
         </button>
         <a className="auth-link" href="/forgot-password">
-          ¿Olvidaste tu contraseña?
+          {t("login.forgot")}
         </a>
       </form>
     </div>

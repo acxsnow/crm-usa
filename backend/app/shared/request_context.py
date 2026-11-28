@@ -35,3 +35,16 @@ def get_request_context() -> RequestContext:
 
 def clear_request_context() -> None:
     _context.set(RequestContext())
+
+
+# Idioma de la petición o tarea en curso (`en` | `es`). Vive aparte del
+# contexto de auditoría porque lo fijan también las tareas en segundo plano.
+_locale: ContextVar[str | None] = ContextVar("request_locale", default=None)
+
+
+def set_locale(lang: str | None) -> None:
+    _locale.set(lang)
+
+
+def get_locale() -> str | None:
+    return _locale.get()
