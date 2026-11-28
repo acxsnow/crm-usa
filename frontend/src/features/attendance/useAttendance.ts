@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import i18n from "@/i18n";
 import { useAuth } from "@/features/auth/AuthContext";
 import { toast } from "@/lib/toast";
 import { getMe, type EventType } from "./api";
@@ -22,15 +23,9 @@ export function usePendingMarks(): number {
   return n;
 }
 
-const OK_MSG: Partial<Record<EventType, string>> = {
-  clock_in: "Turno iniciado",
-  clock_out: "Turno finalizado",
-  pause_start: "Pausa iniciada",
-  pause_end: "Turno reanudado",
-  en_route: "En camino registrado",
-  arrived: "Llegada registrada",
-  left_site: "Salida de obra registrada",
-};
+const OK_EVENTS = ["clock_in", "clock_out", "pause_start", "pause_end", "en_route", "arrived", "left_site"] as const;
+type OkEvent = (typeof OK_EVENTS)[number];
+const isOkEvent = (e: EventType): e is OkEvent => (OK_EVENTS as readonly string[]).includes(e);
 
 /** Marca un evento (con ubicación si se puede) y avisa qué pasó, sin perder
  * la marca si no hay señal. */
@@ -42,9 +37,9 @@ export function useMark() {
     setBusy(tipo);
     try {
       const r = await mark(tipo, extra);
-      if (r.offline) toast("Sin señal: la marca quedó guardada y se enviará sola");
+      if (r.offline) toast(i18n.t("attendance:mark.offline"));
       else if (r.errors.length) toast(r.errors[r.errors.length - 1].message);
-      else if (OK_MSG[tipo]) toast(OK_MSG[tipo]!);
+      else if (isOkEvent(tipo)) toast(i18n.t(`attendance:ok.${tipo}`));
       await qc.invalidateQueries({ queryKey: ME_KEY });
       return r;
     } finally {

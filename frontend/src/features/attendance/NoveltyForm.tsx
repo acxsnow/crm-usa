@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { toast } from "@/lib/toast";
+import { isoDay } from "@/lib/format";
 import { createNovelty, listReasons, NOVELTY_KINDS } from "./api";
 
 /** Hora local `HH:MM` de hoy (o de `dia`) como ISO, para pedir una corrección. */
@@ -20,8 +22,9 @@ export function NoveltyForm({ entryId, defaultKind = "other", onDone, onCancel }
   onDone?: () => void;
   onCancel?: () => void;
 }) {
+  const { t } = useTranslation("attendance");
   const qc = useQueryClient();
-  const hoy = new Date().toLocaleDateString("en-CA");
+  const hoy = isoDay(new Date());
   const [kind, setKind] = useState(defaultKind);
   const [reasonId, setReasonId] = useState("");
   const [dia, setDia] = useState(hoy);
@@ -38,7 +41,7 @@ export function NoveltyForm({ entryId, defaultKind = "other", onDone, onCancel }
       requested_clock_out_at: aIso(dia, salida),
     }),
     onSuccess: () => {
-      toast("Novedad enviada a Administración");
+      toast(t("novelty.sent"));
       qc.invalidateQueries({ queryKey: ["my-novelties"] });
       onDone?.();
     },
@@ -46,44 +49,44 @@ export function NoveltyForm({ entryId, defaultKind = "other", onDone, onCancel }
 
   return (
     <form className="att-form" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
-      <label>Qué pasó
+      <label>{t("novelty.whatHappened")}
         <select value={kind} onChange={(e) => setKind(e.target.value)}>
           {Object.entries(NOVELTY_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </label>
-      <label>Motivo
+      <label>{t("novelty.reason")}
         <select value={reasonId} onChange={(e) => setReasonId(e.target.value)}>
-          <option value="">Elige un motivo</option>
+          <option value="">{t("novelty.chooseReason")}</option>
           {(motivos ?? []).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
       </label>
-      <label>Día
+      <label>{t("novelty.day")}
         <input type="date" value={dia} max={hoy} onChange={(e) => setDia(e.target.value)} />
       </label>
       {pideHoras && (
         <div className="att-form-row">
           {kind !== "missed_clock_out" && (
-            <label>Hora de entrada real
+            <label>{t("novelty.realIn")}
               <input type="time" value={entrada} onChange={(e) => setEntrada(e.target.value)} />
             </label>
           )}
           {/* Para la entrada olvidada también: la marcación que se crea necesita las dos horas. */}
-          <label>Hora de salida real
+          <label>{t("novelty.realOut")}
             <input type="time" value={salida} onChange={(e) => setSalida(e.target.value)} />
           </label>
         </div>
       )}
-      <label>Observaciones
+      <label>{t("novelty.notes")}
         <textarea value={texto} maxLength={2000} onChange={(e) => setTexto(e.target.value)}
-          placeholder="Cuenta brevemente qué pasó" />
+          placeholder={t("novelty.notesPlaceholder")} />
       </label>
       {guardar.isError && <p className="att-error" role="alert">
         {(guardar.error as { response?: { data?: { detail?: string } } })?.response?.data?.detail
-          ?? "No se pudo enviar la novedad."}</p>}
+          ?? t("novelty.sendFailed")}</p>}
       <div className="att-actions">
-        {onCancel && <button type="button" className="att-btn" onClick={onCancel}>Cancelar</button>}
+        {onCancel && <button type="button" className="att-btn" onClick={onCancel}>{t("novelty.cancel")}</button>}
         <button type="submit" className="att-btn is-primary" disabled={guardar.isPending}>
-          {guardar.isPending ? "Enviando…" : "Enviar novedad"}
+          {guardar.isPending ? t("novelty.sending") : t("novelty.send")}
         </button>
       </div>
     </form>

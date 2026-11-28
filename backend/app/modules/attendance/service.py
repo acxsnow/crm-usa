@@ -28,7 +28,9 @@ from app.modules.field_ops.models import Project
 from app.modules.users.models import User, UserStatus
 from app.shared.audit import record_audit_event
 from app.shared.datetime_utils import as_utc
+from app.shared.error_handlers import domain_detail
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
+from app.shared.i18n import N_
 
 # La hora del teléfono se usa solo si llegó sin señal y es creíble.
 ONLINE_GAP = timedelta(minutes=5)
@@ -68,7 +70,7 @@ SETTING_FIELDS = (
 )
 
 
-PAY_TYPES = {"day": "Por día", "hour": "Por hora", "job": "Por trabajo"}
+PAY_TYPES = {"day": N_("Por día"), "hour": N_("Por hora"), "job": N_("Por trabajo")}
 # Almuerzo incluido (la pausa no resta) cuando pagan por día o por hora; por trabajo, no.
 LUNCH_INCLUDED = {"day": True, "hour": True, "job": False}
 
@@ -129,8 +131,9 @@ async def ensure_period_open(db: AsyncSession, organization_id: uuid.UUID, *days
             PayrollPeriod.organization_id == organization_id, PayrollPeriod.status == "closed",
             PayrollPeriod.start_date <= dia, PayrollPeriod.end_date >= dia))).first()
         if cerrado:
-            raise ConflictError(f"El período de nómina que incluye el {dia.isoformat()} está cerrado. "
-                                "Pide que lo reabran para cambiarlo.", code="period_closed")
+            raise ConflictError("El período de nómina que incluye el {dia} está cerrado. "
+                                "Pide que lo reabran para cambiarlo.", code="period_closed",
+                                params={"dia": dia.isoformat()})
 
 
 # ---------------------------------------------------------------------------
@@ -364,7 +367,7 @@ async def record_events_batch(db: AsyncSession, *, organization_id: uuid.UUID, u
                            "status": "duplicate" if r["duplicate"] else "ok", "event_id": r["event_id"]})
         except DomainError as exc:
             salida.append({"client_event_id": e.get("client_event_id"), "status": "error",
-                           "code": exc.code, "message": exc.message})
+                           "code": exc.code, "message": domain_detail(exc)})
     return salida
 
 
@@ -548,7 +551,8 @@ def _parse_hhmm(valor: str) -> time:
         h, m = valor.split(":")
         return time(int(h), int(m))
     except (ValueError, AttributeError):
-        raise InvalidInputError(f"«{valor}» no es una hora válida (HH:MM).", code="invalid_time") from None
+        raise InvalidInputError("«{valor}» no es una hora válida (HH:MM).", code="invalid_time",
+                                params={"valor": valor}) from None
 
 
 def local_window(dia: date, inicio: str, fin: str, zona) -> tuple[datetime, datetime]:
@@ -583,7 +587,8 @@ async def create_shifts(db: AsyncSession, *, organization_id: uuid.UUID, actor: 
     y se informan."""
     desde_dia, hasta_dia = data["date_from"], data["date_to"]
     if hasta_dia < desde_dia or (hasta_dia - desde_dia).days >= MAX_BULK_DAYS:
-        raise InvalidInputError(f"El rango debe ser de 1 a {MAX_BULK_DAYS} días.", code="invalid_range")
+        raise InvalidInputError("El rango debe ser de 1 a {maximo} días.", code="invalid_range",
+                                params={"maximo": MAX_BULK_DAYS})
     dias_semana = set(data.get("weekdays") or range(7))
     if not dias_semana <= set(range(7)):
         raise InvalidInputError("Días de la semana no válidos (0 = lunes … 6 = domingo).", code="invalid_weekdays")
@@ -714,7 +719,8 @@ async def copy_week(db: AsyncSession, *, organization_id: uuid.UUID, actor: User
 async def list_shifts(db: AsyncSession, *, organization_id: uuid.UUID, date_from: date, date_to: date,
                       user_id: uuid.UUID | None = None, include_cancelled: bool = False) -> list[dict]:
     if date_to < date_from or (date_to - date_from).days >= MAX_BULK_DAYS:
-        raise InvalidInputError(f"El rango debe ser de 1 a {MAX_BULK_DAYS} días.", code="invalid_range")
+        raise InvalidInputError("El rango debe ser de 1 a {maximo} días.", code="invalid_range",
+                                params={"maximo": MAX_BULK_DAYS})
     stmt = (select(WorkShift, User.full_name, Project.title)
             .join(User, User.id == WorkShift.user_id)
             .outerjoin(Project, Project.id == WorkShift.project_id)

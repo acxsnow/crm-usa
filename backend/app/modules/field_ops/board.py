@@ -37,7 +37,8 @@ async def board(db: AsyncSession, *, organization_id, date_from: date, date_to: 
     if date_to < date_from:
         raise InvalidInputError("La fecha final es anterior a la inicial.", code="agenda_range_inverted")
     if (date_to - date_from).days >= MAX_DAYS:
-        raise InvalidInputError(f"El tablero se ve en rangos de hasta {MAX_DAYS} días.", code="agenda_range_too_long")
+        raise InvalidInputError("El tablero se ve en rangos de hasta {max_days} días.", code="agenda_range_too_long",
+                               params={"max_days": MAX_DAYS})
     hoy = await org_today(db, organization_id)
     dias = [date_from + timedelta(days=i) for i in range((date_to - date_from).days + 1)]
     tecnicos = await list_installers(db, organization_id=organization_id)

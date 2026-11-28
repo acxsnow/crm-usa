@@ -32,6 +32,7 @@ from app.modules.warehouse import day_logs as day_logs_service
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import NotFoundError
 from app.shared.pagination import paginate, paginate_list, pagination_params
+from app.shared.i18n import t
 
 router = APIRouter(tags=["field-ops"])
 
@@ -259,13 +260,16 @@ async def field_catalogs(
 ):
     from app.modules.field_ops import catalogs
 
+    def translated(labels):
+        return {str(key): t(value) for key, value in labels.items()}
+
     return FieldCatalogsResponse(
-        evidence_categories=catalogs.EVIDENCE_CATEGORIES,
-        installation_conditions=catalogs.INSTALLATION_CONDITIONS,
-        equipment_types=catalogs.EQUIPMENT_TYPES,
-        permit_statuses={str(key): value for key, value in catalogs.PERMIT_STATUS_LABELS.items()},
-        inspection_results={str(key): value for key, value in catalogs.INSPECTION_RESULT_LABELS.items()},
-        visit_failure_reasons=catalogs.VISIT_FAILURE_REASONS,
+        evidence_categories=translated(catalogs.EVIDENCE_CATEGORIES),
+        installation_conditions=translated(catalogs.INSTALLATION_CONDITIONS),
+        equipment_types=translated(catalogs.EQUIPMENT_TYPES),
+        permit_statuses=translated(catalogs.PERMIT_STATUS_LABELS),
+        inspection_results=translated(catalogs.INSPECTION_RESULT_LABELS),
+        visit_failure_reasons=translated(catalogs.VISIT_FAILURE_REASONS),
     )
 
 

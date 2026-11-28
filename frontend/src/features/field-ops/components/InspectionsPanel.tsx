@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import {
   apiErrorMessage,
@@ -11,6 +12,7 @@ import {
   useFieldCatalogs,
   useRefreshProject,
 } from "@/features/field-ops/module5Api";
+import { formatDateTime } from "@/lib/format";
 import type { Inspection } from "@/types/fieldOps";
 
 /**
@@ -20,6 +22,7 @@ import type { Inspection } from "@/types/fieldOps";
 export function InspectionsPanel({ projectId, canManage, installationClosed }: {
   projectId: string; canManage: boolean; installationClosed: boolean;
 }) {
+  const { t } = useTranslation("fieldOps");
   const { data: catalogs } = useFieldCatalogs();
   const { data: intentos } = useQuery({ queryKey: fieldKeys.inspections(projectId), queryFn: () => listInspections(projectId) });
   const refresh = useRefreshProject(projectId);
@@ -45,7 +48,7 @@ export function InspectionsPanel({ projectId, canManage, installationClosed }: {
   return (
     <div className="acta-body">
       {error && <p className="form-error" role="alert">{error}</p>}
-      {(intentos ?? []).length === 0 && <p className="acta-empty">Sin inspecciones.</p>}
+      {(intentos ?? []).length === 0 && <p className="acta-empty">{t("inspections.none")}</p>}
       <ol className="plain-list">
         {(intentos ?? []).map((i, n) => (
           <InspectionRow key={i.id} inspection={i} attempt={n + 1}
@@ -55,15 +58,15 @@ export function InspectionsPanel({ projectId, canManage, installationClosed }: {
       </ol>
       {canManage && installationClosed && !hayPendiente && !aprobada && (
         <form className="inline-form" onSubmit={(e) => { e.preventDefault(); schedule.mutate(); }}>
-          <input aria-label="Fecha y hora de la inspección" type="datetime-local" required
+          <input aria-label={t("inspections.dateAria")} type="datetime-local" required
             value={cuando} onChange={(e) => setCuando(e.target.value)} />
-          <input aria-label="Inspector o entidad" placeholder="Inspector o entidad"
+          <input aria-label={t("inspections.inspector")} placeholder={t("inspections.inspector")}
             value={inspector} onChange={(e) => setInspector(e.target.value)} />
-          <button type="submit" disabled={schedule.isPending}>Agendar inspección</button>
+          <button type="submit" disabled={schedule.isPending}>{t("inspections.schedule")}</button>
         </form>
       )}
       {canManage && !installationClosed && (
-        <p className="info-banner">La inspección se agenda cuando la instalación esté cerrada.</p>
+        <p className="info-banner">{t("inspections.afterClose")}</p>
       )}
     </div>
   );
@@ -73,6 +76,7 @@ function InspectionRow({ inspection, attempt, resultLabel, canManage, onError, o
   inspection: Inspection; attempt: number; resultLabel: string; canManage: boolean;
   onError: (m: string) => void; onChanged: () => Promise<unknown>;
 }) {
+  const { t } = useTranslation("fieldOps");
   const [observaciones, setObservaciones] = useState("");
   const [permisoSubido, setPermisoSubido] = useState<string | null>(null);
   const upload = useMutation({
@@ -93,7 +97,7 @@ function InspectionRow({ inspection, attempt, resultLabel, canManage, onError, o
 
   return (
     <li>
-      <strong>Intento {attempt}</strong> · {new Date(inspection.scheduled_for).toLocaleString("es-CO")}
+      <strong>{t("inspections.attempt", { n: attempt })}</strong> · {formatDateTime(inspection.scheduled_for)}
       {inspection.inspector_name ? ` · ${inspection.inspector_name}` : ""}{" "}
       <span className={`status-pill ${estilo}`}>{resultLabel}</span>
       {inspection.observations && <p className="page-subtitle">{inspection.observations}</p>}
@@ -102,20 +106,20 @@ function InspectionRow({ inspection, attempt, resultLabel, canManage, onError, o
           <label className="acta-btn is-line">
             <input type="file" accept="image/*,application/pdf" className="visually-hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
-            {upload.isPending ? "Subiendo…" : permisoSubido ? "Cambiar permiso firmado" : "Subir permiso firmado por el inspector"}
+            {upload.isPending ? t("inspections.uploading") : permisoSubido ? t("inspections.changePermit") : t("inspections.uploadPermit")}
           </label>
           <span className="acta-empty">
-            {permisoSubido ? `✓ ${permisoSubido}` : "Sin la firma del inspector en el permiso no se aprueba ni se cobra."}
+            {permisoSubido ? `✓ ${permisoSubido}` : t("inspections.permitHint")}
           </span>
         </div>
       )}
       {canManage && inspection.result === "pending" && (
         <div className="inline-form">
-          <input aria-label="Observaciones del inspector" placeholder="Observaciones (obligatorias si falla)"
+          <input aria-label={t("inspections.notesAria")} placeholder={t("inspections.notesPlaceholder")}
             value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
-          <button type="button" disabled={record.isPending} onClick={() => record.mutate("passed")}>Aprobada</button>
+          <button type="button" disabled={record.isPending} onClick={() => record.mutate("passed")}>{t("inspections.passed")}</button>
           <button type="button" className="ghost-button" disabled={record.isPending} onClick={() => record.mutate("failed")}>
-            Fallida
+            {t("inspections.failed")}
           </button>
         </div>
       )}

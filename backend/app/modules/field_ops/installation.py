@@ -28,6 +28,7 @@ from app.modules.users.models import User, UserRole, UserStatus
 from app.shared import events as domain_events
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
+from app.shared.i18n import N_
 
 # Una agenda más larga que dos meses no es una agenda: es un reporte, y sin
 # límite la consulta crece con la historia de la empresa.
@@ -70,7 +71,8 @@ async def add_equipment(db, *, organization_id, user, project_id, data: dict) ->
     ensure_installation_open(project)
     if data["equipment_type"] not in EQUIPMENT_TYPES:
         raise InvalidInputError(
-            f"El tipo de equipo «{data['equipment_type']}» no existe.", code="unknown_equipment_type"
+            "El tipo de equipo «{tipo}» no existe.", code="unknown_equipment_type",
+            params={"tipo": data["equipment_type"]},
         )
     datos = dict(data)
     serial_id = datos.pop("warehouse_serial_id", None)
@@ -98,7 +100,7 @@ async def add_equipment(db, *, organization_id, user, project_id, data: dict) ->
 
 
 async def delete_equipment(db, *, organization_id, user, equipment_id) -> None:
-    equipo = await _owned(db, InstalledEquipment, equipment_id, organization_id, "El equipo no existe.", "equipment_not_found")
+    equipo = await _owned(db, InstalledEquipment, equipment_id, organization_id, N_("El equipo no existe."), "equipment_not_found")
     project = await get_workable_project(db, organization_id=organization_id, user=user, project_id=equipo.project_id)
     ensure_installation_open(project)
     await record_audit_event(
@@ -167,7 +169,7 @@ async def add_material(db, *, organization_id, user, project_id, data: dict) -> 
 
 
 async def delete_material(db, *, organization_id, user, material_id) -> None:
-    material = await _owned(db, ProjectMaterial, material_id, organization_id, "El material no existe.", "material_not_found")
+    material = await _owned(db, ProjectMaterial, material_id, organization_id, N_("El material no existe."), "material_not_found")
     project = await get_workable_project(db, organization_id=organization_id, user=user, project_id=material.project_id)
     ensure_installation_open(project)
     # Lo que entregó bodega queda: es el rastro de la salida y el costo real de
@@ -297,8 +299,8 @@ def _validar_rango(date_from: date | None, date_to: date | None, maximo: int) ->
     if date_to < date_from:
         raise InvalidInputError("La fecha final es anterior a la inicial.", code="agenda_range_inverted")
     if (date_to - date_from) > timedelta(days=maximo):
-        raise InvalidInputError(f"La agenda se consulta en rangos de hasta {maximo} días.",
-                                code="agenda_range_too_long")
+        raise InvalidInputError("La agenda se consulta en rangos de hasta {maximo} días.",
+                                code="agenda_range_too_long", params={"maximo": maximo})
 
 
 def agenda_query(*, organization_id, user, date_from: date | None, date_to: date | None,
@@ -352,9 +354,9 @@ async def installation_gaps(db: AsyncSession, *, project: Project) -> list[str]:
     """Todo lo que falta para cerrar, en palabras del técnico."""
     faltan = await checklist_gaps(db, project=project)
     if not await equipment_of(db, project.id):
-        faltan.append("Registrar al menos un equipo instalado (marca, modelo y serial)")
+        faltan.append(N_("Registrar al menos un equipo instalado (marca, modelo y serial)"))
     elif project.equipment_confirmed_at is None:
-        faltan.append("Guardar la lista de equipos instalados")
+        faltan.append(N_("Guardar la lista de equipos instalados"))
     return faltan
 
 
@@ -370,8 +372,8 @@ async def close_installation(db, *, organization_id, user, project_id, observati
     faltan = await installation_gaps(db, project=project)
     if faltan:
         raise InvalidInputError(
-            "No se puede cerrar la instalación. Falta: " + "; ".join(faltan) + ".",
-            code="installation_incomplete",
+            "No se puede cerrar la instalación. Falta: {faltan}.",
+            code="installation_incomplete", params={"faltan": "; ".join(faltan)},
         )
 
     case = await case_for_project(db, project)
@@ -381,9 +383,9 @@ async def close_installation(db, *, organization_id, user, project_id, observati
     corrigiendo = was_reopened_for_correction(project) and case is not None and case.stage_code != "ready_to_install"
     if case is not None and case.stage_code != "ready_to_install" and not corrigiendo:
         raise ConflictError(
-            f"El expediente está en «{STAGE_LABELS[case.stage_code]}»; la instalación se "
+            "El expediente está en «{etapa}»; la instalación se "
             "cierra cuando está en «Listo para instalar».",
-            code="case_not_ready_to_install",
+            code="case_not_ready_to_install", params={"etapa": STAGE_LABELS[case.stage_code]},
         )
 
     if observations:
@@ -456,8 +458,8 @@ async def _require_installer(db, *, organization_id, technician_id) -> None:
         raise InvalidInputError("El técnico no existe o no está activo.", code="technician_not_found")
     if not _can_install(tecnico):
         raise InvalidInputError(
-            f"{tecnico.full_name} no tiene un rol que pueda ejecutar instalaciones.",
-            code="user_cannot_install",
+            "{nombre} no tiene un rol que pueda ejecutar instalaciones.",
+            code="user_cannot_install", params={"nombre": tecnico.full_name},
         )
 
 

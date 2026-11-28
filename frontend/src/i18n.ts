@@ -4,10 +4,14 @@ import enCommon from "./locales/en/common.json";
 import enNav from "./locales/en/nav.json";
 import enAuth from "./locales/en/auth.json";
 import enDashboard from "./locales/en/dashboard.json";
+import enFieldOps from "./locales/en/fieldOps.json";
+import enAttendance from "./locales/en/attendance.json";
 import esCommon from "./locales/es/common.json";
 import esNav from "./locales/es/nav.json";
 import esAuth from "./locales/es/auth.json";
 import esDashboard from "./locales/es/dashboard.json";
+import esFieldOps from "./locales/es/fieldOps.json";
+import esAttendance from "./locales/es/attendance.json";
 
 /**
  * i18n de la app (plan docs/plan-ingles-espanol.md). Las traducciones van
@@ -35,8 +39,8 @@ function detectLanguage(): Language {
 }
 
 export const resources = {
-  en: { common: enCommon, nav: enNav, auth: enAuth, dashboard: enDashboard },
-  es: { common: esCommon, nav: esNav, auth: esAuth, dashboard: esDashboard },
+  en: { common: enCommon, nav: enNav, auth: enAuth, dashboard: enDashboard, fieldOps: enFieldOps, attendance: enAttendance },
+  es: { common: esCommon, nav: esNav, auth: esAuth, dashboard: esDashboard, fieldOps: esFieldOps, attendance: esAttendance },
 } as const;
 
 void i18n.use(initReactI18next).init({
@@ -45,7 +49,7 @@ void i18n.use(initReactI18next).init({
   fallbackLng: DEFAULT_LANGUAGE,
   supportedLngs: [...LANGUAGES],
   defaultNS: "common",
-  ns: ["common", "nav", "auth", "dashboard"],
+  ns: ["common", "nav", "auth", "dashboard", "fieldOps", "attendance"],
   interpolation: { escapeValue: false },
   returnNull: false,
 });

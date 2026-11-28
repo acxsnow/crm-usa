@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Trans, useTranslation } from "react-i18next";
 
 import {
   fetchAttestationPdfObjectUrl,
@@ -11,11 +12,12 @@ import {
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { SignaturePad } from "@/features/field-ops/SignaturePad";
 import { CheckCircleIcon, ClockIcon, SendIcon } from "./icons";
+import { formatDateTimeWith, formatDateWith, formatTime } from "@/lib/format";
 
 export const attestationKey = (projectId: string) => ["project-attestation", projectId] as const;
 
 const cuando = (iso: string) =>
-  new Date(iso).toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  formatDateTimeWith(iso, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /**
  * Paso «Firmas del acta» (spec 2026-10-18-firmas-del-acta). El técnico firma
@@ -24,6 +26,7 @@ const cuando = (iso: string) =>
  * botón «Consultar si ya firmó» vuelve a pedir el acta.
  */
 export function SignaturesPanel({ projectId, canSign }: { projectId: string; canSign: boolean }) {
+  const { t } = useTranslation("fieldOps");
   const qc = useQueryClient();
   const { data: acta, refetch, isFetching } = useQuery({
     queryKey: attestationKey(projectId), queryFn: () => getAttestation(projectId),
@@ -37,24 +40,24 @@ export function SignaturesPanel({ projectId, canSign }: { projectId: string; can
   const firmaTecnico = useMutation({
     mutationFn: (firma: string) => signAsTechnician(projectId, firma),
     onSuccess: listo, onError: (e) => setError(apiErrorMessage(e)),
-    meta: { successMessage: "Firma del técnico guardada." },
+    meta: { successMessage: t("sig.technicianSaved") },
   });
   const firmaCliente = useMutation({
     mutationFn: (firma: string) => signAsCustomer(projectId, nombre.trim(), firma),
     onSuccess: (a) => { setEnPersona(false); return listo(a); },
     onError: (e) => setError(apiErrorMessage(e)),
-    meta: { successMessage: "Firma del cliente guardada." },
+    meta: { successMessage: t("sig.customerSaved") },
   });
   const enlace = useMutation({
     mutationFn: () => requestCustomerSignature(projectId),
     onSuccess: () => { setError(null); setConsulta(null); return qc.invalidateQueries({ queryKey: attestationKey(projectId) }); },
-    onError: (e) => setError(apiErrorMessage(e, "No se pudo enviar el enlace. Verifica que el cliente tenga correo.")),
-    meta: { successMessage: "Enlace de firma enviado al correo del cliente." },
+    onError: (e) => setError(apiErrorMessage(e, t("sig.linkFailed"))),
+    meta: { successMessage: t("sig.linkSent") },
   });
 
   const consultar = async () => {
     const { data } = await refetch();
-    setConsulta(data?.customer_signed_at ? null : `Todavía no ha firmado (consultado a las ${new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" })}).`);
+    setConsulta(data?.customer_signed_at ? null : t("sig.notSignedYet", { time: formatTime(new Date()) }));
   };
 
   const enviadoA = acta?.customer_link_sent_to;
@@ -64,75 +67,76 @@ export function SignaturesPanel({ projectId, canSign }: { projectId: string; can
       <div className="annex-signatures">
         <div className={`annex-signer ${acta?.technician_signed_at ? "is-signed" : ""}`}>
           <div className="annex-signer-head">
-            <strong>Técnico</strong>
+            <strong>{t("sig.technician")}</strong>
             {acta?.technician_signed_at
-              ? <span className="acta-chip is-done"><CheckCircleIcon size={16} /> Firmado</span>
-              : <span className="acta-chip is-pending"><ClockIcon size={16} /> Pendiente</span>}
+              ? <span className="acta-chip is-done"><CheckCircleIcon size={16} /> {t("sig.signed")}</span>
+              : <span className="acta-chip is-pending"><ClockIcon size={16} /> {t("sig.pending")}</span>}
           </div>
           {acta?.technician_signed_at ? (
-            <p className="acta-lead">Firmó el {cuando(acta.technician_signed_at)}</p>
+            <p className="acta-lead">{t("sig.signedOn", { when: cuando(acta.technician_signed_at) })}</p>
           ) : canSign ? (
             <>
-              <p className="acta-lead">Firma con el dedo dentro del recuadro.</p>
+              <p className="acta-lead">{t("sig.signWithFinger")}</p>
               <SignaturePad onCapture={(firma) => firmaTecnico.mutate(firma)} disabled={firmaTecnico.isPending} />
             </>
-          ) : <p className="acta-lead">Falta la firma del técnico.</p>}
+          ) : <p className="acta-lead">{t("sig.technicianMissing")}</p>}
         </div>
 
         <div className={`annex-signer ${acta?.customer_signed_at ? "is-signed" : ""}`}>
           <div className="annex-signer-head">
-            <strong>Cliente</strong>
+            <strong>{t("sig.customer")}</strong>
             {acta?.customer_signed_at
-              ? <span className="acta-chip is-done"><CheckCircleIcon size={16} /> Firmado</span>
+              ? <span className="acta-chip is-done"><CheckCircleIcon size={16} /> {t("sig.signed")}</span>
               : enviadoA
-                ? <span className="acta-chip is-current"><SendIcon size={14} /> Enlace enviado</span>
-                : <span className="acta-chip is-pending"><ClockIcon size={16} /> Pendiente</span>}
+                ? <span className="acta-chip is-current"><SendIcon size={14} /> {t("sig.linkSentChip")}</span>
+                : <span className="acta-chip is-pending"><ClockIcon size={16} /> {t("sig.pending")}</span>}
           </div>
           {acta?.customer_signed_at ? (
-            <p className="acta-lead">{acta.customer_name ? `${acta.customer_name} firmó` : "Firmó"} el {cuando(acta.customer_signed_at)}</p>
+            <p className="acta-lead">{acta.customer_name ? t("sig.customerSignedOn", { name: acta.customer_name, when: cuando(acta.customer_signed_at) }) : t("sig.customerSignedOnNoName", { when: cuando(acta.customer_signed_at) })}</p>
           ) : !canSign ? (
-            <p className="acta-lead">Falta la firma del cliente.</p>
+            <p className="acta-lead">{t("sig.customerMissing")}</p>
           ) : enPersona ? (
             <>
-              <p className="acta-lead">Entrégale el celular al cliente para que escriba su nombre y firme.</p>
+              <p className="acta-lead">{t("sig.handPhone")}</p>
               <div className="field">
-                <label htmlFor="firma-cliente-nombre">Nombre de quien firma</label>
+                <label htmlFor="firma-cliente-nombre">{t("sig.signerName")}</label>
                 <input id="firma-cliente-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="off" />
               </div>
               <SignaturePad onCapture={(firma) => firmaCliente.mutate(firma)} disabled={!nombre.trim() || firmaCliente.isPending} />
-              <button type="button" className="link-button" onClick={() => setEnPersona(false)}>Mejor enviarle el enlace</button>
+              <button type="button" className="link-button" onClick={() => setEnPersona(false)}>{t("sig.sendLinkInstead")}</button>
             </>
           ) : (
             <>
               {enviadoA ? (
                 <>
                   <p className="acta-lead">
-                    Enlace enviado a <strong>{enviadoA}</strong>
-                    {acta?.customer_link_expires_at && <>, vence el {new Date(acta.customer_link_expires_at).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}</>}.
+                    <Trans i18nKey="sig.linkSentTo" ns="fieldOps" components={{ strong: <strong /> }}
+                      values={{ email: enviadoA, expires: acta?.customer_link_expires_at
+                        ? t("sig.expiresOn", { date: formatDateWith(acta.customer_link_expires_at, { day: "numeric", month: "short" }) }) : "" }} />
                   </p>
                   {consulta && <p className="acta-hint" role="status">{consulta}</p>}
                   <div className="acta-actions signature-actions">
                     <button type="button" className="acta-btn is-primary" onClick={consultar} disabled={isFetching}>
-                      {isFetching ? "Consultando…" : "Consultar si ya firmó"}
+                      {isFetching ? t("sig.checking") : t("sig.checkSigned")}
                     </button>
                     <button type="button" className="acta-btn" onClick={() => enlace.mutate()} disabled={enlace.isPending}>
-                      {enlace.isPending ? "Enviando…" : "Reenviar enlace"}
+                      {enlace.isPending ? t("sig.resending") : t("sig.resend")}
                     </button>
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="acta-lead">Le llega un enlace al correo y firma desde su teléfono.</p>
+                  <p className="acta-lead">{t("sig.linkWillArrive")}</p>
                   <div className="acta-actions signature-actions">
                     <button type="button" className="acta-btn is-primary" onClick={() => enlace.mutate()} disabled={enlace.isPending}>
-                      {enlace.isPending ? "Enviando…" : "Enviar enlace por correo"}
+                      {enlace.isPending ? t("sig.resending") : t("sig.sendByEmail")}
                     </button>
                   </div>
                 </>
               )}
               <p className="acta-hint">
-                ¿No tiene correo o internet?{" "}
-                <button type="button" className="link-button" onClick={() => setEnPersona(true)}>Que firme aquí, en este celular</button>
+                {t("sig.noEmail")}{" "}
+                <button type="button" className="link-button" onClick={() => setEnPersona(true)}>{t("sig.signHere")}</button>
               </p>
             </>
           )}
@@ -143,7 +147,7 @@ export function SignaturesPanel({ projectId, canSign }: { projectId: string; can
         <div className="acta-actions signature-actions">
           <button type="button" className="acta-btn" onClick={async () => {
             window.open(await fetchAttestationPdfObjectUrl(acta.id), "_blank");
-          }}>Descargar acta firmada (PDF)</button>
+          }}>{t("sig.downloadPdf")}</button>
         </div>
       )}
     </div>

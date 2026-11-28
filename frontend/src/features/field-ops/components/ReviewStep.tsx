@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import {
   apiErrorMessage,
@@ -9,13 +10,9 @@ import {
   returnToTechnician,
   useRefreshProject,
 } from "@/features/field-ops/module5Api";
+import { formatDateTimeWith } from "@/lib/format";
 import type { Project } from "@/types/fieldOps";
 
-const ACTION_LABEL = {
-  confirmed: "Confirmada por Administración",
-  returned: "Devuelta al técnico",
-  reopened: "Reabierta por inspección fallida",
-} as const;
 
 /**
  * Paso "Confirmación" (módulo 6, spec D6.6): Administración revisa lo que
@@ -23,6 +20,7 @@ const ACTION_LABEL = {
  * confirmación no se crea el cobro.
  */
 export function ReviewStep({ project, canReview }: { project: Project; canReview: boolean }) {
+  const { t } = useTranslation("fieldOps");
   const refresh = useRefreshProject(project.id);
   const { data: historial } = useQuery({ queryKey: fieldKeys.reviews(project.id), queryFn: () => listReviews(project.id) });
   const [error, setError] = useState<string | null>(null);
@@ -39,52 +37,52 @@ export function ReviewStep({ project, canReview }: { project: Project; canReview
     <div className="acta-body">
       {error && <p className="form-error" role="alert">{error}</p>}
       {project.technician_info_confirmed ? (
-        <p className="acta-empty">Información técnica confirmada. Ya se puede crear el cobro.</p>
+        <p className="acta-empty">{t("review.confirmed")}</p>
       ) : !cerrada ? (
         <p className="acta-empty">
           {project.returned_reason
-            ? "El acta está devuelta al técnico; se confirma cuando la vuelva a cerrar."
-            : "Se confirma cuando el técnico cierre el acta."}
+            ? t("review.returnedWaiting")
+            : t("review.waitingClose")}
         </p>
       ) : canReview ? (
         <>
           <p className="acta-lead">
-            Revisa fotos, seriales y checklist. Si algo está mal, devuélvela al técnico con lo que debe corregir.
+            {t("review.lead")}
           </p>
           {!devolviendo ? (
             <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
               <button type="button" className="acta-btn is-primary" disabled={confirm.isPending}
                 onClick={() => confirm.mutate()}>
-                {confirm.isPending ? "Confirmando…" : "Confirmar información técnica"}
+                {confirm.isPending ? t("review.confirming") : t("review.confirm")}
               </button>
               <button type="button" className="acta-btn" onClick={() => setDevolviendo(true)}>
-                Devolver al técnico
+                {t("review.sendBack")}
               </button>
             </div>
           ) : (
             <form className="acta-reason" onSubmit={(e) => { e.preventDefault(); devolver.mutate(); }}>
-              <label htmlFor="devolver-motivo">Qué debe corregir el técnico</label>
+              <label htmlFor="devolver-motivo">{t("review.whatToFix")}</label>
               <input id="devolver-motivo" required minLength={3} value={motivo} autoFocus
-                onChange={(e) => setMotivo(e.target.value)} placeholder="La foto de la etiqueta exterior no se lee" />
+                onChange={(e) => setMotivo(e.target.value)} placeholder={t("review.fixPlaceholder")} />
               <div className="acta-actions">
-                <button type="submit" className="acta-btn is-primary" disabled={devolver.isPending}>Devolver</button>
-                <button type="button" className="acta-btn is-quiet" onClick={() => setDevolviendo(false)}>Cancelar</button>
+                <button type="submit" className="acta-btn is-primary" disabled={devolver.isPending}>{t("review.return")}</button>
+                <button type="button" className="acta-btn is-quiet" onClick={() => setDevolviendo(false)}>{t("review.cancel")}</button>
               </div>
             </form>
           )}
         </>
       ) : (
-        <p className="acta-empty">Pendiente de que Administración confirme la información.</p>
+        <p className="acta-empty">{t("review.pendingOffice")}</p>
       )}
 
       {(historial ?? []).length > 0 && (
         <>
-          <h4 className="acta-section-title">Historial</h4>
+          <h4 className="acta-section-title">{t("review.history")}</h4>
           <ul className="acta-history">
             {(historial ?? []).map((r) => (
               <li key={r.id} className={`is-${r.action}`}>
-                <strong>{ACTION_LABEL[r.action]}</strong>
-                <span>{new Date(r.created_at).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}</span>
+                <strong>{t(`review.action.${r.action}`)}</strong>
+                <span>{formatDateTimeWith(r.created_at, { dateStyle: "medium", timeStyle: "short" })}</span>
                 {r.reason && <p>{r.reason}</p>}
               </li>
             ))}

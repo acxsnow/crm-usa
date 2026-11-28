@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { DataTable, RowAction, RowActions } from "@/components/DataTable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { openActaStep } from "./InstallationRecord";
@@ -36,6 +37,7 @@ const VACIO: EquipmentInput = {
 export function EquipmentPanel({ projectId, canManage, closed, confirmedAt }: {
   projectId: string; canManage: boolean; closed: boolean; confirmedAt: string | null | undefined;
 }) {
+  const { t } = useTranslation("fieldOps");
   const { data: catalogs } = useFieldCatalogs();
   const { data: equipos } = useQuery({ queryKey: fieldKeys.equipment(projectId), queryFn: () => listEquipment(projectId) });
   const refresh = useRefreshProject(projectId);
@@ -72,47 +74,47 @@ export function EquipmentPanel({ projectId, canManage, closed, confirmedAt }: {
       return refrescarTodo();
     },
     onError: (err) => setError(apiErrorMessage(err)),
-    meta: { successMessage: "Equipo agregado. Cuando termines, guarda la lista." },
+    meta: { successMessage: t("equipment.added") },
   });
   const remove = useMutation({
     mutationFn: deleteEquipment,
     onSuccess: refrescarTodo,
     onError: (err) => setError(apiErrorMessage(err)),
-    meta: { successMessage: "Equipo quitado." },
+    meta: { successMessage: t("equipment.removed") },
   });
   const confirm = useMutation({
     mutationFn: () => confirmEquipment(projectId),
     onSuccess: async () => { setError(null); await refresh(); openActaStep("signatures"); },
     onError: (err) => setError(apiErrorMessage(err)),
-    meta: { successMessage: "Equipos instalados guardados. Sigue con las firmas del acta." },
+    meta: { successMessage: t("equipment.saved") },
   });
   const hayEquipos = Boolean(equipos && equipos.length > 0);
 
   return (
     <div className="acta-body">
       {error && <p className="form-error" role="alert">{error}</p>}
-      <DataTable rows={equipos ?? []} isLoading={false} getRowKey={(e) => e.id} emptyMessage="Sin equipos registrados."
+      <DataTable rows={equipos ?? []} isLoading={false} getRowKey={(e) => e.id} emptyMessage={t("equipment.empty")}
         columns={[
-          { key: "tipo", header: "Tipo", render: (e) => catalogs?.equipment_types[e.equipment_type] ?? e.equipment_type },
-          { key: "modelo", header: "Marca y modelo", render: (e) => `${e.brand} ${e.model}` },
-          { key: "serial", header: "Serial", render: (e) => (
-            <>{e.serial_number ?? "—"}{e.warehouse_serial_id && <small className="serial-from-stock">De bodega</small>}</>
+          { key: "tipo", header: t("equipment.colType"), render: (e) => catalogs?.equipment_types[e.equipment_type] ?? e.equipment_type },
+          { key: "modelo", header: t("equipment.colModel"), render: (e) => `${e.brand} ${e.model}` },
+          { key: "serial", header: t("equipment.colSerial"), render: (e) => (
+            <>{e.serial_number ?? "—"}{e.warehouse_serial_id && <small className="serial-from-stock">{t("equipment.fromWarehouse")}</small>}</>
           ) },
-          { key: "cantidad", header: "Cant.", render: (e) => e.quantity },
-          { key: "unidad", header: "Unidad", render: (e) => e.unit_label ?? "—" },
+          { key: "cantidad", header: t("equipment.colQty"), render: (e) => e.quantity },
+          { key: "unidad", header: t("equipment.colUnit"), render: (e) => e.unit_label ?? "—" },
           ...(editable ? [{ key: "acciones", header: "", render: (e: (typeof equipos & object)[number]) => (
-            <RowActions><RowAction variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(e.id)}>Quitar</RowAction></RowActions>
+            <RowActions><RowAction variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(e.id)}>{t("equipment.remove")}</RowAction></RowActions>
           ) }] : []),
         ]} />
 
       {editable && hayEquipos && (
         confirmedAt ? (
-          <p className="acta-hint">Lista guardada. Si agregas o quitas un equipo, tendrás que guardarla de nuevo.</p>
+          <p className="acta-hint">{t("equipment.listSaved")}</p>
         ) : (
           <div className="equipment-save">
-            <p className="acta-hint">Cuando termines de registrar todos los equipos de esta casa, guarda la lista para completar el paso.</p>
+            <p className="acta-hint">{t("equipment.saveHint")}</p>
             <button type="button" className="acta-btn is-primary" disabled={confirm.isPending} onClick={() => confirm.mutate()}>
-              {confirm.isPending ? "Guardando…" : "Guardar equipos instalados"}
+              {confirm.isPending ? t("equipment.saving") : t("equipment.saveList")}
             </button>
           </div>
         )
@@ -122,18 +124,18 @@ export function EquipmentPanel({ projectId, canManage, closed, confirmedAt }: {
         <form className="panel-form" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
           {porInstalar.length > 0 && (
             <div className="field">
-              <label htmlFor="equipment-stock-serial">Equipo que salió de bodega</label>
+              <label htmlFor="equipment-stock-serial">{t("equipment.fromStock")}</label>
               <select id="equipment-stock-serial" value={form.warehouse_serial_id ?? ""}
                 onChange={(e) => elegirSerial(e.target.value)}>
-                <option value="">Otro (no pasó por bodega)</option>
+                <option value="">{t("equipment.other")}</option>
                 {porInstalar.map((s) => (
-                  <option key={s.id} value={s.id}>{s.serial} · {s.item_name ?? "Equipo"}</option>
+                  <option key={s.id} value={s.id}>{s.serial} · {s.item_name ?? t("equipment.defaultName")}</option>
                 ))}
               </select>
             </div>
           )}
           <div className="field">
-            <label htmlFor="equipment-type">Tipo</label>
+            <label htmlFor="equipment-type">{t("equipment.type")}</label>
             <select id="equipment-type" value={form.equipment_type}
               onChange={(e) => setForm({ ...form, equipment_type: e.target.value })}>
               {Object.entries(catalogs?.equipment_types ?? {}).map(([code, label]) => (
@@ -142,30 +144,30 @@ export function EquipmentPanel({ projectId, canManage, closed, confirmedAt }: {
             </select>
           </div>
           <div className="field">
-            <label htmlFor="equipment-brand">Marca</label>
+            <label htmlFor="equipment-brand">{t("equipment.brand")}</label>
             <input id="equipment-brand" required value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor="equipment-model">Modelo</label>
+            <label htmlFor="equipment-model">{t("equipment.model")}</label>
             <input id="equipment-model" required value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor="equipment-serial">Serial</label>
+            <label htmlFor="equipment-serial">{t("equipment.serial")}</label>
             <input id="equipment-serial" value={form.serial_number ?? ""} readOnly={Boolean(elegido)}
               onChange={(e) => setForm({ ...form, serial_number: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor="equipment-qty">Cantidad</label>
+            <label htmlFor="equipment-qty">{t("equipment.quantity")}</label>
             <input id="equipment-qty" type="number" min={1} max={50} value={form.quantity} readOnly={Boolean(elegido)}
               onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })} />
           </div>
           <div className="field">
-            <label htmlFor="equipment-unit">Unidad o espacio</label>
-            <input id="equipment-unit" placeholder="Casa principal, Spc 14…" value={form.unit_label ?? ""}
+            <label htmlFor="equipment-unit">{t("equipment.unitOrSpace")}</label>
+            <input id="equipment-unit" placeholder={t("equipment.unitPlaceholder")} value={form.unit_label ?? ""}
               onChange={(e) => setForm({ ...form, unit_label: e.target.value })} />
           </div>
           <button type="submit" className={`acta-btn${hayEquipos ? "" : " is-primary"}`} disabled={add.isPending}>
-            {add.isPending ? "Guardando…" : "Agregar equipo"}
+            {add.isPending ? t("equipment.saving") : t("equipment.add")}
           </button>
         </form>
       )}

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -14,11 +15,13 @@ import {
   visitKeys,
 } from "@/features/field-ops/module5Api";
 import { listProjectReleases } from "@/features/warehouse/api";
+import { formatDateTimeWith, formatDateWith } from "@/lib/format";
 import type { Project } from "@/types/fieldOps";
 import type { Requirement } from "./InstallationRecord";
 
 /** Paso "Orden liberada": técnico y fecha (spec D5.9). */
 export function ReleaseOrderStep({ project, canSchedule }: { project: Project; canSchedule: boolean }) {
+  const { t } = useTranslation("fieldOps");
   const refresh = useRefreshProject(project.id);
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
@@ -59,49 +62,47 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
 
   if (project.status === "cancelled") return null;
   if (!canSchedule || project.status === "completed") {
-    return <p className="acta-empty">Solo Administración asigna el técnico y la fecha.</p>;
+    return <p className="acta-empty">{t("release.onlyOffice")}</p>;
   }
   return (
     <>
-    <ReleaseSummary project={project} technicianName={(tecnicos ?? []).find((t) => t.id === actual)?.full_name} />
+    <ReleaseSummary project={project} technicianName={(tecnicos ?? []).find((x) => x.id === actual)?.full_name} />
     {liberada && !editando ? (
       <div className="acta-actions" style={{ justifyContent: "flex-start", marginBottom: 4 }}>
-        <button type="button" className="acta-btn is-small" onClick={() => setEditando(true)}>Cambiar técnico o fecha</button>
+        <button type="button" className="acta-btn is-small" onClick={() => setEditando(true)}>{t("release.changeTechOrDate")}</button>
       </div>
     ) : (
     <form className="panel-form" onSubmit={(e) => { e.preventDefault(); schedule.mutate(); }}>
       {liberada && (
         <p className="acta-lead" style={{ gridColumn: "1 / -1", margin: 0 }}>
-          Cambiar la fecha reagenda la instalación y el técnico la ve en su agenda. Si cambias el técnico, las
-          salidas de bodega sin entregar pasan a su nombre.
+          {t("release.rescheduleNote")}
         </p>
       )}
       {error && <p className="form-error" role="alert" style={{ gridColumn: "1 / -1" }}>{error}</p>}
       <div className="field">
-        <label htmlFor="orden-tecnico">Técnico</label>
+        <label htmlFor="orden-tecnico">{t("release.technician")}</label>
         <select id="orden-tecnico" required value={tecnico} onChange={(e) => elegirTecnico(e.target.value)}>
-          <option value="">Elige un técnico</option>
-          {(tecnicos ?? []).map((t) => (
-            <option key={t.id} value={t.id}>{t.full_name}</option>
+          <option value="">{t("release.chooseTech")}</option>
+          {(tecnicos ?? []).map((x) => (
+            <option key={x.id} value={x.id}>{x.full_name}</option>
           ))}
         </select>
       </div>
       <div className="field">
-        <label htmlFor="orden-fecha">{cambiaTecnico ? "Sigue desde" : "Fecha de instalación"}</label>
+        <label htmlFor="orden-fecha">{cambiaTecnico ? t("release.continuesFrom") : t("release.installDate")}</label>
         <input id="orden-fecha" type="date" required min={localISODate()} value={fecha}
           onChange={(e) => setFecha(e.target.value)} />
       </div>
       {cambiaTecnico && (
         <p className="acta-lead" style={{ gridColumn: "1 / -1" }}>
-          El nuevo técnico sigue donde el otro terminó. El anterior conserva la obra en solo lectura: ve lo que
-          hizo y lo que se va haciendo, pero ya no la llena.
+          {t("release.handoverNote")}
         </p>
       )}
       <div className="acta-actions" style={{ gridColumn: "1 / -1", justifyContent: "flex-start" }}>
         <button type="submit" className="acta-btn is-primary" disabled={schedule.isPending}>
-          {schedule.isPending ? "Guardando…" : cambiaTecnico ? "Cambiar técnico" : liberada ? "Guardar cambios" : "Liberar orden"}
+          {schedule.isPending ? t("release.saving") : cambiaTecnico ? t("release.changeTech") : liberada ? t("release.saveChanges") : t("release.releaseOrder")}
         </button>
-        {liberada && <button type="button" className="acta-btn is-quiet" onClick={cancelarCambio}>Cancelar</button>}
+        {liberada && <button type="button" className="acta-btn is-quiet" onClick={cancelarCambio}>{t("release.cancel")}</button>}
       </div>
     </form>
     )}
@@ -109,10 +110,8 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
   );
 }
 
-const fechaLarga = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
-const momento = (iso: string) =>
-  new Date(iso).toLocaleString("es-CO", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const fechaLarga = (iso: string) => formatDateWith(iso, { weekday: "long", day: "numeric", month: "long" });
+const momento = (iso: string) => formatDateTimeWith(iso, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /**
  * En qué está la orden, en claro (QA de José, 31 oct): quién instala y cuándo,
@@ -120,6 +119,7 @@ const momento = (iso: string) =>
  * material de bodega. Antes solo se veía el formulario y el chulo verde.
  */
 function ReleaseSummary({ project, technicianName }: { project: Project; technicianName?: string }) {
+  const { t } = useTranslation("fieldOps");
   const { data: estado } = useQuery({ queryKey: visitKeys.status(project.id), queryFn: () => getVisitStatus(project.id) });
   const { data: salidas } = useQuery({
     queryKey: ["warehouse-releases", "obra", project.id], queryFn: () => listProjectReleases(project.id), retry: false,
@@ -133,27 +133,27 @@ function ReleaseSummary({ project, technicianName }: { project: Project; technic
     if (!project.failed_visits_count) return null;
     return (
       <div className="release-summary is-warning" role="status">
-        <strong>Sin fecha: la última visita no se pudo hacer.</strong>
-        <span>Elige la fecha nueva abajo y toca «Liberar orden» para reagendarla.</span>
+        <strong>{t("release.noDateTitle")}</strong>
+        <span>{t("release.noDateBody")}</span>
       </div>
     );
   }
   return (
     <div className="release-summary" role="status">
       <strong>
-        {technicianName ?? "El técnico"} instala el {fechaLarga(project.scheduled_date)}
-        {liberada?.after_failed_visit ? " · reagendada después de una visita fallida" : ""}.
+        {t("release.installsOn", { name: technicianName ?? t("release.theTechnician"), date: fechaLarga(project.scheduled_date) })}
+        {liberada?.after_failed_visit ? t("release.afterFailed") : ""}.
       </strong>
-      {liberada && <span>Orden liberada el {momento(liberada.at)}{liberada.by_name ? ` por ${liberada.by_name}` : ""}.</span>}
+      {liberada && <span>{liberada.by_name ? t("release.releasedAtBy", { when: momento(liberada.at), who: liberada.by_name }) : t("release.releasedAt", { when: momento(liberada.at) })}</span>}
       {salidas && (
         vigentes.length === 0 ? (
-          <span className="is-pending">Todavía no tiene material de bodega: pídelo abajo en «Materiales de la orden» para que el técnico lo lleve.</span>
+          <span className="is-pending">{t("release.noMaterial")}</span>
         ) : (
           <span>
-            Material de bodega: {[
-              entregadas.length ? `${entregadas.length} entregada${entregadas.length > 1 ? "s" : ""}` : null,
-              pendientes.length ? `${pendientes.map((s) => s.number ?? "borrador").join(", ")} sin entregar` : null,
-            ].filter(Boolean).join(" · ")}.
+            {t("release.material", { detail: [
+              entregadas.length ? t("release.materialDelivered", { count: entregadas.length }) : null,
+              pendientes.length ? t("release.materialPending", { numbers: pendientes.map((s) => s.number ?? t("release.draft")).join(", ") }) : null,
+            ].filter(Boolean).join(" · ") })}
           </span>
         )
       )}
@@ -169,6 +169,7 @@ function ReleaseSummary({ project, technicianName }: { project: Project; technic
 export function CloseInstallationStep({ project, canClose, requirements }: {
   project: Project; canClose: boolean; requirements: Requirement[];
 }) {
+  const { t } = useTranslation("fieldOps");
   const refresh = useRefreshProject(project.id);
   const [error, setError] = useState<string | null>(null);
   const [observaciones, setObservaciones] = useState("");
@@ -194,7 +195,7 @@ export function CloseInstallationStep({ project, canClose, requirements }: {
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="acta-requirements">
         <div className="acta-progress">
-          <span>{cumplidos} de {requirements.length} requisitos cumplidos</span>
+          <span>{t("close.progress", { done: cumplidos, total: requirements.length })}</span>
           <span className="acta-progress-bar" aria-hidden="true">
             <span style={{ width: `${requirements.length ? (cumplidos / requirements.length) * 100 : 0}%` }} />
           </span>
@@ -204,21 +205,21 @@ export function CloseInstallationStep({ project, canClose, requirements }: {
             <li key={r.label} className={r.done ? "is-done" : undefined}>
               <span className="acta-tick" aria-hidden="true">{r.done ? "✓" : ""}</span>
               <span>{r.label}</span>
-              <span className="visually-hidden">{r.done ? "cumplido" : "pendiente"}</span>
+              <span className="visually-hidden">{r.done ? t("close.met") : t("close.pending")}</span>
             </li>
           ))}
         </ul>
       </div>
       {cerrada ? (
-        <p className="acta-empty">Instalación cerrada. Lo registrado en el acta quedó congelado.</p>
+        <p className="acta-empty">{t("close.closedFrozen")}</p>
       ) : canClose && (
         <form className="acta-reason" onSubmit={(e) => { e.preventDefault(); close.mutate(); }}>
-          <label htmlFor="cierre-observaciones">Observaciones del técnico</label>
+          <label htmlFor="cierre-observaciones">{t("close.notesLabel")}</label>
           <input id="cierre-observaciones" value={observaciones} onChange={(e) => setObservaciones(e.target.value)}
-            placeholder="Cliente conforme, se explicó el uso del termostato" />
+            placeholder={t("close.notesPlaceholder")} />
           <div className="acta-actions">
             <button type="submit" className="acta-btn is-primary" disabled={!gaps?.can_close || close.isPending}>
-              {close.isPending ? "Cerrando…" : "Cerrar instalación"}
+              {close.isPending ? t("close.closing") : t("close.close")}
             </button>
           </div>
         </form>

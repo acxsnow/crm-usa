@@ -37,37 +37,40 @@ from app.modules.field_ops import clock
 from app.modules.users.models import User
 from app.shared.audit import record_audit_event
 from app.shared.datetime_utils import as_utc
+from app.shared.error_handlers import domain_detail
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
+from app.shared.i18n import N_, t
 
 NOVELTY_KINDS = {
-    "late_arrival": "Llegada tarde",
-    "early_departure": "Salida anticipada",
-    "missed_clock_in": "Olvidé marcar la entrada",
-    "missed_clock_out": "Olvidé marcar la salida",
-    "correction": "Corregir una marcación",
-    "absence": "Ausencia",
-    "connectivity": "Sin señal o sin GPS",
-    "other": "Otra",
+    "late_arrival": N_("Llegada tarde"),
+    "early_departure": N_("Salida anticipada"),
+    "missed_clock_in": N_("Olvidé marcar la entrada"),
+    "missed_clock_out": N_("Olvidé marcar la salida"),
+    "correction": N_("Corregir una marcación"),
+    "absence": N_("Ausencia"),
+    "connectivity": N_("Sin señal o sin GPS"),
+    "other": N_("Otra"),
 }
 # Las que, aprobadas, cambian las horas.
 CORRECTING_KINDS = {"missed_clock_in", "missed_clock_out", "correction"}
 
 DEFAULT_REASONS = [
-    ("traffic", "Tráfico o vía cerrada"),
-    ("vehicle", "Falla del vehículo"),
-    ("medical", "Cita médica o enfermedad"),
-    ("family", "Calamidad familiar"),
-    ("no_signal", "Sin señal en el sitio"),
-    ("phone", "Celular sin batería o dañado"),
-    ("forgot", "Olvidé marcar"),
-    ("assigned_task", "Tarea asignada por la oficina"),
-    ("other", "Otro"),
+    ("traffic", N_("Tráfico o vía cerrada")),
+    ("vehicle", N_("Falla del vehículo")),
+    ("medical", N_("Cita médica o enfermedad")),
+    ("family", N_("Calamidad familiar")),
+    ("no_signal", N_("Sin señal en el sitio")),
+    ("phone", N_("Celular sin batería o dañado")),
+    ("forgot", N_("Olvidé marcar")),
+    ("assigned_task", N_("Tarea asignada por la oficina")),
+    ("other", N_("Otro")),
 ]
 
 
 def _not_self(actor: User, user_id: uuid.UUID, que: str) -> None:
     if actor.id == user_id:
-        raise ForbiddenError(f"No puedes {que} lo tuyo; debe hacerlo otra persona.", code="self_review")
+        raise ForbiddenError("No puedes {que} lo tuyo; debe hacerlo otra persona.", code="self_review",
+                             params={"que": que})
 
 
 # ---------------------------------------------------------------------------
@@ -144,7 +147,7 @@ async def _novelty_names(db, items: list[AttendanceNovelty]) -> tuple[dict, dict
 def novelty_out(n: AttendanceNovelty, nombres: dict, motivos: dict) -> dict:
     return {
         "id": str(n.id), "user_id": str(n.user_id), "user_name": nombres.get(n.user_id),
-        "kind": n.kind, "kind_label": NOVELTY_KINDS.get(n.kind, n.kind),
+        "kind": n.kind, "kind_label": t(NOVELTY_KINDS.get(n.kind, n.kind)),
         "reason_id": str(n.reason_id) if n.reason_id else None, "reason_name": motivos.get(n.reason_id),
         "work_date": n.work_date.isoformat(), "description": n.description,
         "time_entry_id": str(n.time_entry_id) if n.time_entry_id else None,
@@ -374,7 +377,7 @@ async def approve_entries(db: AsyncSession, *, organization_id: uuid.UUID, actor
                                      entity_id=str(e.id), before_data=antes, after_data=_snapshot(e))
             aprobadas.append(str(e.id))
         except (ConflictError, ForbiddenError, InvalidInputError, NotFoundError) as exc:
-            errores.append({"entry_id": str(eid), "code": exc.code, "message": exc.message})
+            errores.append({"entry_id": str(eid), "code": exc.code, "message": domain_detail(exc)})
     await db.commit()
     return {"approved": aprobadas, "errors": errores}
 

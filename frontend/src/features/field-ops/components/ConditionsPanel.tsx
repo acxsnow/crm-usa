@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 
 import {
   apiErrorMessage,
@@ -15,6 +16,7 @@ import type { Project } from "@/types/fieldOps";
  * desconexión.
  */
 export function ConditionsPanel({ project, canEdit }: { project: Project; canEdit: boolean }) {
+  const { t } = useTranslation("fieldOps");
   const { data: catalogs } = useFieldCatalogs();
   const refresh = useRefreshProject(project.id);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +36,7 @@ export function ConditionsPanel({ project, canEdit }: { project: Project; canEdi
   return (
     <div className="acta-body">
       {error && <p className="form-error" role="alert">{error}</p>}
-      <p className="acta-lead">Marca lo que aplica a esta casa. Cambia qué líneas del checklist se exigen.</p>
+      <p className="acta-lead">{t("conditions.lead")}</p>
       <div className="acta-conditions">
         {Object.entries(catalogs.installation_conditions).map(([code, label]) => {
           const id = `condicion-${code}`;

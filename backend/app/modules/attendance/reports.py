@@ -28,6 +28,7 @@ from app.modules.attendance.service import get_settings, now, pauses_paid, pay_t
 from app.modules.users.models import User
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import InvalidInputError
+from app.shared.i18n import t
 
 MAX_RANGE_DAYS = 62
 FRESH_LOCATION = timedelta(minutes=15)
@@ -35,7 +36,8 @@ FRESH_LOCATION = timedelta(minutes=15)
 
 def _check_range(date_from: date, date_to: date) -> None:
     if date_to < date_from or (date_to - date_from).days >= MAX_RANGE_DAYS:
-        raise InvalidInputError(f"El rango debe ser de 1 a {MAX_RANGE_DAYS} días.", code="invalid_range")
+        raise InvalidInputError("El rango debe ser de 1 a {maximo} días.", code="invalid_range",
+                                params={"maximo": MAX_RANGE_DAYS})
 
 
 async def _load(db: AsyncSession, organization_id: uuid.UUID, date_from: date, date_to: date,
@@ -294,7 +296,7 @@ async def payroll_report(db: AsyncSession, *, organization_id: uuid.UUID, date_f
         PayrollPeriod.organization_id == organization_id, PayrollPeriod.start_date == date_from,
         PayrollPeriod.end_date == date_to))).scalar_one_or_none()
     return {"date_from": date_from.isoformat(), "date_to": date_to.isoformat(),
-            "period_status": periodo.status if periodo else "sin período", "rows": filas,
+            "period_status": periodo.status if periodo else t("sin período"), "rows": filas,
             "rules": {"daily_overtime_after_minutes": s.daily_overtime_after_minutes,
                       "weekly_overtime_after_minutes": s.weekly_overtime_after_minutes,
                       "paid_pauses": s.paid_pauses}}

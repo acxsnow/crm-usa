@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/AuthContext";
 import { clockTime, SHIFT_STATUS_LABELS } from "./api";
+import { formatDateWith } from "@/lib/format";
 import { NoveltyForm } from "./NoveltyForm";
 import { flush, LOCATION_REQUIRED, mark, setQueueUser } from "./offlineQueue";
 import { LocationHelp } from "./LocationHelp";
@@ -33,6 +35,7 @@ const SALTO_KEY = "crm.attendance.skip.";
  *    lo encendió (por defecto está apagado: solo eventos).
  */
 export function ShiftGate() {
+  const { t } = useTranslation("attendance");
   const { user, hasPermission, logout } = useAuth();
   const puede = hasPermission("attendance.clock");
   const { data: me } = useMyAttendance();
@@ -53,11 +56,11 @@ export function ShiftGate() {
     const sinRed = () => { void mark("connectivity_lost", { withLocation: false }); };
     window.addEventListener("online", enLinea);
     window.addEventListener("offline", sinRed);
-    const t = window.setInterval(() => { void flush(); }, 30_000);
+    const timer = window.setInterval(() => { void flush(); }, 30_000);
     return () => {
       window.removeEventListener("online", enLinea);
       window.removeEventListener("offline", sinRed);
-      window.clearInterval(t);
+      window.clearInterval(timer);
       setQueueUser(null);
     };
   }, [puede, user]);
@@ -67,10 +70,10 @@ export function ShiftGate() {
   const enTurno = me?.entry?.status === "open";
   useEffect(() => {
     if (!puede || !enTurno || intervalo <= 0) return;
-    const t = window.setInterval(() => {
+    const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void mark("tracking");
     }, intervalo * 60_000);
-    return () => window.clearInterval(t);
+    return () => window.clearInterval(timer);
   }, [puede, enTurno, intervalo]);
 
   useEffect(() => {
@@ -97,14 +100,13 @@ export function ShiftGate() {
   const avisoSalida = salida && (
     <div className="att-gate" role="dialog" aria-modal="true" aria-labelledby="att-salir-titulo">
       <div className="att-gate-card">
-        <h2 id="att-salir-titulo">Tienes un turno abierto</h2>
-        <p>Finalízalo antes de salir. Cerrar sesión no cierra el turno: seguirá contando hasta que lo finalices
-          o Administración lo regularice.</p>
+        <h2 id="att-salir-titulo">{t("gate.openShiftTitle")}</h2>
+        <p>{t("gate.openShiftBody")}</p>
         <div className="att-actions is-stacked">
           <button type="button" className="att-btn is-primary is-big"
-            onClick={() => { setSalida(null); navigate("/my-shift?finalizar=1"); }}>Finalizar turno</button>
-          <button type="button" className="att-btn" onClick={() => void salir(salida)}>Salir sin finalizar</button>
-          <button type="button" className="att-btn is-link" onClick={() => setSalida(null)}>Seguir en la app</button>
+            onClick={() => { setSalida(null); navigate("/my-shift?finalizar=1"); }}>{t("gate.endShift")}</button>
+          <button type="button" className="att-btn" onClick={() => void salir(salida)}>{t("gate.leaveAnyway")}</button>
+          <button type="button" className="att-btn is-link" onClick={() => setSalida(null)}>{t("gate.stay")}</button>
         </div>
       </div>
     </div>
@@ -118,23 +120,21 @@ export function ShiftGate() {
     <>
       <div className="att-gate" role="dialog" aria-modal="true" aria-labelledby="att-gate-titulo">
         <div className="att-gate-card">
-          <p className="att-eyebrow">Marcación de entrada</p>
+          <p className="att-eyebrow">{t("gate.eyebrow")}</p>
           <h2 id="att-gate-titulo">{me.user.full_name}</h2>
           <p className="att-gate-date">
-            {ahora.toLocaleDateString("es-US", { weekday: "long", day: "numeric", month: "long", timeZone: zona })}
-            {" · "}<strong>{clockTime(me.server_time, zona)}</strong> <small>(hora del servidor)</small>
+            {formatDateWith(ahora, { weekday: "long", day: "numeric", month: "long", timeZone: zona })}
+            {" · "}<strong>{clockTime(me.server_time, zona)}</strong> <small>{t("gate.serverTime")}</small>
           </p>
           <dl className="att-gate-facts">
-            <div><dt>Turno</dt><dd>{me.shift ? `${clockTime(me.shift.starts_at, zona)} a ${clockTime(me.shift.ends_at, zona)}` : "Sin turno programado hoy"}</dd></div>
-            {me.shift_project && <div><dt>Obra</dt><dd>{me.shift_project.title}</dd></div>}
-            <div><dt>Estado</dt><dd>
-              {me.late_minutes > 0 ? `Tarde por ${me.late_minutes} min`
-                : SHIFT_STATUS_LABELS[me.shift_status ?? ""] ?? "Pendiente"}</dd></div>
+            <div><dt>{t("gate.shift")}</dt><dd>{me.shift ? t("my.timeRange", { from: clockTime(me.shift.starts_at, zona), to: clockTime(me.shift.ends_at, zona) }) : t("gate.noShiftToday")}</dd></div>
+            {me.shift_project && <div><dt>{t("gate.job")}</dt><dd>{me.shift_project.title}</dd></div>}
+            <div><dt>{t("gate.state")}</dt><dd>
+              {me.late_minutes > 0 ? t("gate.lateBy", { count: me.late_minutes })
+                : SHIFT_STATUS_LABELS[me.shift_status ?? ""] ?? t("gate.pending")}</dd></div>
           </dl>
           <p className="att-gate-privacy">
-            Se guarda tu ubicación al iniciar, al marcar en camino, llegué o salida de obra, en las pausas y al
-            finalizar. La ven el Administrador y Administración, y se borra a los {me.location_retention_days} días.
-            Tu navegador te pedirá permiso: sin él no se puede iniciar turno. Si no hay señal o GPS, inicia igual y queda «sin ubicación».
+            {t("gate.privacy", { days: me.location_retention_days })}
           </p>
           {sinPermiso && !novedad && <LocationHelp />}
           {novedad ? (
@@ -150,13 +150,13 @@ export function ShiftGate() {
                   const r = await run("clock_in", { project_id: me.shift_project?.id ?? null });
                   setSinPermiso(r.errors.some((e) => e.code === LOCATION_REQUIRED));
                 }}>
-                {busy === "clock_in" ? "Tomando ubicación…" : sinPermiso ? "YA LA ACTIVÉ: INICIAR TURNO" : "INICIAR TURNO"}
+                {busy === "clock_in" ? t("my.takingLocation") : sinPermiso ? t("gate.alreadyEnabled") : t("my.clockIn")}
               </button>
               <button type="button" className="att-btn" onClick={() => setNovedad(true)}>
-                No puedo iniciar: registrar novedad
+                {t("gate.cantClockIn")}
               </button>
               <button type="button" className="att-btn is-link" onClick={() => void logout()}>
-                Cerrar sesión
+                {t("gate.signOut")}
               </button>
             </div>
           )}

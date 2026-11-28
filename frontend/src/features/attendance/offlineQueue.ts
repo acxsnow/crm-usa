@@ -11,6 +11,7 @@
  * no envía marcas ajenas.
  */
 import axios from "axios";
+import i18n from "@/i18n";
 import { postEventsBatch, type AttendanceEventIn, type EventType, type LocationStatus } from "./api";
 
 const PREFIX = "crm.attendance.queue.";
@@ -102,7 +103,7 @@ export async function mark(event_type: EventType, extra: {
   if (event_type === "clock_in" && pos.location_status === "denied") {
     void mark("location_denied", { withLocation: false });
     return { sent: 0, offline: false, errors: [{ client_event_id: "", code: LOCATION_REQUIRED,
-      message: "Activa la ubicación del navegador para iniciar turno." }] };
+      message: i18n.t("attendance:locationRequired") }] };
   }
   const evento: AttendanceEventIn = {
     event_type, client_event_id: newId(), device_at: new Date().toISOString(), ...pos,
@@ -123,7 +124,7 @@ export function flush(): Promise<SendResult> {
     try {
       const resultados = await postEventsBatch(items);
       const errores = resultados.filter((r) => r.status === "error")
-        .map((r) => ({ client_event_id: r.client_event_id, message: r.message ?? "No se pudo registrar.",
+        .map((r) => ({ client_event_id: r.client_event_id, message: r.message ?? i18n.t("attendance:common.recordFailed"),
           code: r.code }));
       const vistos = new Set(resultados.map((r) => r.client_event_id));
       write(read().filter((e) => !vistos.has(e.client_event_id)));

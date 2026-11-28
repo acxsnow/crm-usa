@@ -1,11 +1,9 @@
 [
   "features/accounting",
-  "features/attendance",
   "features/audit",
   "features/billing",
   "features/cases",
   "features/crm",
-  "features/field-ops",
   "features/finance",
   "features/map",
   "features/notifications",

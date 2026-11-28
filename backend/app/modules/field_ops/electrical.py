@@ -27,11 +27,12 @@ from app.modules.field_ops.models import ElectricalInspection
 from app.modules.users.models import User
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
+from app.shared.i18n import N_
 
-VIABILITY = {"adequate": "Adecuada", "needs_upgrade": "Requiere adecuación", "not_viable": "No viable"}
+VIABILITY = {"adequate": N_("Adecuada"), "needs_upgrade": N_("Requiere adecuación"), "not_viable": N_("No viable")}
 AMPERAGE = {"50": "50 A", "70": "70 A", "100": "100 A", "125": "125 A", "150": "150 A", "200": "200 A",
-            "other": "Otro / no se sabe"}
-STATUS = {"scheduled": "Agendada", "done": "Hecha", "cancelled": "Cancelada"}
+            "other": N_("Otro / no se sabe")}
+STATUS = {"scheduled": N_("Agendada"), "done": N_("Hecha"), "cancelled": N_("Cancelada")}
 # Hasta dónde tiene sentido agendarla: después ya se está instalando.
 OPEN_STAGES = {"new_prospect", "pending_approval", "on_hold", "approved", "permit_in_progress"}
 

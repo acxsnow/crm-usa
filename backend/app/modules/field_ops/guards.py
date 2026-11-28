@@ -13,6 +13,7 @@ from app.modules.field_ops.case_flow import project_for_case
 from app.modules.field_ops.clock import org_today
 from app.modules.field_ops.permits import all_allow_install, permits_of
 from app.shared.errors import InvalidInputError
+from app.shared.i18n import N_
 
 
 async def guard_has_permit(*, db, case, actor_id, reason):
@@ -28,12 +29,12 @@ async def guard_permits_cleared(*, db, case, actor_id, reason):
     project = await project_for_case(db, case)
     if not all_allow_install(await permits_of(db, project.id), await org_today(db, case.organization_id)):
         # Con PERMIT_FILED_ALLOWS_INSTALL basta el radicado (spec 2026-10-16).
-        requisito = ("radicados o aprobados y vigentes" if get_settings().PERMIT_FILED_ALLOWS_INSTALL
-                     else "aprobados y vigentes")
+        requisito = (N_("radicados o aprobados y vigentes") if get_settings().PERMIT_FILED_ALLOWS_INSTALL
+                     else N_("aprobados y vigentes"))
         raise InvalidInputError(
-            f"Todos los permisos deben estar {requisito}, o marcados como no "
+            "Todos los permisos deben estar {requisito}, o marcados como no "
             "requeridos, antes de pasar a «Listo para instalar».",
-            code="permits_not_cleared",
+            code="permits_not_cleared", params={"requisito": requisito},
         )
 
 
@@ -69,8 +70,8 @@ async def guard_installation_complete(*, db, case, actor_id, reason):
     faltan = await installation_gaps(db, project=project)
     if faltan:
         raise InvalidInputError(
-            "No se puede pasar a «Instalado». Falta: " + "; ".join(faltan) + ".",
-            code="installation_incomplete",
+            "No se puede pasar a «Instalado». Falta: {faltan}.",
+            code="installation_incomplete", params={"faltan": "; ".join(faltan)},
         )
 
 
