@@ -301,6 +301,30 @@ async def _definition(db, case: Case) -> dict:
     return await version_definition(db, await _version(db, case))
 
 
+async def _terms_for(db, case: Case, version: ProgramVersion):
+    """Los términos que firma el cliente, en su idioma (plan de idioma, F5).
+
+    La versión apunta a unos términos; si el programa tiene publicada la misma
+    versión en el idioma del cliente (`customers.preferred_language`, inglés
+    por defecto), se usan esos. Si no, los de la versión tal cual."""
+    from app.modules.crm.models import Customer
+    from app.modules.programs.models import ProgramTerms
+
+    if not version.terms_id:
+        return None
+    base = await db.get(ProgramTerms, version.terms_id)
+    idioma = "en"
+    if case.customer_id:
+        cliente = await db.get(Customer, case.customer_id)
+        idioma = getattr(cliente, "preferred_language", None) or "en"
+    if base is None or base.language == idioma:
+        return base
+    otro = (await db.execute(select(ProgramTerms).where(
+        ProgramTerms.program_id == base.program_id, ProgramTerms.version == base.version,
+        ProgramTerms.language == idioma, ProgramTerms.published_at.is_not(None)))).scalars().first()
+    return otro or base
+
+
 async def current_answers(db, case: Case) -> tuple[dict, dict]:
     """Las respuestas vigentes (el último registro de cada paso) unidas en un
     solo diccionario, y cuándo se guardó cada paso."""
@@ -339,10 +363,8 @@ async def form_state(db, *, user, case: Case) -> dict:
     )).scalars().first()
     terminos = None
     version = await _version(db, case)
-    if version.terms_id:
-        from app.modules.programs.models import ProgramTerms
-
-        t = await db.get(ProgramTerms, version.terms_id)
+    t = await _terms_for(db, case, version)
+    if t is not None:
         terminos = {"id": str(t.id), "version": t.version, "language": t.language, "title": t.title, "body": t.body}
     # Lo sensible solo lo ve quien tiene permiso (§17.3); el vendedor que lo
     # captura sí lo ve porque lo está escribiendo.
@@ -352,7 +374,7 @@ async def form_state(db, *, user, case: Case) -> dict:
     if not sees_sensitive(user, case):
         respuestas = {k: ("•••" if k in sensibles and v not in engine.EMPTY else v) for k, v in respuestas.items()}
     return {
-        "definition": definicion,
+        "definition": engine.translate_definition(definicion),
         "answers": respuestas,
         "saved_at": {k: v.isoformat() for k, v in guardados.items()},
         "evaluation": engine.evaluate(definicion, respuestas),
@@ -537,14 +559,13 @@ async def get_file(db, *, organization_id, user, file_id) -> CaseFile:
 
 async def accept_terms(db, *, organization_id, user, case_id, customer_name: str, signature: str,
                        latitude=None, longitude=None, ip_address=None, user_agent=None) -> Case:
-    from app.modules.programs.models import ProgramTerms
     from app.shared.files.storage import save_bytes
 
     case = await _get_case(db, organization_id, case_id)
     _require_owner(user, case)
     _require_editable(case)
     version = await _version(db, case)
-    terminos = await db.get(ProgramTerms, version.terms_id) if version.terms_id else None
+    terminos = await _terms_for(db, case, version)
     if terminos is None:
         raise ConflictError("Este programa no tiene términos publicados.", code="terms_missing")
     nombre = (customer_name or "").strip()

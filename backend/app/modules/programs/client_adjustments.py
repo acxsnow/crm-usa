@@ -174,5 +174,36 @@ async def apply(db: AsyncSession, *, organization_id) -> list[str]:
         nueva.status = "published"
         nueva.published_at = hoy
         hechos.append(programa.code)
+    await ensure_english_terms(db, organization_id=organization_id)
     await db.commit()
     return hechos
+
+
+async def ensure_english_terms(db: AsyncSession, *, organization_id) -> int:
+    """Los términos en inglés de cada programa (plan de idioma, F5).
+
+    El cliente final firma en su idioma (inglés por defecto). Por cada versión
+    de términos publicada en español que todavía es el texto de fábrica (está
+    en el catálogo inglés), se publica la misma versión en inglés. Si alguien
+    cargó el texto real del programa, no se inventa una traducción: falta el
+    texto oficial en inglés (`docs/i18n/textos-legales-en.md`)."""
+    from app.modules.programs.models import ProgramTerms
+    from app.shared.i18n import _catalog
+
+    ingles = _catalog("en")
+    todos = (await db.execute(select(ProgramTerms).where(
+        ProgramTerms.organization_id == organization_id))).scalars().all()
+    hay = {(x.program_id, x.version) for x in todos if x.language == "en"}
+    creados = 0
+    for x in todos:
+        if x.language != "es" or x.published_at is None or (x.program_id, x.version) in hay:
+            continue
+        if x.title not in ingles or x.body not in ingles:
+            continue
+        db.add(ProgramTerms(organization_id=organization_id, program_id=x.program_id, version=x.version,
+                            language="en", title=ingles[x.title], body=ingles[x.body],
+                            published_at=datetime.now(timezone.utc)))
+        hay.add((x.program_id, x.version))
+        creados += 1
+    await db.flush()
+    return creados

@@ -25,6 +25,7 @@ from app.modules.cases.models import DOCUMENT_REVIEW_STATUSES, EXTRA_DOCUMENT_KE
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
 from app.shared.i18n import t
+from app.modules.programs import engine
 
 # Etapas en las que Administración revisa: mientras el expediente espera su
 # aprobación (incluida la lista de espera del programa).
@@ -52,6 +53,7 @@ async def _labels(db, case: Case) -> dict[str, tuple[str, str]]:
     if case.program_version_id is None:
         return {}
     definicion = await intake._definition(db, case)
+    definicion = engine.translate_definition(definicion)
     return {c["key"]: (s["title"], c["label"]) for s in definicion["steps"] for c in s["fields"]}
 
 
@@ -73,9 +75,9 @@ async def list_documents(db: AsyncSession, case: Case, user=None) -> list[dict]:
     revisores = await _reviewer_names(db, {f.reviewed_by_user_id for f in archivos})
     salida = []
     for f in archivos:
-        paso, etiqueta = etiquetas.get(f.field_key, ("Documentos adicionales", f.field_key))
+        paso, etiqueta = etiquetas.get(f.field_key, (t("Documentos adicionales"), f.field_key))
         if f.field_key == EXTRA_DOCUMENT_KEY:
-            paso, etiqueta = "Documentos adicionales", f.label or "Documento"
+            paso, etiqueta = t("Documentos adicionales"), f.label or t("Documento")
         salida.append({
             "id": str(f.id), "field_key": f.field_key, "step_title": paso, "label": etiqueta,
             "original_filename": f.original_filename, "mime_type": f.mime_type, "size_bytes": f.size_bytes,

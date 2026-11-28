@@ -79,6 +79,9 @@
     "noContacts": "Sin contactos",
     "noContactsHint": "Este cliente no tiene contactos adicionales.",
     "primary": "Principal",
+    "language": "Idioma del cliente",
+    "langEn": "Inglés",
+    "langEs": "Español",
     "noContact": "Sin datos de contacto"
   }
 }

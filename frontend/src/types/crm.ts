@@ -31,6 +31,8 @@ export interface Customer {
   status: "active" | "inactive";
   tags?: string[] | null;
   notes?: string | null;
+  /** Idioma de lo que se le envía y le firma al cliente (correos, SMS, acta, T&C). */
+  preferred_language?: "en" | "es";
   /** `companycam` = importado; ahí `has_consent` es falso (el aviso se dio en CompanyCam). */
   source?: string;
   has_consent?: boolean;

@@ -21,12 +21,14 @@ import re
 from datetime import date, time
 from decimal import Decimal, InvalidOperation
 
+from app.shared.i18n import N_, t
+
 EMPTY = (None, "", [], {})
 
 _FORMATS = {
-    "email": (re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$"), "No es un correo válido."),
-    "phone": (re.compile(r"^\+?[\d\s().-]{7,20}$"), "No es un teléfono válido."),
-    "zip": (re.compile(r"^\d{5}(-\d{4})?$"), "El ZIP debe tener 5 dígitos."),
+    "email": (re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$"), N_("No es un correo válido.")),
+    "phone": (re.compile(r"^\+?[\d\s().-]{7,20}$"), N_("No es un teléfono válido.")),
+    "zip": (re.compile(r"^\d{5}(-\d{4})?$"), N_("El ZIP debe tener 5 dígitos.")),
 }
 
 
@@ -40,12 +42,12 @@ def condition_fields(condition: dict | None) -> list[str]:
 def check_condition(condition: dict) -> str | None:
     """Error de forma de una condición, o None si está bien."""
     if not isinstance(condition, dict) or not condition.get("field"):
-        return "La condición necesita el campo del que depende."
+        return N_("La condición necesita el campo del que depende.")
     operadores = [k for k in ("eq", "in", "not_empty") if k in condition]
     if len(operadores) != 1:
-        return "La condición usa exactamente uno de: es igual a, es alguno de, tiene respuesta."
+        return N_("La condición usa exactamente uno de: es igual a, es alguno de, tiene respuesta.")
     if "in" in condition and not isinstance(condition["in"], list):
-        return "«Es alguno de» necesita una lista de valores."
+        return N_("«Es alguno de» necesita una lista de valores.")
     return None
 
 
@@ -76,51 +78,51 @@ def validate_value(field: dict, value) -> str | None:
         try:
             numero = Decimal(str(value))
         except (InvalidOperation, ValueError):
-            return "Debe ser un número."
+            return t("Debe ser un número.")
         if tipo == "integer" and numero != numero.to_integral_value():
-            return "Debe ser un número entero."
+            return t("Debe ser un número entero.")
         if reglas.get("min") is not None and numero < Decimal(str(reglas["min"])):
-            return f"Debe ser al menos {reglas['min']}."
+            return t("Debe ser al menos {minimo}.", minimo=reglas["min"])
         if reglas.get("max") is not None and numero > Decimal(str(reglas["max"])):
-            return f"Debe ser como máximo {reglas['max']}."
+            return t("Debe ser como máximo {maximo}.", maximo=reglas["max"])
     elif tipo == "single_select":
         if value not in opciones:
-            return "Elige una de las opciones."
+            return t("Elige una de las opciones.")
     elif tipo == "multi_select":
         if not isinstance(value, list) or not set(value) <= opciones:
-            return "Elige entre las opciones."
+            return t("Elige entre las opciones.")
         excluyentes = set(reglas.get("exclusive") or [])
         if excluyentes & set(value) and len(value) > 1:
-            nombres = {o["value"]: o["label"] for o in field.get("options") or []}
+            nombres = {o["value"]: t(o["label"]) for o in field.get("options") or []}
             etiqueta = ", ".join(nombres.get(v, v) for v in excluyentes & set(value))
-            return f"«{etiqueta}» no se combina con otras opciones."
+            return t("«{etiqueta}» no se combina con otras opciones.", etiqueta=etiqueta)
     elif tipo == "yes_no":
         if value not in (True, False, "yes", "no"):
-            return "Responde sí o no."
+            return t("Responde sí o no.")
     elif tipo == "date":
         try:
             date.fromisoformat(str(value))
         except ValueError:
-            return "No es una fecha válida."
+            return t("No es una fecha válida.")
     elif tipo == "time":
         try:
             time.fromisoformat(str(value))
         except ValueError:
-            return "No es una hora válida."
+            return t("No es una hora válida.")
     elif tipo == "terms_checkbox":
         if value is not True:
-            return "Hay que aceptar la autorización y los términos."
+            return t("Hay que aceptar la autorización y los términos.")
     elif tipo in ("text", "textarea", "email", "phone"):
         texto = str(value).strip()
         if reglas.get("min_length") and len(texto) < reglas["min_length"]:
-            return f"Escribe al menos {reglas['min_length']} caracteres."
+            return t("Escribe al menos {minimo} caracteres.", minimo=reglas["min_length"])
         if reglas.get("max_length") and len(texto) > reglas["max_length"]:
-            return f"Máximo {reglas['max_length']} caracteres."
+            return t("Máximo {maximo} caracteres.", maximo=reglas["max_length"])
         formato = reglas.get("format") or (tipo if tipo in ("email", "phone") else None)
         if formato in _FORMATS:
             patron, mensaje = _FORMATS[formato]
             if not patron.match(texto):
-                return mensaje
+                return t(mensaje)
     return None
 
 
@@ -134,6 +136,7 @@ def evaluate(definition: dict, answers: dict, *, include_internal: bool = True) 
       cliente o se le muestra al vendedor frente al cliente)."""
     from app.modules.programs.models import SYSTEM_TYPES
 
+    definition = translate_definition(definition)
     pasos, faltan, errores = [], [], {}
     for paso in definition.get("steps", []):
         visibles = []
@@ -155,3 +158,20 @@ def evaluate(definition: dict, answers: dict, *, include_internal: bool = True) 
                       "fields": visibles, "complete": not any(f["missing"] or f["error"] for f in visibles)})
     return {"steps": pasos, "missing": faltan, "errors": errores,
             "can_submit": not faltan and not errores}
+
+
+def translate_definition(definition: dict) -> dict:
+    """La definición para mostrar, en el idioma de la petición (plan de idioma, F5).
+
+    Se traduce lo que es texto de fábrica: título del paso, etiqueta, ayuda y
+    etiquetas de las opciones. Lo que el administrador escribió a mano no está
+    en el catálogo y sale tal cual. Las claves y los valores no cambian, así que
+    las respuestas guardadas siguen sirviendo."""
+    def campo(c: dict) -> dict:
+        out = {**c, "label": t(c["label"]) if c.get("label") else c.get("label"),
+               "help": t(c["help"]) if c.get("help") else c.get("help")}
+        if c.get("options"):
+            out["options"] = [{**o, "label": t(o["label"]) if o.get("label") else o.get("label")} for o in c["options"]]
+        return out
+    return {**definition, "steps": [{**p, "title": t(p["title"]) if p.get("title") else p.get("title"),
+                                     "fields": [campo(c) for c in p["fields"]]} for p in definition["steps"]]}

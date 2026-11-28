@@ -53,7 +53,8 @@ export function CustomerDetailPage() {
     onError: (err) => setErrorBorrar(apiErrorMessage(err)),
     meta: { successMessage: t("detail.deleted") },
   });
-  const [form, setForm] = useState({ legal_name: "", main_phone: "", email: "", billing_address: "", notes: "" });
+  const [form, setForm] = useState({ legal_name: "", main_phone: "", email: "", billing_address: "", notes: "",
+    preferred_language: "en" as "en" | "es" });
   // La autorización de tratamiento de datos se pide al cambiar los datos
   // personales (el servidor aplica el mismo criterio: `PERSONAL_FIELDS`).
   const [autoriza, setAutoriza] = useState(false);
@@ -75,7 +76,8 @@ export function CustomerDetailPage() {
   const alternarEdicion = () => {
     if (!editing) {
       setForm({ legal_name: customer.legal_name, main_phone: customer.main_phone ?? "", email: customer.email ?? "",
-        billing_address: customer.billing_address ?? "", notes: customer.notes ?? "" });
+        billing_address: customer.billing_address ?? "", notes: customer.notes ?? "",
+        preferred_language: customer.preferred_language ?? "en" });
       setAutoriza(false);
     }
     setEditing(!editing);
@@ -124,6 +126,7 @@ export function CustomerDetailPage() {
             <label>{t("detail.phone")}<input value={form.main_phone} onChange={(e) => setForm({ ...form, main_phone: e.target.value })} /></label>
             <label>{t("detail.email")}<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
             <label>{t("detail.billingAddress")}<input value={form.billing_address} onChange={(e) => setForm({ ...form, billing_address: e.target.value })} /></label>
+            <label>{t("detail.language")}<select value={form.preferred_language} onChange={(e) => setForm({ ...form, preferred_language: e.target.value as "en" | "es" })}><option value="en">{t("detail.langEn")}</option><option value="es">{t("detail.langEs")}</option></select></label>
             <label className="wide-field">{t("detail.notes")}<textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
           </div>
           {cambianPersonales && <div className="ui-consent-block">{aviso.data && <DataConsentNotice notice={aviso.data} />}{aviso.data && <ConsentCheckbox notice={aviso.data} checked={autoriza} onChange={setAutoriza} />}</div>}
@@ -148,6 +151,7 @@ export function CustomerDetailPage() {
             <Dato icon="phone" label={t("detail.phone")}>{customer.main_phone}</Dato>
             <Dato icon="mail" label={t("detail.email")}>{customer.email}</Dato>
             <Dato icon="pin" label={t("detail.billingAddress")}>{customer.billing_address}</Dato>
+            <Dato icon="mail" label={t("detail.language")}>{customer.preferred_language === "es" ? t("detail.langEs") : t("detail.langEn")}</Dato>
             {customer.notes && <Dato icon="note" label={t("detail.notes")}>{customer.notes}</Dato>}
           </section>
           <section className="panel">
