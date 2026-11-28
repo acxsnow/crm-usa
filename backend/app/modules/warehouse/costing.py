@@ -29,6 +29,7 @@ from app.modules.finance.profitability import project_costs
 from app.modules.field_ops.models import Project, ProjectStatus
 from app.modules.warehouse.budgets import budget_lines_of, budget_totals, current_budget
 from app.modules.warehouse.catalogs import BUDGET_CATEGORIES, BudgetCategory, MovementType
+from app.shared.i18n import N_, t
 from app.modules.warehouse.models import (
     ProjectBudget,
     ProjectBudgetLine,
@@ -39,7 +40,7 @@ from app.modules.warehouse.service import totals_by_item
 
 # Lo que se compara: las categorías del presupuesto más los gastos de campo, que
 # se gastan pero no se presupuestan (nafta, peajes, viáticos).
-ACTUAL_LABELS: dict[str, str] = {**BUDGET_CATEGORIES, "field_expenses": "Gastos de campo"}
+ACTUAL_LABELS: dict[str, str] = {**BUDGET_CATEGORIES, "field_expenses": N_("Gastos de campo")}
 
 # La clave con la que el movimiento de entrada por compra marca de qué línea de
 # factura vino: es lo que permite no contar el mismo material dos veces.
@@ -180,7 +181,7 @@ async def budget_vs_actual(db: AsyncSession, *, organization_id, project_id) -> 
         est = to_money(estimado.get(categoria, ZERO))
         act = to_money(real.get(categoria, ZERO))
         desviacion = to_money(act - est)
-        filas.append({"category": categoria, "label": etiqueta, "estimated": str(est), "actual": str(act),
+        filas.append({"category": categoria, "label": t(etiqueta), "estimated": str(est), "actual": str(act),
                       "deviation": str(desviacion), "deviation_pct": _deviation_pct(desviacion, est)})
         total_estimado += est
         total_real += act
@@ -298,11 +299,11 @@ async def purchasing_report(db: AsyncSession, organization_id) -> dict:
 # De dónde sale lo real de cada concepto: se muestra en el panel para que nadie
 # tenga que adivinar por qué un número es el que es.
 CONCEPT_SOURCES: dict[str, str] = {
-    "sales_rep": "Pago del representante anotado en el trabajo",
-    "permits": "Facturas de permisos y lo anotado",
-    "materials": "Salidas de bodega, compras a la obra y consumibles",
-    "labor": "Mano de obra anotada y facturas de subcontratistas",
-    "other": "Gastos de campo y otros",
+    "sales_rep": N_("Pago del representante anotado en el trabajo"),
+    "permits": N_("Facturas de permisos y lo anotado"),
+    "materials": N_("Salidas de bodega, compras a la obra y consumibles"),
+    "labor": N_("Mano de obra anotada y facturas de subcontratistas"),
+    "other": N_("Gastos de campo y otros"),
 }
 DUPLICATE_TOLERANCE = Decimal("1.00")
 
@@ -386,7 +387,7 @@ async def job_costing(db: AsyncSession, *, organization_id, project_id) -> dict:
         "expected_revenue": None, "expected_profit": None, "expected_margin_pct": None,
         "target_profit_pct": None, "below_target": False}
 
-    por_concepto = {c: {"label": etiqueta, "estimated": ZERO, "actual": ZERO} for c, etiqueta in JOB_CONCEPTS.items()}
+    por_concepto = {c: {"label": t(etiqueta), "estimated": ZERO, "actual": ZERO} for c, etiqueta in JOB_CONCEPTS.items()}
     for categoria, valor in estimado["by_category"].items():
         por_concepto[CONCEPT_OF_CATEGORY.get(categoria, "other")]["estimated"] += to_money(valor)
     for categoria, valor in real.items():
@@ -427,7 +428,7 @@ async def job_costing(db: AsyncSession, *, organization_id, project_id) -> dict:
             "by_concept": {c: {"label": v["label"], "estimated": str(to_money(v["estimated"])),
                                "actual": str(to_money(v["actual"])),
                                "deviation": str(to_money(v["actual"] - v["estimated"])),
-                               "source": CONCEPT_SOURCES[c]} for c, v in por_concepto.items()},
+                               "source": t(CONCEPT_SOURCES[c])} for c, v in por_concepto.items()},
             "by_category": {c: str(to_money(v)) for c, v in real.items()},
         },
         "profit": {

@@ -24,6 +24,7 @@ from app.modules.cases.approval_clock import approval_wait, wait_context
 from app.modules.cases.models import DOCUMENT_REVIEW_STATUSES, EXTRA_DOCUMENT_KEY, Case, CaseFile
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
+from app.shared.i18n import t
 
 # Etapas en las que Administración revisa: mientras el expediente espera su
 # aprobación (incluida la lista de espera del programa).
@@ -81,7 +82,7 @@ async def list_documents(db: AsyncSession, case: Case, user=None) -> list[dict]:
             "watermarked": f.watermarked, "latitude": f.latitude, "longitude": f.longitude,
             "captured_at": f.captured_at.isoformat() if f.captured_at else None,
             "uploaded_at": f.created_at.isoformat() if f.created_at else None,
-            "review_status": f.review_status, "review_label": DOCUMENT_REVIEW_STATUSES[f.review_status],
+            "review_status": f.review_status, "review_label": t(DOCUMENT_REVIEW_STATUSES[f.review_status]),
             "review_notes": f.review_notes, "reviewed_by": revisores.get(f.reviewed_by_user_id),
             "reviewed_at": f.reviewed_at.isoformat() if f.reviewed_at else None,
         })
@@ -101,8 +102,8 @@ async def review(db: AsyncSession, *, organization_id, user, file_id: uuid.UUID,
         raise NotFoundError("El archivo no existe.", code="file_not_found")
     case = await intake._get_case(db, organization_id, f.case_id)
     if case.stage_code not in REVIEW_STAGES:
-        raise ConflictError(f"El expediente está en «{case.stage_label}»: sus documentos ya no se revisan.",
-                            code="case_not_in_review")
+        raise ConflictError("El expediente está en «{stage_label}»: sus documentos ya no se revisan.",
+                            code="case_not_in_review", params={"stage_label": case.stage_label})
     if f.id not in {x.id for x in await current_files(db, case)}:
         raise ConflictError("Ese archivo fue reemplazado; revisa el vigente.", code="file_superseded")
     antes = {"review_status": f.review_status, "review_notes": f.review_notes}
@@ -132,8 +133,8 @@ async def upload_extra(db: AsyncSession, *, organization_id, user, case_id, labe
     case = await intake._get_case(db, organization_id, case_id)
     intake._require_owner(user, case)
     if case.stage_code in CLOSED_STAGES:
-        raise ConflictError(f"El expediente está en «{case.stage_label}»: ya no recibe documentos.",
-                            code="case_closed")
+        raise ConflictError("El expediente está en «{stage_label}»: ya no recibe documentos.",
+                            code="case_closed", params={"stage_label": case.stage_label})
     mime = check_type(data, content_type, EXTRA_MIME)
     total = len((await db.execute(select(CaseFile.id).where(
         CaseFile.case_id == case.id, ~CaseFile.field_key.like(intake.IMPORTED_KEY_LIKE, escape="\\")))).all())
@@ -213,11 +214,10 @@ async def guard_documents_reviewed(*, db, case, actor_id, reason):
     falta = await unresolved(db, case)
     if falta["rejected"]:
         raise InvalidInputError(
-            f"Hay {falta['rejected']} documento(s) rechazado(s): devuelve el expediente al vendedor para que "
-            "los reemplace antes de aprobar.", code="documents_rejected")
+            "Hay {valor1} documento(s) rechazado(s): devuelve el expediente al vendedor para que los reemplace antes de aprobar.", code="documents_rejected", params={"valor1": falta['rejected']})
     if falta["pending"]:
         raise InvalidInputError(
-            f"Faltan {falta['pending']} documento(s) por revisar antes de aprobar.", code="documents_pending")
+            "Faltan {valor1} documento(s) por revisar antes de aprobar.", code="documents_pending", params={"valor1": falta['pending']})
 
 
 async def guard_imported_has_program(*, db, case, actor_id, reason):

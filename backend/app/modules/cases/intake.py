@@ -95,9 +95,8 @@ def is_editable(case: Case) -> bool:
 def _require_editable(case: Case) -> None:
     if not is_editable(case):
         raise ConflictError(
-            f"El expediente está en «{case.stage_label}»: el formulario ya no se edita "
-            "(se corrige cuando Administración lo devuelve o lo rechaza).",
-            code="case_not_editable",
+            "El expediente está en «{stage_label}»: el formulario ya no se edita (se corrige cuando Administración lo devuelve o lo rechaza).",
+            code="case_not_editable", params={"stage_label": case.stage_label},
         )
 
 
@@ -194,7 +193,7 @@ async def set_program(db, *, organization_id, user, case_id, program_id, zone_id
         raise InvalidInputError("Ese programa no está activo.", code="program_inactive")
     version = await programs.published_version(db, organization_id=organization_id, program_id=programa.id)
     if version is None:
-        raise ConflictError(f"{programa.name} todavía no tiene formulario publicado.", code="program_without_form")
+        raise ConflictError("{name} todavía no tiene formulario publicado.", code="program_without_form", params={"name": programa.name})
     if zone_id:
         zona = await db.get(ProgramZone, zone_id)
         if zona is None or zona.organization_id != organization_id or zona.program_id != programa.id:
@@ -233,7 +232,7 @@ async def set_imported_program(db, *, organization_id, user, case_id, program_id
         raise InvalidInputError("Ese programa no está activo.", code="program_inactive")
     version = await programs.published_version(db, organization_id=organization_id, program_id=programa.id)
     if version is None:
-        raise ConflictError(f"{programa.name} todavía no tiene formulario publicado.", code="program_without_form")
+        raise ConflictError("{name} todavía no tiene formulario publicado.", code="program_without_form", params={"name": programa.name})
     if zone_id:
         zona = await db.get(ProgramZone, zone_id)
         if zona is None or zona.organization_id != organization_id or zona.program_id != programa.id:
@@ -385,8 +384,8 @@ async def save_step(db, *, organization_id, user, case_id, step_code, answers: d
     campos = {c["key"]: c for c in paso["fields"]}
     ajenas = set(answers) - set(campos)
     if ajenas:
-        raise InvalidInputError(f"Estas respuestas no son de este paso: {', '.join(sorted(ajenas))}.",
-                                code="answers_not_in_step")
+        raise InvalidInputError("Estas respuestas no son de este paso: {valor1}.",
+                                code="answers_not_in_step", params={"valor1": ', '.join(sorted(ajenas))})
     errores = {}
     for key, valor in answers.items():
         campo = campos[key]
@@ -397,8 +396,8 @@ async def save_step(db, *, organization_id, user, case_id, step_code, answers: d
         if error:
             errores[campo["label"]] = error
     if errores:
-        raise InvalidInputError("Revisa: " + "; ".join(f"{k}: {v}" for k, v in errores.items()),
-                                code="invalid_answers")
+        raise InvalidInputError("Revisa: {errores}", code="invalid_answers",
+                                params={"errores": "; ".join(f"{k}: {v}" for k, v in errores.items())})
     anteriores, _ = await current_answers(db, case)
     previas_paso = {k: anteriores[k] for k in campos if k in anteriores}
     nuevas = {**previas_paso, **answers}
@@ -634,10 +633,15 @@ async def submit(db, *, organization_id, user, case_id) -> Case:
     if not evaluacion["can_submit"]:
         faltan = [m["label"] for m in evaluacion["missing"]]
         mal = [f"{k}: {v}" for k, v in evaluacion["errors"].items()]
-        raise InvalidInputError("No se puede enviar. " + " ".join(filter(None, [
-            ("Falta: " + "; ".join(faltan) + ".") if faltan else "",
-            ("Revisa: " + "; ".join(mal) + ".") if mal else "",
-        ])), code="case_incomplete")
+        params = {"faltan": "; ".join(faltan), "mal": "; ".join(mal)}
+        if faltan and mal:
+            raise InvalidInputError("No se puede enviar. Falta: {faltan}. Revisa: {mal}.", code="case_incomplete",
+                                    params=params)
+        if faltan:
+            raise InvalidInputError("No se puede enviar. Falta: {faltan}.", code="case_incomplete",
+                                    params={"faltan": params["faltan"]})
+        raise InvalidInputError("No se puede enviar. Revisa: {mal}.", code="case_incomplete",
+                                params={"mal": params["mal"]})
     if case.customer_id is None:
         raise InvalidInputError("Falta el cliente: completa sus datos.", code="customer_required")
     from app.modules.cases.documents import unresolved
@@ -726,7 +730,7 @@ async def board(db, *, organization_id, user, include_early_closes=False, mine=F
             continue
         del_codigo = [c for c in casos if c.stage_code == code]
         columnas.append({
-            "code": code, "label": stages.STAGE_LABELS[code], "count": totales.get(code, 0),
+            "code": code, "label": stages.stage_label(code), "count": totales.get(code, 0),
             "cases": [{"id": str(c.id), "case_number": c.case_number, "customer_name": clientes.get(c.customer_id),
                        "address": ", ".join(x for x in (c.address_street, c.address_unit, c.address_city) if x),
                        "program_name": programas.get(c.program_id), "substatus_code": c.substatus_code,

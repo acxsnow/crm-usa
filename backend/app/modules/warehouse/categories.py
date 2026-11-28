@@ -58,7 +58,7 @@ async def check_category(db: AsyncSession, organization_id, code: str, *, curren
     if categoria is None:
         raise InvalidInputError("La categoría no existe.", code="invalid_item_category")
     if not categoria.active and code != current:
-        raise InvalidInputError(f"La categoría «{categoria.label}» está desactivada.", code="inactive_item_category")
+        raise InvalidInputError("La categoría «{label}» está desactivada.", code="inactive_item_category", params={"label": categoria.label})
 
 
 def _slug(texto: str) -> str:
@@ -76,7 +76,7 @@ async def create_category(db: AsyncSession, *, organization_id, user, label: str
         raise InvalidInputError("El nombre de la categoría es demasiado largo (máximo 80).", code="category_label_too_long")
     existentes = await list_categories(db, organization_id)
     if any(c.label.casefold() == nombre.casefold() for c in existentes):
-        raise ConflictError(f"Ya existe la categoría «{nombre}».", code="category_exists")
+        raise ConflictError("Ya existe la categoría «{nombre}».", code="category_exists", params={"nombre": nombre})
     codigos = {c.code for c in existentes}
     base = _slug(nombre)
     code, n = base, 2
@@ -112,7 +112,7 @@ async def update_category(db: AsyncSession, *, organization_id, user, category_i
             WarehouseCategory.organization_id == organization_id, WarehouseCategory.id != categoria.id,
             func.lower(WarehouseCategory.label) == nombre.lower()))).first()
         if otra:
-            raise ConflictError(f"Ya existe la categoría «{nombre}».", code="category_exists")
+            raise ConflictError("Ya existe la categoría «{nombre}».", code="category_exists", params={"nombre": nombre})
         categoria.label = nombre
     if active is not None:
         if not active and categoria.code == DEFAULT_CATEGORY:

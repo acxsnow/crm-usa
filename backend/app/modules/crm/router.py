@@ -28,6 +28,7 @@ from app.modules.crm.schemas import (
 from app.modules.users.models import User
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, NotFoundError
+from app.shared.i18n import N_, t
 from app.shared.pagination import paginate, pagination_params
 from app.shared.text_search import LIKE_ESCAPE, contains_pattern
 
@@ -205,14 +206,15 @@ async def delete_customer(
     if not customer:
         raise NotFoundError("El cliente no existe.", code="customer_not_found")
     usos = []
-    for modelo, nombre in ((Case, "expedientes"), (Project, "obras"), (Invoice, "facturas"), (Quote, "cotizaciones")):
+    for modelo, nombre in ((Case, N_("{n} expedientes")), (Project, N_("{n} obras")), (Invoice, N_("{n} facturas")),
+                           (Quote, N_("{n} cotizaciones"))):
         n = (await db.execute(select(func.count()).select_from(modelo).where(
             modelo.customer_id == customer.id))).scalar_one()
         if n:
-            usos.append(f"{n} {nombre}")
+            usos.append(t(nombre, n=n))
     if usos:
-        raise ConflictError(f"No se puede borrar: el cliente tiene {', '.join(usos)}. Márcalo como inactivo.",
-                            code="customer_in_use")
+        raise ConflictError("No se puede borrar: el cliente tiene {valor1}. Márcalo como inactivo.",
+                            code="customer_in_use", params={"valor1": ', '.join(usos)})
     await record_audit_event(
         db, organization_id=organization_id, actor_user_id=current_user.id,
         action="customer.deleted", entity_type="Customer", entity_id=str(customer.id),

@@ -16,30 +16,31 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, OrgScopedMixin, TimestampMixin, UUIDPKMixin
 from app.db.types import GUID
+from app.shared.i18n import N_
 
 # Los 18 tipos de §2.3, con la etiqueta que ve el administrador.
 FIELD_TYPES: dict[str, str] = {
-    "text": "Texto corto",
-    "textarea": "Texto largo",
-    "integer": "Número entero",
-    "decimal": "Número decimal",
-    "phone": "Teléfono",
-    "email": "Correo electrónico",
-    "date": "Fecha",
-    "time": "Hora",
-    "yes_no": "Sí / No",
-    "single_select": "Selección única",
-    "multi_select": "Selección múltiple",
-    "address": "Dirección dividida",
-    "document": "Documento",
-    "photo": "Foto",
-    "video": "Video",
-    "signature": "Firma",
-    "info": "Calculado o informativo",
-    "terms_checkbox": "Aceptación de T&C",
+    "text": N_("Texto corto"),
+    "textarea": N_("Texto largo"),
+    "integer": N_("Número entero"),
+    "decimal": N_("Número decimal"),
+    "phone": N_("Teléfono"),
+    "email": N_("Correo electrónico"),
+    "date": N_("Fecha"),
+    "time": N_("Hora"),
+    "yes_no": N_("Sí / No"),
+    "single_select": N_("Selección única"),
+    "multi_select": N_("Selección múltiple"),
+    "address": N_("Dirección dividida"),
+    "document": N_("Documento"),
+    "photo": N_("Foto"),
+    "video": N_("Video"),
+    "signature": N_("Firma"),
+    "info": N_("Calculado o informativo"),
+    "terms_checkbox": N_("Aceptación de T&C"),
     # Los que llena el sistema, no el vendedor (§2.5: `signed_at`, `salesperson`).
-    "system_datetime": "Fecha y hora del sistema",
-    "system_user": "Usuario del sistema",
+    "system_datetime": N_("Fecha y hora del sistema"),
+    "system_user": N_("Usuario del sistema"),
 }
 
 # Tipos cuyo valor sale de una lista de opciones.
@@ -50,24 +51,24 @@ SYSTEM_TYPES = {"info", "system_datetime", "system_user"}
 # A dónde puede ir una respuesta como dato real (D3: "binding"). Lo demás vive
 # en los datos del paso (`step_submissions`, módulo 2).
 BINDINGS: dict[str, str] = {
-    "customer.legal_name": "Cliente · nombre",
-    "customer.main_phone": "Cliente · teléfono",
-    "customer.email": "Cliente · correo",
-    "case.address_street": "Expediente · dirección",
-    "case.address_unit": "Expediente · unidad o espacio",
-    "case.address_city": "Expediente · ciudad",
-    "case.address_state": "Expediente · estado",
-    "case.address_zip": "Expediente · ZIP",
+    "customer.legal_name": N_("Cliente · nombre"),
+    "customer.main_phone": N_("Cliente · teléfono"),
+    "customer.email": N_("Cliente · correo"),
+    "case.address_street": N_("Expediente · dirección"),
+    "case.address_unit": N_("Expediente · unidad o espacio"),
+    "case.address_city": N_("Expediente · ciudad"),
+    "case.address_state": N_("Expediente · estado"),
+    "case.address_zip": N_("Expediente · ZIP"),
 }
 
-REQUIREMENT_LEVELS = {"required": "Obligatorio", "optional": "Opcional", "conditional": "Condicional"}
+REQUIREMENT_LEVELS = {"required": N_("Obligatorio"), "optional": N_("Opcional"), "conditional": N_("Condicional")}
 
 # Roles que pueden ser responsables de una fase (D3).
 PHASE_ROLES = {
-    "salesperson": "Vendedor",
-    "admin_staff": "Administración",
-    "field_technician": "Técnico",
-    "accounting": "Contabilidad",
+    "salesperson": N_("Vendedor"),
+    "admin_staff": N_("Administración"),
+    "field_technician": N_("Técnico"),
+    "accounting": N_("Contabilidad"),
 }
 
 

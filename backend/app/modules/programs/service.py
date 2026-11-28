@@ -80,7 +80,7 @@ async def create_program(db, *, organization_id, user, data: dict) -> Program:
                                 code="invalid_program_code")
     if (await db.execute(select(Program.id).where(Program.organization_id == organization_id,
                                                   Program.code == code))).first():
-        raise ConflictError(f"Ya existe un programa con el código {code}.", code="program_code_taken")
+        raise ConflictError("Ya existe un programa con el código {code}.", code="program_code_taken", params={"code": code})
     program = Program(organization_id=organization_id, code=code,
                       **{k: data[k] for k in PROGRAM_FIELDS if data.get(k) is not None})
     db.add(program)
@@ -131,8 +131,8 @@ async def create_terms(db, *, organization_id, user, program_id, data: dict) -> 
         ProgramTerms.program_id == program_id, ProgramTerms.version == version, ProgramTerms.language == idioma,
     ))).first()
     if existe:
-        raise ConflictError(f"Ya existe la versión {version} en {LANGUAGES[idioma].lower()}.",
-                            code="terms_version_taken")
+        raise ConflictError("Ya existe la versión {version} en {valor3}.",
+                            code="terms_version_taken", params={"version": version, "valor3": LANGUAGES[idioma].lower()})
     terms = ProgramTerms(organization_id=organization_id, program_id=program_id, version=version,
                          language=idioma, title=data.get("title") or "Términos y condiciones",
                          body=data["body"].strip())
@@ -179,7 +179,7 @@ FIELD_EDITABLE = ("label", "help_text", "section", "options", "validation", "bin
 
 def _check_field(field_type: str, options, validation, binding) -> None:
     if field_type not in FIELD_TYPES:
-        raise InvalidInputError(f"El tipo «{field_type}» no existe.", code="invalid_field_type")
+        raise InvalidInputError("El tipo «{field_type}» no existe.", code="invalid_field_type", params={"field_type": field_type})
     if field_type in SELECT_TYPES:
         if not options or not all(isinstance(o, dict) and o.get("value") and o.get("label") for o in options):
             raise InvalidInputError("Una selección necesita opciones con valor y etiqueta.",
@@ -192,7 +192,7 @@ def _check_field(field_type: str, options, validation, binding) -> None:
             raise InvalidInputError("La opción excluyente tiene que estar entre las opciones.",
                                     code="invalid_exclusive_option")
     if binding is not None and binding not in BINDINGS:
-        raise InvalidInputError(f"El destino «{binding}» no existe.", code="invalid_binding")
+        raise InvalidInputError("El destino «{binding}» no existe.", code="invalid_binding", params={"binding": binding})
 
 
 async def list_fields(db, *, organization_id, include_inactive: bool = True) -> list[FieldDefinition]:
@@ -210,7 +210,7 @@ async def create_field(db, *, organization_id, user, data: dict) -> FieldDefinit
     _check_field(data.get("field_type"), data.get("options"), data.get("validation"), data.get("binding"))
     if (await db.execute(select(FieldDefinition.id).where(FieldDefinition.organization_id == organization_id,
                                                           FieldDefinition.key == key))).first():
-        raise ConflictError(f"Ya existe el campo {key}.", code="field_key_taken")
+        raise ConflictError("Ya existe el campo {key}.", code="field_key_taken", params={"key": key})
     field = FieldDefinition(organization_id=organization_id, key=key, label=data["label"],
                             field_type=data["field_type"],
                             **{k: data[k] for k in FIELD_EDITABLE if k in data and k != "label"})
@@ -233,9 +233,8 @@ async def update_field(db, *, organization_id, user, field_id, changes: dict) ->
     if "options" in nuevo and field.options:
         quitadas = {o["value"] for o in field.options} - {o["value"] for o in nuevo["options"] or []}
         if quitadas:
-            raise ConflictError("No se pueden quitar opciones que ya pudieron responderse "
-                                f"({', '.join(sorted(quitadas))}); cámbiales la etiqueta.",
-                                code="field_option_removed")
+            raise ConflictError("No se pueden quitar opciones que ya pudieron responderse ({valor1}); cámbiales la etiqueta.",
+                                code="field_option_removed", params={"valor1": ', '.join(sorted(quitadas))})
     for k, v in nuevo.items():
         setattr(field, k, v)
     await _audit(db, organization_id, user, "fields.updated", "FieldDefinition", field.id, nuevo)
@@ -353,7 +352,8 @@ async def publish_version(db, *, organization_id, user, version_id) -> ProgramVe
     version = await _draft_version(db, organization_id, version_id)
     problemas = await version_problems(db, version)
     if problemas:
-        raise InvalidInputError("No se puede publicar: " + "; ".join(problemas) + ".", code="version_invalid")
+        raise InvalidInputError("No se puede publicar: {problemas}.", code="version_invalid",
+                                params={"problemas": "; ".join(problemas)})
     anterior = await published_version(db, organization_id=organization_id, program_id=version.program_id)
     if anterior:
         anterior.status = "archived"
@@ -494,7 +494,7 @@ async def add_step_field(db, *, organization_id, user, step_id, data) -> Workflo
     if not campo.active:
         raise InvalidInputError("Ese campo está desactivado en el catálogo.", code="field_inactive")
     if any(c.field_id == campo.id for p in await _version_steps(db, fase.version_id) for c in p.fields):
-        raise ConflictError(f"«{campo.label}» ya está en esta versión.", code="field_already_in_version")
+        raise ConflictError("«{label}» ya está en esta versión.", code="field_already_in_version", params={"label": campo.label})
     _check_step_field(data.get("requirement", "optional"), data.get("condition"))
     sf = WorkflowStepField(organization_id=organization_id, step_id=paso.id, field_id=campo.id,
                            requirement=data.get("requirement", "optional"), condition=data.get("condition"),
@@ -620,7 +620,7 @@ def cities_query(*, state: str, q: str | None):
 async def _require_state(db, state: str | None) -> None:
     if state and await db.get(GeoState, state) is None:
         validos = ", ".join(await list_states(db))
-        raise InvalidInputError(f"El estado es uno de: {validos}.", code="invalid_state")
+        raise InvalidInputError("El estado es uno de: {validos}.", code="invalid_state", params={"validos": validos})
 
 
 async def create_zone(db, *, organization_id, user, program_id, data) -> ProgramZone:
@@ -628,7 +628,7 @@ async def create_zone(db, *, organization_id, user, program_id, data) -> Program
     code = _slug(data.get("code") or data["name"]).upper()
     if (await db.execute(select(ProgramZone.id).where(ProgramZone.organization_id == organization_id,
                                                       ProgramZone.code == code))).first():
-        raise ConflictError(f"Ya existe una zona con el código {code}.", code="zone_code_taken")
+        raise ConflictError("Ya existe una zona con el código {code}.", code="zone_code_taken", params={"code": code})
     await _require_state(db, data.get("state"))
     zona = ProgramZone(organization_id=organization_id, program_id=program_id, code=code, name=data["name"],
                        state=data.get("state"), city=data.get("city"), notes=data.get("notes"))
@@ -670,8 +670,8 @@ async def set_zone_salespeople(db, *, organization_id, user, zone_id, user_ids: 
         raise NotFoundError("Alguno de los usuarios no existe.", code="user_not_found")
     no_vendedores = [u.full_name for u in usuarios if "cases.create" not in get_effective_permissions(u)]
     if no_vendedores:
-        raise InvalidInputError(f"{', '.join(no_vendedores)} no puede crear expedientes; no se asigna a una zona.",
-                                code="not_a_salesperson")
+        raise InvalidInputError("{valor0} no puede crear expedientes; no se asigna a una zona.",
+                                code="not_a_salesperson", params={"valor0": ', '.join(no_vendedores)})
     actuales = {a.user_id: a for a in (await db.execute(
         select(ZoneAssignment).where(ZoneAssignment.zone_id == zona.id))).scalars().all()}
     for uid, a in actuales.items():

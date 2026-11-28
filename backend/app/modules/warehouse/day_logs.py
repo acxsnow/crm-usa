@@ -28,6 +28,7 @@ from app.modules.finance.models import Expense
 from app.modules.users.models import User
 from app.modules.warehouse import service as wh
 from app.modules.warehouse.budgets import get_project
+from app.modules.warehouse.catalogs import lbl
 from app.modules.warehouse.catalogs import ITEM_UNITS, LocationKind, MovementType
 from app.modules.warehouse.models import ProjectDayLog, ProjectDayLogHelper, ProjectDayLogMaterial
 from app.shared.decimals import to_quantity
@@ -56,7 +57,7 @@ def _texto(value, *, maximo: int = MAX_NOTE) -> str | None:
     if not limpio:
         return None
     if len(limpio) > maximo:
-        raise InvalidInputError(f"El texto no puede pasar de {maximo} caracteres.", code="day_log_text_too_long")
+        raise InvalidInputError("El texto no puede pasar de {maximo} caracteres.", code="day_log_text_too_long", params={"maximo": maximo})
     return limpio
 
 
@@ -167,8 +168,8 @@ def _check_truck(ubicacion, usuario, descripcion: str) -> None:
         return
     if ubicacion.kind != LocationKind.TRUCK or ubicacion.technician_user_id != usuario.id:
         raise InvalidInputError(
-            f"«{descripcion}» solo puede salir de tu camioneta; lo de bodega se pide con una orden de salida.",
-            code="day_log_location_not_own_truck")
+            "«{descripcion}» solo puede salir de tu camioneta; lo de bodega se pide con una orden de salida.",
+            code="day_log_location_not_own_truck", params={"descripcion": descripcion})
 
 
 async def _material_de_linea(db, organization_id, *, log, usuario, linea: ProjectDayLogMaterial, datos: dict,
@@ -186,13 +187,13 @@ async def _material_de_linea(db, organization_id, *, log, usuario, linea: Projec
                                 code="day_log_material_description_required")
     cantidad = _q(datos.get("quantity") or Decimal("1"))
     if cantidad <= ZERO:
-        raise InvalidInputError(f"«{descripcion}» necesita una cantidad mayor que cero.",
-                                code="invalid_day_log_quantity")
+        raise InvalidInputError("«{descripcion}» necesita una cantidad mayor que cero.",
+                                code="invalid_day_log_quantity", params={"descripcion": descripcion})
 
     ubicacion_id = datos.get("location_id")
     if ubicacion_id and item is None:
-        raise InvalidInputError(f"«{descripcion}» no es un artículo del catálogo: no puede salir de una ubicación.",
-                                code="day_log_material_item_required")
+        raise InvalidInputError("«{descripcion}» no es un artículo del catálogo: no puede salir de una ubicación.",
+                                code="day_log_material_item_required", params={"descripcion": descripcion})
 
     linea.item_id = item.id if item else None
     linea.description = descripcion
@@ -338,9 +339,8 @@ async def save_day_log(db: AsyncSession, *, organization_id, user, project_id, d
         if linea_id not in por_id:
             if linea.movement_id is not None:
                 raise InvalidInputError(
-                    f"«{linea.description}» ya descontó la camioneta y no se puede quitar del día. "
-                    "Registra la devolución a bodega si fue un error.",
-                    code="day_log_line_locked")
+                    "«{description}» ya descontó la camioneta y no se puede quitar del día. Registra la devolución a bodega si fue un error.",
+                    code="day_log_line_locked", params={"description": linea.description})
             await db.delete(linea)
 
     for posicion, datos in enumerate(enviadas):
@@ -350,8 +350,8 @@ async def save_day_log(db: AsyncSession, *, organization_id, user, project_id, d
             if linea.movement_id is not None:
                 if _cambios_rechazados(linea, datos):
                     raise InvalidInputError(
-                        f"«{linea.description}» ya descontó la camioneta y no se puede corregir desde el diario.",
-                        code="day_log_line_locked")
+                        "«{description}» ya descontó la camioneta y no se puede corregir desde el diario.",
+                        code="day_log_line_locked", params={"description": linea.description})
                 continue
             await _material_de_linea(db, organization_id, log=log, usuario=user, linea=linea,
                                      datos=datos, posicion=posicion)
@@ -386,7 +386,7 @@ def material_out(linea: ProjectDayLogMaterial, *, nombres: dict) -> dict:
         "id": str(linea.id), "item_id": str(linea.item_id) if linea.item_id else None,
         "item_name": item.get("name"), "sku": item.get("sku"),
         "description": linea.description, "quantity": str(_q(linea.quantity)),
-        "unit": linea.unit, "unit_label": ITEM_UNITS.get(linea.unit, linea.unit),
+        "unit": linea.unit, "unit_label": lbl(ITEM_UNITS, linea.unit, linea.unit),
         "location_id": str(linea.location_id) if linea.location_id else None,
         "location_name": nombres["locations"].get(linea.location_id),
         "movement_id": str(linea.movement_id) if linea.movement_id else None,
@@ -460,8 +460,8 @@ async def calendar(db: AsyncSession, organization_id, user, *, date_from: date, 
     if date_to < date_from:
         raise InvalidInputError("La fecha final va después de la inicial.", code="calendar_range_invalid")
     if (date_to - date_from).days > CALENDAR_MAX_DAYS:
-        raise InvalidInputError(f"El calendario muestra hasta {CALENDAR_MAX_DAYS} días.",
-                                code="calendar_range_too_long")
+        raise InvalidInputError("El calendario muestra hasta {CALENDAR_MAX_DAYS} días.",
+                                code="calendar_range_too_long", params={"CALENDAR_MAX_DAYS": CALENDAR_MAX_DAYS})
     persona = technician_id if _sees_all(user) else user.id
 
     turnos_stmt = (select(ProjectTechnicianAssignment, Project.title, Project.status)

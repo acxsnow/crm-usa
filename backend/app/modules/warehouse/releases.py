@@ -21,6 +21,7 @@ from app.modules.billing.money import ZERO
 from app.modules.billing.numbering import next_number
 from app.modules.field_ops.clock import org_today
 from app.modules.warehouse import service as wh
+from app.modules.warehouse.catalogs import lbl
 from app.modules.warehouse.catalogs import (
     ITEM_UNITS,
     LineOrigin,
@@ -459,8 +460,8 @@ async def deliver_order(db: AsyncSession, *, organization_id, user, order_id, no
         if str(linea.id) in confirmadas:
             a_entregar = _q(confirmadas[str(linea.id)])
             if a_entregar < ZERO or a_entregar > pedida:
-                raise InvalidInputError(f"Se entrega entre 0 y {pedida} de lo pedido en cada renglón.",
-                                        code="invalid_delivered_quantity")
+                raise InvalidInputError("Se entrega entre 0 y {pedida} de lo pedido en cada renglón.",
+                                        code="invalid_delivered_quantity", params={"pedida": pedida})
         disponible = await wh.stock_quantity(db, organization_id, item_id=linea.item_id,
                                              location_id=ubicacion.id)
         entregada = min(a_entregar, disponible) if disponible > ZERO else ZERO
@@ -498,8 +499,8 @@ async def deliver_order(db: AsyncSession, *, organization_id, user, order_id, no
                                      serials=seriales.get(str(linea.id)), cantidad=_q(entregada),
                                      location_id=ubicacion.id, order=order, line=linea)
         elif seriales.get(str(linea.id)):
-            raise InvalidInputError(f"«{articulo.name if articulo else 'El artículo'}» no lleva serial.",
-                                    code="serials_not_expected")
+            raise InvalidInputError("«{valor1}» no lleva serial.",
+                                    code="serials_not_expected", params={"valor1": articulo.name if articulo else 'El artículo'})
 
     order.status = ReleaseStatus.ENTREGADA
     order.delivered_by_user_id = user.id
@@ -539,7 +540,7 @@ async def _cargar_a_la_obra(db, *, organization_id, order, line_id, item_id, can
         organization_id=organization_id, project_id=order.project_id,
         description=item.name if item else "Material de bodega",
         sku=item.sku if item else None, quantity=cantidad,
-        unit=ITEM_UNITS.get(item.unit) if item else None,
+        unit=lbl(ITEM_UNITS, item.unit) if item else None,
         notes=(f"De bodega · {order.number}" if order.number else "De bodega"),
         warehouse_release_line_id=line_id,
     ))
@@ -631,7 +632,7 @@ def line_out(linea: WarehouseReleaseLine, *, item: WarehouseItem | None = None,
         "item_name": item.name if item else None,
         "sku": item.sku if item else None,
         "unit": item.unit if item else None,
-        "unit_label": ITEM_UNITS.get(item.unit, item.unit) if item else None,
+        "unit_label": lbl(ITEM_UNITS, item.unit, item.unit) if item else None,
         "unit_cost": str(item.unit_cost) if item else None,
         "quantity_requested": str(pedida),
         "quantity_delivered": None if entregada is None else str(entregada),

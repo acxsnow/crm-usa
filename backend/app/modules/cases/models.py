@@ -25,6 +25,7 @@ from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Index, 
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, OrgScopedMixin, TimestampMixin, UUIDPKMixin
+from app.shared.i18n import N_
 from app.db.types import GUID
 from app.modules.crm.models import PropertyAddressMixin
 
@@ -184,13 +185,13 @@ class Case(UUIDPKMixin, TimestampMixin, OrgScopedMixin, PropertyAddressMixin, Ba
 
     @property
     def stage_label(self) -> str:
-        """La etiqueta en español de la etapa actual.
+        """La etiqueta de la etapa actual, en el idioma de la petición.
 
         Viaja en la respuesta para que el frontend no repita el diccionario de
         etapas ni se desactualice cuando cambie."""
-        from app.modules.cases.stages import STAGE_LABELS
+        from app.modules.cases.stages import stage_label
 
-        return STAGE_LABELS.get(self.stage_code, self.stage_code)
+        return stage_label(self.stage_code)
 
 
 class CaseProgram(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
@@ -263,10 +264,10 @@ class CaseStageEvent(UUIDPKMixin, OrgScopedMixin, Base):
 
 VISIT_STEP = "__visit__"
 VISIT_RESULTS = {
-    "no_contact": "No abrió",
-    "not_interested": "No le interesa",
-    "not_eligible": "No califica",
-    "opened": "Abrió y sigue",
+    "no_contact": N_("No abrió"),
+    "not_interested": N_("No le interesa"),
+    "not_eligible": N_("No califica"),
+    "opened": N_("Abrió y sigue"),
 }
 
 
@@ -326,7 +327,7 @@ class CaseFile(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
 
 
 EXTRA_DOCUMENT_KEY = "__extra__"
-DOCUMENT_REVIEW_STATUSES = {"pending": "Por revisar", "accepted": "Aceptado", "rejected": "Rechazado"}
+DOCUMENT_REVIEW_STATUSES = {"pending": N_("Por revisar"), "accepted": N_("Aceptado"), "rejected": N_("Rechazado")}
 
 
 class CaseTermsAcceptance(UUIDPKMixin, OrgScopedMixin, Base):

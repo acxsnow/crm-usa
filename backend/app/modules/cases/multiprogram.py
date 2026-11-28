@@ -97,7 +97,7 @@ async def set_additional(db, *, user, case: Case, program_ids: list[uuid.UUID]) 
         if prog is None or prog.organization_id != case.organization_id:
             raise NotFoundError("Ese programa no existe.", code="program_not_found")
         if not prog.active:
-            raise InvalidInputError(f"{prog.name} no está activo.", code="program_inactive")
+            raise InvalidInputError("{name} no está activo.", code="program_inactive", params={"name": prog.name})
     actuales = {cp.program_id: cp for cp, _ in await rows(db, case) if not cp.is_primary}
     quitar = [cp for pid, cp in actuales.items() if pid not in pedidos]
     if quitar:
@@ -110,7 +110,7 @@ async def set_additional(db, *, user, case: Case, program_ids: list[uuid.UUID]) 
         for cp in quitar:
             if cp.program_id in con_cobro:
                 prog = await db.get(Program, cp.program_id)
-                raise ConflictError(f"{prog.name} ya tiene un cobro: no se quita.", code="program_has_claim")
+                raise ConflictError("{name} ya tiene un cobro: no se quita.", code="program_has_claim", params={"name": prog.name})
     from app.modules.cases.service import set_case_programs
 
     antes = sorted(str(p) for p in actuales)

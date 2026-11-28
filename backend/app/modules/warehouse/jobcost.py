@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.billing.money import ZERO, to_money
 from app.modules.warehouse import budgets as budget_svc
 from app.modules.field_ops.clock import org_today
+from app.modules.warehouse.catalogs import lbl
 from app.modules.warehouse.catalogs import (
     BUDGET_CATEGORIES,
     COST_ENTRY_CATEGORIES,
@@ -124,8 +125,8 @@ def _clean_lines(lineas: list[dict]) -> list[dict]:
     for posicion, linea in enumerate(lineas):
         categoria = (linea.get("category") or "").strip()
         if categoria not in TEMPLATE_CATEGORIES:
-            raise InvalidInputError(f"«{categoria}» no es una categoría de plantilla.",
-                                    code="invalid_template_category")
+            raise InvalidInputError("«{categoria}» no es una categoría de plantilla.",
+                                    code="invalid_template_category", params={"categoria": categoria})
         modo = (linea.get("mode") or "amount").strip()
         if modo not in TEMPLATE_MODES:
             raise InvalidInputError("Cada renglón es un porcentaje o un monto fijo.", code="invalid_template_mode")
@@ -195,8 +196,8 @@ async def delete_template(db: AsyncSession, *, organization_id, user, template_i
 def template_out(t: CostTemplate, lineas: list[CostTemplateLine]) -> dict:
     return {
         "id": str(t.id), "name": t.name, "job_type": t.job_type, "applies_to": t.applies_to,
-        "applies_to_label": TEMPLATE_APPLIES_TO.get(t.applies_to), "active": t.active,
-        "lines": [{"category": l.category, "category_label": TEMPLATE_CATEGORIES.get(l.category, l.category),
+        "applies_to_label": lbl(TEMPLATE_APPLIES_TO, t.applies_to), "active": t.active,
+        "lines": [{"category": l.category, "category_label": lbl(TEMPLATE_CATEGORIES, l.category, l.category),
                    "description": l.description, "mode": l.mode, "value": str(to_money(l.value))}
                   for l in lineas],
     }
@@ -358,7 +359,7 @@ async def save_cost_entry(db: AsyncSession, *, organization_id, user, project_id
     project = await budget_svc.get_project(db, organization_id, project_id)
     categoria = (data.get("category") or "").strip()
     if categoria not in COST_ENTRY_CATEGORIES:
-        raise InvalidInputError(f"«{categoria}» no es una categoría de costo.", code="invalid_cost_category")
+        raise InvalidInputError("«{categoria}» no es una categoría de costo.", code="invalid_cost_category", params={"categoria": categoria})
     monto = to_money(data.get("amount") or ZERO)
     if monto <= ZERO:
         raise InvalidInputError("El costo tiene que ser mayor que cero.", code="invalid_cost_amount")
@@ -405,7 +406,7 @@ async def cost_entries_out(db: AsyncSession, entradas: list[ProjectCostEntry]) -
         if ids else {}
     return [{
         "id": str(e.id), "project_id": str(e.project_id), "entry_date": e.entry_date.isoformat(),
-        "category": e.category, "category_label": BUDGET_CATEGORIES.get(e.category, e.category),
+        "category": e.category, "category_label": lbl(BUDGET_CATEGORIES, e.category, e.category),
         "description": e.description, "amount": str(to_money(e.amount)),
         "person_user_id": str(e.person_user_id) if e.person_user_id else None,
         "person_name": nombres.get(e.person_user_id) or e.person_name, "notes": e.notes,
@@ -522,7 +523,7 @@ async def extra_charges_out(db: AsyncSession, cobros: list[ProjectExtraCharge]) 
     return [{
         "id": str(c.id), "project_id": str(c.project_id), "charge_date": c.charge_date.isoformat(),
         "description": c.description, "amount": str(to_money(c.amount)), "payment_method": c.payment_method,
-        "payment_method_label": EXTRA_CHARGE_METHODS.get(c.payment_method),
+        "payment_method_label": lbl(EXTRA_CHARGE_METHODS, c.payment_method),
         "received_by_user_id": str(c.received_by_user_id) if c.received_by_user_id else None,
         "received_by_name": nombres.get(c.received_by_user_id),
         "status": "recibido" if c.delivered_at else "por_entregar",

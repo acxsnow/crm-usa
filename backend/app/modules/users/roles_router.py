@@ -27,6 +27,7 @@ from app.modules.users.selectors import (
 )
 from app.shared.pagination import paginate_list, pagination_params
 from app.shared.permissions import PERMISSION_CATALOG
+from app.shared.i18n import t
 
 router = APIRouter(tags=["roles"])
 
@@ -34,7 +35,7 @@ router = APIRouter(tags=["roles"])
 def _to_response(role: Role, user_count: int) -> RoleResponse:
     return RoleResponse(
         code=role.code,
-        name=role.name,
+        name=t(role.name),  # los de fábrica se ven traducidos; los propios, tal cual
         is_system=role.is_system,
         is_locked=role.code in LOCKED_ROLE_CODES,
         permissions=sorted(p.code for p in role.permissions),
@@ -52,11 +53,11 @@ async def list_permissions(
     modules = await modules_for_organization(db, organization_id)
     return PermissionCatalogResponse(
         modules=[
-            PermissionModuleResponse(key=key, label=module.label, permissions=list(module.permissions))
+            PermissionModuleResponse(key=key, label=t(module.label), permissions=list(module.permissions))
             for key, module in modules.items()
         ],
         permissions=[
-            PermissionResponse(code=code, description=description)
+            PermissionResponse(code=code, description=t(description))
             for code, description in PERMISSION_CATALOG
         ],
     )

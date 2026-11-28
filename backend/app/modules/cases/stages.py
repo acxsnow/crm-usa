@@ -20,6 +20,8 @@ Quién es dueño de cada tramo, según `docs/contratos/case.md` §4:
 """
 from typing import Callable
 
+from app.shared.i18n import N_, t
+
 # Orden del flujo. Las tres primeras son salidas tempranas: la puerta puede
 # terminar ahí en el primer toque, sin que nunca haya existido un cliente.
 STAGES: tuple[str, ...] = (
@@ -41,21 +43,21 @@ STAGES: tuple[str, ...] = (
 )
 
 STAGE_LABELS: dict[str, str] = {
-    "no_contact": "Sin contacto",
-    "not_interested": "No interesado",
-    "not_eligible": "No califica",
-    "new_prospect": "Nuevo prospecto",
-    "pending_approval": "Pendiente de aprobación",
-    "approved": "Aprobado",
-    "rejected": "Rechazado",
-    "on_hold": "En espera",
-    "permit_in_progress": "Permiso en trámite",
-    "ready_to_install": "Listo para instalar",
-    "installed": "Instalado",
-    "inspection_pending": "Inspección pendiente",
-    "billing_in_progress": "En proceso de cobro",
-    "paid": "Pagado",
-    "closed": "Cerrado",
+    "no_contact": N_("Sin contacto"),
+    "not_interested": N_("No interesado"),
+    "not_eligible": N_("No califica"),
+    "new_prospect": N_("Nuevo prospecto"),
+    "pending_approval": N_("Pendiente de aprobación"),
+    "approved": N_("Aprobado"),
+    "rejected": N_("Rechazado"),
+    "on_hold": N_("En espera"),
+    "permit_in_progress": N_("Permiso en trámite"),
+    "ready_to_install": N_("Listo para instalar"),
+    "installed": N_("Instalado"),
+    "inspection_pending": N_("Inspección pendiente"),
+    "billing_in_progress": N_("En proceso de cobro"),
+    "paid": N_("Pagado"),
+    "closed": N_("Cerrado"),
 }
 
 # Un expediente nace en una de estas cuatro. El vendedor toca la puerta y el
@@ -96,25 +98,34 @@ SUBSTATUSES: dict[str, set[str]] = {
 }
 
 SUBSTATUS_LABELS: dict[str, str] = {
-    "pending_review": "En revisión",
-    "returned": "Devuelto al vendedor",
-    "ready_to_submit": "Listo para el programa",
-    "submitted_to_program": "Sometido al programa",
-    "program_review": "En revisión del programa",
-    "install_scheduled": "Instalación agendada",
-    "visit_failed": "Visita fallida",
-    "inspection_approved": "Inspección aprobada",
-    "invoice_pending": "Factura pendiente",
-    "submitted": "Radicado al programa",
-    "rejected_by_program": "Rechazado por el programa",
+    "pending_review": N_("En revisión"),
+    "returned": N_("Devuelto al vendedor"),
+    "ready_to_submit": N_("Listo para el programa"),
+    "submitted_to_program": N_("Sometido al programa"),
+    "program_review": N_("En revisión del programa"),
+    "install_scheduled": N_("Instalación agendada"),
+    "visit_failed": N_("Visita fallida"),
+    "inspection_approved": N_("Inspección aprobada"),
+    "invoice_pending": N_("Factura pendiente"),
+    "submitted": N_("Radicado al programa"),
+    "rejected_by_program": N_("Rechazado por el programa"),
 }
+
+
+def stage_label(code: str) -> str:
+    """La etiqueta de la etapa en el idioma de la petición."""
+    return t(STAGE_LABELS.get(code, code))
+
+
+def substatus_label(code: str) -> str:
+    return t(SUBSTATUS_LABELS.get(code, code))
 
 
 def event_label(stage_code: str, substatus_code: str | None) -> str:
     """«Aprobado» o «Pendiente de aprobación · Devuelto al vendedor»."""
-    etapa = STAGE_LABELS.get(stage_code, stage_code)
+    etapa = stage_label(stage_code)
     if substatus_code:
-        return f"{etapa} · {SUBSTATUS_LABELS.get(substatus_code, substatus_code)}"
+        return f"{etapa} · {substatus_label(substatus_code)}"
     return etapa
 
 

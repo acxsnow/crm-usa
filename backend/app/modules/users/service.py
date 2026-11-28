@@ -50,9 +50,8 @@ async def invite_user(
     max_users = await get_max_active_users(db, organization_id)
     if active_count >= max_users:
         raise ConflictError(
-            f"La organización llegó a su límite de {max_users} usuarios activos. "
-            "Desactiva a alguien o solicita ampliar el plan.",
-            code="plan_limit_reached",
+            "La organización llegó a su límite de {max_users} usuarios activos. Desactiva a alguien o solicita ampliar el plan.",
+            code="plan_limit_reached", params={"max_users": max_users},
         )
 
     existing = await db.execute(
@@ -179,8 +178,8 @@ async def set_user_active_state(
         active_count = await get_active_user_count(db, organization_id)
         if user.status != UserStatus.active and active_count >= max_users:
             raise ConflictError(
-                f"La organización llegó a su límite de {max_users} usuarios activos.",
-                code="plan_limit_reached",
+                "La organización llegó a su límite de {max_users} usuarios activos.",
+                code="plan_limit_reached", params={"max_users": max_users},
             )
         before = user.status
         user.status = UserStatus.active
@@ -229,8 +228,8 @@ async def _permissions_by_code(db: AsyncSession, codes: list[str]) -> list[Permi
     missing = [code for code in unique if code not in found]
     if missing:
         raise InvalidInputError(
-            f"Estos permisos no existen: {', '.join(sorted(missing))}.",
-            code="unknown_permissions",
+            "Estos permisos no existen: {valor1}.",
+            code="unknown_permissions", params={"valor1": ', '.join(sorted(missing))},
         )
     return [found[code] for code in unique]
 
@@ -254,7 +253,7 @@ async def create_role(
     ).scalar_one_or_none()
     if existing is not None:
         raise ConflictError(
-            f"Ya existe un rol con el código '{code}'.", code="role_code_taken"
+            "Ya existe un rol con el código '{code}'.", code="role_code_taken", params={"code": code}
         )
 
     role = Role(organization_id=organization_id, code=code, name=name, is_system=False)
@@ -340,9 +339,8 @@ async def delete_role(
     ).scalar_one()
     if in_use:
         raise ConflictError(
-            f"Este rol lo tienen {in_use} usuario(s). Cámbiales el rol antes "
-            "de eliminarlo.",
-            code="role_in_use",
+            "Este rol lo tienen {in_use} usuario(s). Cámbiales el rol antes de eliminarlo.",
+            code="role_in_use", params={"in_use": in_use},
         )
 
     await record_audit_event(

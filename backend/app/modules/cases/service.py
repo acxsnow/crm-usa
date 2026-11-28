@@ -99,7 +99,7 @@ def _require_stage_permission(
     # que el dato es inválido.
     if to_stage not in stages.STAGES:
         raise InvalidInputError(
-            f"La etapa «{to_stage}» no existe.", code="unknown_stage"
+            "La etapa «{to_stage}» no existe.", code="unknown_stage", params={"to_stage": to_stage}
         )
 
     if actor_permissions == stages.SYSTEM_ACTOR:
@@ -108,9 +108,8 @@ def _require_stage_permission(
     requerido = required or stages.permission_for(to_stage)
     if requerido not in actor_permissions:
         raise ForbiddenError(
-            f"No tienes permiso para pasar un expediente a "
-            f"«{stages.STAGE_LABELS[to_stage]}».",
-            code="stage_not_allowed_for_role",
+            "No tienes permiso para pasar un expediente a «{valor1}».",
+            code="stage_not_allowed_for_role", params={"valor1": stages.STAGE_LABELS[to_stage]},
         )
 
     if "cases.read_all" not in actor_permissions and case.assigned_salesperson_id != actor_id:
@@ -144,9 +143,8 @@ async def create_case(
     habría forma de saber cuándo se envió ni quién lo aprobó."""
     if stage_code not in stages.INITIAL_STAGES:
         raise InvalidInputError(
-            f"Un expediente solo puede abrirse en: "
-            f"{', '.join(sorted(stages.INITIAL_STAGES))}.",
-            code="invalid_initial_stage",
+            "Un expediente solo puede abrirse en: {valor1}.",
+            code="invalid_initial_stage", params={"valor1": ', '.join(sorted(stages.INITIAL_STAGES))},
         )
 
     ahora = datetime.now(timezone.utc)
@@ -270,8 +268,8 @@ async def import_case(
     decide la transacción (el cargador hace una por proyecto)."""
     if stage_code not in stages.IMPORT_STAGES:
         raise InvalidInputError(
-            f"Un expediente importado solo puede nacer en: {', '.join(sorted(stages.IMPORT_STAGES))}.",
-            code="invalid_import_stage",
+            "Un expediente importado solo puede nacer en: {valor1}.",
+            code="invalid_import_stage", params={"valor1": ', '.join(sorted(stages.IMPORT_STAGES))},
         )
     if source == "visit" or not source or not external_ref:
         raise InvalidInputError("Un expediente importado necesita origen e id de origen.", code="invalid_import_source")
@@ -351,9 +349,8 @@ async def transition(
     )
     if not stages.is_allowed(desde, to_stage):
         raise InvalidInputError(
-            f"No se puede pasar de «{stages.STAGE_LABELS[desde]}» a "
-            f"«{stages.STAGE_LABELS[to_stage]}».",
-            code="invalid_transition",
+            "No se puede pasar de «{valor1}» a «{valor3}».",
+            code="invalid_transition", params={"valor1": stages.STAGE_LABELS[desde], "valor3": stages.STAGE_LABELS[to_stage]},
         )
 
     for guard in stages.guards_for(desde, to_stage):
@@ -366,8 +363,8 @@ async def transition(
 
     if substatus is not None and substatus not in stages.SUBSTATUSES.get(to_stage, set()):
         raise InvalidInputError(
-            f"El sub-estado «{substatus}» no pertenece a «{stages.STAGE_LABELS[to_stage]}».",
-            code="invalid_substatus",
+            "El sub-estado «{substatus}» no pertenece a «{valor3}».",
+            code="invalid_substatus", params={"substatus": substatus, "valor3": stages.STAGE_LABELS[to_stage]},
         )
 
     substatus_anterior = case.substatus_code
@@ -449,9 +446,8 @@ async def set_substatus(
     permitidos = stages.SUBSTATUSES.get(case.stage_code, set())
     if substatus not in permitidos:
         raise InvalidInputError(
-            f"El sub-estado «{substatus}» no pertenece a "
-            f"«{stages.STAGE_LABELS[case.stage_code]}».",
-            code="invalid_substatus",
+            "El sub-estado «{substatus}» no pertenece a «{valor3}».",
+            code="invalid_substatus", params={"substatus": substatus, "valor3": stages.STAGE_LABELS[case.stage_code]},
         )
 
     anterior = case.substatus_code

@@ -13,6 +13,7 @@ from sqlalchemy import and_, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.billing.money import ZERO, to_money
+from app.modules.warehouse.catalogs import lbl
 from app.modules.warehouse.catalogs import (
     ADJUSTMENT_REASONS,
     DEFAULT_WAREHOUSE_NAME,
@@ -32,6 +33,7 @@ from app.modules.warehouse.models import (
 from app.shared import events as domain_events
 from app.shared.audit import record_audit_event
 from app.shared.decimals import to_quantity
+from app.shared.i18n import N_, t
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
 from app.shared.text_search import LIKE_ESCAPE, contains_pattern
 
@@ -52,7 +54,7 @@ def _price(value, campo: str = "El costo") -> Decimal:
     formulario, a la carga del Excel y al costo de cada movimiento."""
     monto = to_money(value)
     if monto < ZERO:
-        raise InvalidInputError(f"{campo} no puede ser negativo.", code="negative_amount")
+        raise InvalidInputError("{campo} no puede ser negativo.", code="negative_amount", params={"campo": campo})
     return monto
 
 
@@ -185,7 +187,7 @@ async def save_item(db: AsyncSession, *, organization_id, user, data: dict, item
         if item is not None:
             repetido = repetido.where(WarehouseItem.id != item.id)
         if (await db.execute(repetido)).first() is not None:
-            raise ConflictError(f"Ya existe un artículo con el código {sku}.", code="duplicate_sku")
+            raise ConflictError("Ya existe un artículo con el código {sku}.", code="duplicate_sku", params={"sku": sku})
     if item is None:
         item = WarehouseItem(organization_id=organization_id)
         db.add(item)
@@ -344,8 +346,8 @@ async def record_movement(
         pendiente = await project_outstanding(db, organization_id, project_id=project_id, item_id=item_id)
         if cantidad > pendiente:
             raise InvalidInputError(
-                f"A esta obra solo le quedan {pendiente} por devolver de este artículo.",
-                code="return_exceeds_delivered")
+                "A esta obra solo le quedan {pendiente} por devolver de este artículo.",
+                code="return_exceeds_delivered", params={"pendiente": pendiente})
 
     if movement_type == MovementType.TRASLADO:
         # Sin estos topes, trasladar de más dejaba la bodega en negativo y la
@@ -357,8 +359,8 @@ async def record_movement(
             WarehouseStock.organization_id == organization_id, WarehouseStock.item_id == item_id,
             WarehouseStock.location_id == location_id))).scalar_one_or_none()
         if cantidad > _q(en_origen or ZERO):
-            raise InvalidInputError(f"En el origen solo hay {_q(en_origen or ZERO)} de este artículo.",
-                                    code="transfer_exceeds_stock")
+            raise InvalidInputError("En el origen solo hay {valor1} de este artículo.",
+                                    code="transfer_exceeds_stock", params={"valor1": _q(en_origen or ZERO)})
 
     # Lo que había antes de mover: contra esto se detecta si el movimiento dejó
     # el artículo en su mínimo.
@@ -737,7 +739,7 @@ async def register_count(db: AsyncSession, *, organization_id, user, location_id
             from app.modules.warehouse.serials import _check_count, clean_list, whole_units
 
             seriales = clean_list(item, seriales)
-            _check_count(item, seriales, whole_units(item, diferencia), "contada")
+            _check_count(item, seriales, whole_units(item, diferencia), N_("contada"))
         if diferencia == ZERO:
             if initial and costo is not None and actual == ZERO:
                 item.unit_cost = costo
@@ -789,7 +791,7 @@ async def count_sheet(db: AsyncSession, organization_id, *, location_id, items) 
     etiquetas = await cat_svc.category_labels(db, organization_id)
     return [{"item_id": str(i.id), "name": i.name, "sku": i.sku, "brand": i.brand,
              "category": i.category, "category_label": etiquetas.get(i.category, i.category),
-             "unit_label": ITEM_UNITS.get(i.unit, i.unit), "has_serial": i.has_serial,
+             "unit_label": lbl(ITEM_UNITS, i.unit, i.unit), "has_serial": i.has_serial,
              "unit_cost": str(to_money(i.unit_cost)),
              "system_quantity": str(_q(saldos.get(i.id, ZERO)))} for i in items]
 
@@ -802,7 +804,7 @@ def location_out(loc: WarehouseLocation | None) -> dict | None:
     if loc is None:
         return None
     return {"id": str(loc.id), "name": loc.name, "kind": loc.kind,
-            "kind_label": LOCATION_KINDS.get(loc.kind, loc.kind),
+            "kind_label": lbl(LOCATION_KINDS, loc.kind, loc.kind),
             "technician_user_id": str(loc.technician_user_id) if loc.technician_user_id else None,
             "active": loc.active}
 
@@ -821,8 +823,8 @@ def item_out(item: WarehouseItem, totals: dict | None = None, labels: dict[str, 
     return {
         "id": str(item.id), "name": item.name, "sku": item.sku,
         "brand": item.brand, "manufacturer_part": item.manufacturer_part,
-        "category": item.category, "category_label": etiquetas.get(item.category, item.category),
-        "unit": item.unit, "unit_label": ITEM_UNITS.get(item.unit, item.unit),
+        "category": item.category, "category_label": t(etiquetas.get(item.category, item.category)),
+        "unit": item.unit, "unit_label": lbl(ITEM_UNITS, item.unit, item.unit),
         "unit_cost": str(to_money(item.unit_cost)),
         "sale_price": None if venta is None else str(venta),
         "margin_pct": margen,
@@ -841,13 +843,13 @@ def movement_out(m: WarehouseMovement, *, item_name=None, unit_label=None, locat
         "id": str(m.id), "item_id": str(m.item_id), "item_name": item_name,
         "unit_label": unit_label, "location_id": str(m.location_id), "location_name": location_name,
         "vendor_location_id": str(m.to_location_id) if m.to_location_id else None,
-        "movement_type": m.movement_type, "movement_type_label": MOVEMENT_TYPES.get(m.movement_type, m.movement_type),
+        "movement_type": m.movement_type, "movement_type_label": lbl(MOVEMENT_TYPES, m.movement_type, m.movement_type),
         "quantity": str(_q(m.quantity)),
         "unit_cost": None if m.unit_cost is None else str(to_money(m.unit_cost)),
         "amount": None if m.unit_cost is None else str(to_money(to_money(m.unit_cost) * abs(_q(m.quantity)))),
         "movement_date": m.movement_date.isoformat() if m.movement_date else None,
         "reference": m.reference, "note": m.note,
-        "reason": m.reason, "reason_label": ADJUSTMENT_REASONS.get(m.reason) if m.reason else None,
+        "reason": m.reason, "reason_label": lbl(ADJUSTMENT_REASONS, m.reason) if m.reason else None,
         "to_location_id": str(m.to_location_id) if m.to_location_id else None,
         "project_id": str(m.project_id) if m.project_id else None,
         "created_at": m.created_at.isoformat() if m.created_at else None,

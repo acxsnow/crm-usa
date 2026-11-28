@@ -25,6 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.billing.money import ZERO, to_money
 from app.modules.warehouse import service as wh
+from app.modules.warehouse.catalogs import lbl
 from app.modules.warehouse.catalogs import ITEM_UNITS, RECEIPT_STATUSES, MovementType, ReceiptStatus
 from app.modules.warehouse.models import (
     WarehouseItem,
@@ -123,7 +124,7 @@ async def create_receipt(db: AsyncSession, *, organization_id, user, data: dict)
     if not lineas:
         raise InvalidInputError("La recepción necesita al menos un artículo.", code="receipt_without_lines")
     if len(lineas) > MAX_LINES:
-        raise InvalidInputError(f"Una recepción lleva como máximo {MAX_LINES} renglones.", code="too_many_lines")
+        raise InvalidInputError("Una recepción lleva como máximo {MAX_LINES} renglones.", code="too_many_lines", params={"MAX_LINES": MAX_LINES})
     nombre = (data.get("supplier_name") or "").strip() or None
     proveedor = None
     if data.get("supplier_id"):
@@ -144,15 +145,15 @@ async def create_receipt(db: AsyncSession, *, organization_id, user, data: dict)
     for i, l in enumerate(lineas):
         item = await wh.get_item(db, organization_id, l["item_id"])
         if not item.active:
-            raise InvalidInputError(f"«{item.name}» está desactivado.", code="item_inactive")
+            raise InvalidInputError("«{name}» está desactivado.", code="item_inactive", params={"name": item.name})
         if item.id in vistos:
-            raise InvalidInputError(f"«{item.name}» aparece dos veces; suma las cantidades en un renglón.",
-                                    code="receipt_duplicate_item")
+            raise InvalidInputError("«{name}» aparece dos veces; suma las cantidades en un renglón.",
+                                    code="receipt_duplicate_item", params={"name": item.name})
         vistos.add(item.id)
         pedido = to_quantity(l["ordered_quantity"])
         if pedido <= ZERO:
-            raise InvalidInputError(f"La cantidad pedida de «{item.name}» debe ser mayor que cero.",
-                                    code="invalid_quantity")
+            raise InvalidInputError("La cantidad pedida de «{name}» debe ser mayor que cero.",
+                                    code="invalid_quantity", params={"name": item.name})
         renglones.append(WarehouseReceiptLine(
             organization_id=organization_id, item_id=item.id, sort_order=i, ordered_quantity=pedido,
             received_quantity=ZERO, unit_cost=wh._price(l.get("unit_cost") or "0")))
@@ -205,8 +206,7 @@ async def _receive(db, *, organization_id, user, receipt: WarehouseReceipt, line
         item = await db.get(WarehouseItem, renglon.item_id)
         if cantidad > pendiente:
             raise InvalidInputError(
-                f"De «{item.name}» faltan {pendiente} por llegar; no se pueden recibir {cantidad}. "
-                "Si llegó de más, corrige lo pedido en una recepción nueva.", code="receipt_exceeds_pending")
+                "De «{name}» faltan {pendiente} por llegar; no se pueden recibir {cantidad}. Si llegó de más, corrige lo pedido en una recepción nueva.", code="receipt_exceeds_pending", params={"name": item.name, "pendiente": pendiente, "cantidad": cantidad})
         seriales = l.get("serials") or None
         if item.has_serial:
             from app.modules.warehouse.serials import _check_count, clean_list, whole_units
@@ -381,7 +381,7 @@ async def receipts_out(db: AsyncSession, organization_id, receipts: list[Warehou
             lineas.append({
                 "id": str(l.id), "item_id": str(l.item_id), "item_name": item.name if item else None,
                 "sku": item.sku if item else None, "has_serial": bool(item and item.has_serial),
-                "unit_label": ITEM_UNITS.get(item.unit, item.unit) if item else None,
+                "unit_label": lbl(ITEM_UNITS, item.unit, item.unit) if item else None,
                 "ordered_quantity": str(to_quantity(l.ordered_quantity)),
                 "received_quantity": str(to_quantity(l.received_quantity)),
                 "pending_quantity": str(_pending(l)),
@@ -391,7 +391,7 @@ async def receipts_out(db: AsyncSession, organization_id, receipts: list[Warehou
         f = facturas.get(r.supplier_invoice_id) if r.supplier_invoice_id else None
         fila = {
             "id": str(r.id), "number": r.number, "status": r.status,
-            "status_label": RECEIPT_STATUSES.get(r.status, r.status),
+            "status_label": lbl(RECEIPT_STATUSES, r.status, r.status),
             "supplier_id": str(r.supplier_id) if r.supplier_id else None, "supplier_name": r.supplier_name,
             "document_number": r.document_number,
             "document_date": r.document_date.isoformat() if r.document_date else None,

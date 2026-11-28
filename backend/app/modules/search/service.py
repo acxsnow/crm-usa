@@ -25,6 +25,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_effective_permissions
+from app.shared.i18n import N_, t
 from app.modules.users.models import User
 
 MIN_LENGTH = 2
@@ -44,8 +45,8 @@ SEARCH_PERMISSIONS = (
 )
 
 _PROJECT_STATUS = {
-    "planning": "Por programar", "scheduled": "Programada", "in_progress": "En curso",
-    "completed": "Terminada", "cancelled": "Cancelada",
+    "planning": N_("Por programar"), "scheduled": N_("Programada"), "in_progress": N_("En curso"),
+    "completed": N_("Terminada"), "cancelled": N_("Cancelada"),
 }
 
 
@@ -118,8 +119,8 @@ async def _cases(db, org, user, perms, patron, limit):
     clientes = await _nombres_clientes(db, org, [c.customer_id for c in filas])
     # Como en el tablero: quien revisa abre la revisión; el vendedor, su formulario.
     revisa = _tiene(perms, "cases.review", "cases.approve")
-    return [{"id": str(c.id), "title": _une(c.case_number, clientes.get(c.customer_id)) or "Expediente",
-             "subtitle": _une(stages.STAGE_LABELS.get(c.stage_code, c.stage_code), _direccion(c)),
+    return [{"id": str(c.id), "title": _une(c.case_number, clientes.get(c.customer_id)) or t("Expediente"),
+             "subtitle": _une(stages.stage_label(c.stage_code), _direccion(c)),
              "url": f"/cases/{c.id}/review" if revisa and c.stage_code != "new_prospect" else f"/cases/{c.id}/form"}
             for c in filas]
 
@@ -134,7 +135,7 @@ async def _projects(db, org, user, perms, patron, limit):
                                      Project.customer_id.in_(_clientes_que_coinciden(org, patron))))
     stmt = scope_projects_stmt(stmt, user)
     filas = (await db.execute(stmt.order_by(Project.updated_at.desc(), Project.id.desc()).limit(limit))).scalars().all()
-    estado = lambda p: _PROJECT_STATUS.get(getattr(p.status, "value", p.status), str(p.status))  # noqa: E731
+    estado = lambda p: t(_PROJECT_STATUS.get(getattr(p.status, "value", p.status), str(p.status)))  # noqa: E731
     return [{"id": str(p.id), "title": p.title, "subtitle": _une(estado(p), _direccion(p)),
              "url": f"/projects/{p.id}"} for p in filas]
 
@@ -155,7 +156,7 @@ async def _invoices(db, org, user, perms, patron, limit):
         url = (f"/invoices/claims/{i.claim_id}" if i.claim_id
                else f"/invoices?tab=invoices&q={quote(i.invoice_number)}")
         salida.append({"id": str(i.id), "title": _une(i.invoice_number, clientes.get(i.customer_id)),
-                       "subtitle": _une(a_quien, "Borrador" if i.document_status == "draft" else None), "url": url})
+                       "subtitle": _une(a_quien, t("Borrador") if i.document_status == "draft" else None), "url": url})
     return salida
 
 
@@ -175,7 +176,7 @@ async def _quotes(db, org, user, perms, patron, limit):
     elegidas = list(ultimas.values())[:limit]
     clientes = await _nombres_clientes(db, org, [q.customer_id for q in elegidas])
     return [{"id": str(q.id), "title": _une(q.quote_number, clientes.get(q.customer_id)),
-             "subtitle": _une(q.title, f"versión {q.version}" if q.version > 1 else None),
+             "subtitle": _une(q.title, t("versión {n}", n=q.version) if q.version > 1 else None),
              "url": f"/invoices/quotes/{q.id}"} for q in elegidas]
 
 
@@ -197,6 +198,7 @@ _ALL_RELEASES = {"warehouse.read", "warehouse.manage", "warehouse.approve_releas
 
 async def _releases(db, org, user, perms, patron, limit):
     from app.modules.field_ops.models import Project
+    from app.modules.warehouse.catalogs import lbl
     from app.modules.warehouse.catalogs import RELEASE_STATUSES
     from app.modules.warehouse.models import WarehouseReleaseOrder as Orden
 
@@ -213,7 +215,7 @@ async def _releases(db, org, user, perms, patron, limit):
     if ids:
         titulos = dict((await db.execute(select(Project.id, Project.title).where(Project.id.in_(ids)))).all())
     return [{"id": str(o.id), "title": o.number or "Salida sin número",
-             "subtitle": _une(RELEASE_STATUSES.get(o.status, o.status), titulos.get(o.project_id)),
+             "subtitle": _une(lbl(RELEASE_STATUSES, o.status, o.status), titulos.get(o.project_id)),
              "url": f"/warehouse/releases?q={quote(o.number)}" if o.number else "/warehouse/releases"}
             for o in filas]
 
@@ -241,19 +243,19 @@ async def _users(db, org, user, perms, patron, limit):
 
 # (clave, título, permisos que abren el grupo, buscador, «Ver todos» con {q})
 GROUPS = (
-    ("customers", "Clientes", ("customers.read",), _customers, "/customers?q={q}"),
-    ("cases", "Expedientes", ("cases.read_own", "cases.read_all"), _cases, "/cases?q={q}"),
-    ("projects", "Obras", ("projects.read_all", "projects.read_assigned"), _projects, "/projects?q={q}"),
-    ("invoices", "Facturas", ("invoices.read",), _invoices, "/invoices?tab=invoices&q={q}"),
-    ("quotes", "Cotizaciones", ("quotes.manage",), _quotes, "/invoices?tab=quotes"),
-    ("items", "Artículos de bodega", ("warehouse.read", "warehouse.manage", "warehouse.count"), _items,
+    ("customers", N_("Clientes"), ("customers.read",), _customers, "/customers?q={q}"),
+    ("cases", N_("Expedientes"), ("cases.read_own", "cases.read_all"), _cases, "/cases?q={q}"),
+    ("projects", N_("Obras"), ("projects.read_all", "projects.read_assigned"), _projects, "/projects?q={q}"),
+    ("invoices", N_("Facturas"), ("invoices.read",), _invoices, "/invoices?tab=invoices&q={q}"),
+    ("quotes", N_("Cotizaciones"), ("quotes.manage",), _quotes, "/invoices?tab=quotes"),
+    ("items", N_("Artículos de bodega"), ("warehouse.read", "warehouse.manage", "warehouse.count"), _items,
      "/warehouse/items?q={q}"),
-    ("releases", "Salidas de bodega", ("warehouse.read", "warehouse.manage", "warehouse.request_release",
+    ("releases", N_("Salidas de bodega"), ("warehouse.read", "warehouse.manage", "warehouse.request_release",
                                        "warehouse.approve_release", "warehouse.deliver"), _releases,
      "/warehouse/releases?q={q}"),
-    ("suppliers", "Proveedores", ("suppliers.manage", "payables.manage", "payables.approve"), _suppliers,
+    ("suppliers", N_("Proveedores"), ("suppliers.manage", "payables.manage", "payables.approve"), _suppliers,
      "/payables?tab=suppliers&q={q}"),
-    ("users", "Usuarios", ("users.manage",), _users, "/users?q={q}"),
+    ("users", N_("Usuarios"), ("users.manage",), _users, "/users?q={q}"),
 )
 
 
@@ -270,6 +272,6 @@ async def search(db: AsyncSession, *, organization_id: uuid.UUID, user: User, q:
             continue
         resultados = await buscar(db, organization_id, user, perms, patron, limit)
         if resultados:
-            grupos.append({"key": clave, "label": titulo, "results": resultados,
+            grupos.append({"key": clave, "label": t(titulo), "results": resultados,
                            "more_url": ver_todos.format(q=quote(texto))})
     return {"q": texto, "groups": grupos}

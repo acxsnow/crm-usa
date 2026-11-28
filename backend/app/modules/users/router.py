@@ -19,6 +19,7 @@ from app.modules.users.schemas import (
     UserZoneInfo,
 )
 from app.shared.errors import NotFoundError
+from app.shared.i18n import t
 from app.shared.pagination import paginate, pagination_params
 from app.shared.text_search import LIKE_ESCAPE, contains_pattern
 
@@ -212,7 +213,7 @@ async def user_profile(
         full_name=user.full_name,
         status=user.status,
         roles=[ur.role.code for ur in user.roles],
-        role_names=[ur.role.name for ur in user.roles],
+        role_names=[t(ur.role.name) for ur in user.roles],
         invited_at=user.created_at,
         invited_by=invito,
         joined_at=invitacion.accepted_at if invitacion else None,

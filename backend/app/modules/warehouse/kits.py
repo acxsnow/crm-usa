@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.billing.money import ZERO, to_money
 from app.modules.warehouse import releases as rel
 from app.modules.warehouse import service as wh
+from app.modules.warehouse.catalogs import lbl
 from app.modules.warehouse.catalogs import ITEM_UNITS, LineOrigin
 from app.modules.warehouse.models import (
     WarehouseItem,
@@ -90,8 +91,8 @@ async def _normalizar_renglones(db, organization_id, renglones: list[dict]) -> l
         item = await wh.get_item(db, organization_id, renglon["item_id"])
         cantidad = _q(renglon.get("quantity") or ZERO)
         if cantidad <= ZERO:
-            raise InvalidInputError(f"«{item.name}» necesita una cantidad mayor que cero.",
-                                    code="invalid_kit_quantity")
+            raise InvalidInputError("«{name}» necesita una cantidad mayor que cero.",
+                                    code="invalid_kit_quantity", params={"name": item.name})
         limpios.append({
             "item_id": item.id, "quantity": cantidad,
             "spec_label": (renglon.get("spec_label") or "").strip() or None,
@@ -167,7 +168,7 @@ async def apply_to_release(db: AsyncSession, *, organization_id, user, kit_id, r
 
     renglones = (await kit_items_of(db, organization_id, [kit.id])).get(kit.id, [])
     if not renglones:
-        raise InvalidInputError(f"«{kit.name}» todavía no tiene material.", code="empty_kit")
+        raise InvalidInputError("«{name}» todavía no tiene material.", code="empty_kit", params={"name": kit.name})
 
     previas = (await rel.lines_of(db, organization_id, [order.id])).get(order.id, [])
     ya_estan = {(l.item_id, l.spec_label) for l in previas}
@@ -217,7 +218,7 @@ def kit_item_out(renglon: WarehouseKitItem, *, item: WarehouseItem | None = None
         "id": str(renglon.id), "item_id": str(renglon.item_id),
         "item_name": item.name if item else None, "sku": item.sku if item else None,
         "unit": item.unit if item else None,
-        "unit_label": ITEM_UNITS.get(item.unit, item.unit) if item else None,
+        "unit_label": lbl(ITEM_UNITS, item.unit, item.unit) if item else None,
         "quantity": str(_q(renglon.quantity)),
         "unit_cost": str(to_money(item.unit_cost)) if item else None,
         # Para cargar la lista en una cotización (`_sin_costos` lo quita al técnico).

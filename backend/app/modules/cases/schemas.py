@@ -101,14 +101,14 @@ class CaseStageEventResponse(BaseModel):
     @computed_field
     @property
     def to_stage_label(self) -> str:
-        return stages.STAGE_LABELS.get(self.to_stage_code, self.to_stage_code)
+        return stages.stage_label(self.to_stage_code)
 
     @computed_field
     @property
     def to_substatus_label(self) -> str | None:
         if not self.to_substatus_code:
             return None
-        return stages.SUBSTATUS_LABELS.get(self.to_substatus_code, self.to_substatus_code)
+        return stages.substatus_label(self.to_substatus_code)
 
 
 class CaseActivityItem(BaseModel):

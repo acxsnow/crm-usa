@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.billing.money import ZERO, to_money
 from app.modules.field_ops.models import Project
 from app.modules.warehouse import service as wh
+from app.modules.warehouse.catalogs import lbl
 from app.modules.warehouse.catalogs import BUDGET_CATEGORIES, ITEM_UNITS, BudgetStatus
 from app.modules.warehouse.kits import get_kit, kit_items_of
 from app.modules.warehouse.models import (
@@ -154,8 +155,8 @@ async def _normalizar_renglones(db, organization_id, renglones: list[dict]) -> l
     for posicion, renglon in enumerate(renglones):
         categoria = (renglon.get("category") or "materials").strip()
         if categoria not in BUDGET_CATEGORIES:
-            raise InvalidInputError(f"«{categoria}» no es una categoría de presupuesto.",
-                                    code="invalid_budget_category")
+            raise InvalidInputError("«{categoria}» no es una categoría de presupuesto.",
+                                    code="invalid_budget_category", params={"categoria": categoria})
         item = await wh.get_item(db, organization_id, renglon["item_id"]) if renglon.get("item_id") else None
         descripcion = (renglon.get("description") or "").strip() or (item.name if item else "")
         if not descripcion:
@@ -163,13 +164,13 @@ async def _normalizar_renglones(db, organization_id, renglones: list[dict]) -> l
                                     code="budget_line_description_required")
         cantidad = _q(renglon.get("quantity") or Decimal("1"))
         if cantidad <= ZERO:
-            raise InvalidInputError(f"«{descripcion}» necesita una cantidad mayor que cero.",
-                                    code="invalid_budget_quantity")
+            raise InvalidInputError("«{descripcion}» necesita una cantidad mayor que cero.",
+                                    code="invalid_budget_quantity", params={"descripcion": descripcion})
         costo = to_money(renglon.get("unit_cost") if renglon.get("unit_cost") is not None
                          else (item.unit_cost if item else ZERO))
         if costo < ZERO:
-            raise InvalidInputError(f"«{descripcion}» no puede tener un costo negativo.",
-                                    code="invalid_budget_unit_cost")
+            raise InvalidInputError("«{descripcion}» no puede tener un costo negativo.",
+                                    code="invalid_budget_unit_cost", params={"descripcion": descripcion})
         limpios.append({
             "category": categoria, "item_id": item.id if item else None, "description": descripcion,
             "quantity": cantidad, "unit": (renglon.get("unit") or (item.unit if item else "unit")),
@@ -227,7 +228,7 @@ async def apply_kit(db: AsyncSession, *, organization_id, user, budget_id, kit_i
     kit = await get_kit(db, organization_id, kit_id)
     renglones = (await kit_items_of(db, organization_id, [kit.id])).get(kit.id, [])
     if not renglones:
-        raise InvalidInputError(f"«{kit.name}» todavía no tiene material.", code="empty_kit")
+        raise InvalidInputError("«{name}» todavía no tiene material.", code="empty_kit", params={"name": kit.name})
 
     previos = (await budget_lines_of(db, organization_id, [budget.id])).get(budget.id, [])
     ya_estan = {l.item_id for l in previos if l.item_id is not None}
@@ -320,7 +321,7 @@ def budget_line_out(renglon: ProjectBudgetLine, *, item: WarehouseItem | None = 
         "item_name": item.name if item else None, "sku": item.sku if item else None,
         "description": renglon.description,
         "quantity": str(_q(renglon.quantity)),
-        "unit": renglon.unit, "unit_label": ITEM_UNITS.get(renglon.unit, renglon.unit),
+        "unit": renglon.unit, "unit_label": lbl(ITEM_UNITS, renglon.unit, renglon.unit),
         "unit_cost": str(to_money(renglon.unit_cost)),
         "amount": str(to_money(renglon.amount)),
         "notes": renglon.notes,

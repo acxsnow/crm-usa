@@ -14,6 +14,7 @@ from app.api.deps import get_current_user, get_organization_id, require_permissi
 from app.db.session import get_db
 from app.modules.programs import engine
 from app.modules.programs import service as svc
+from app.shared.i18n import t_map
 from app.modules.programs.models import BINDINGS, FIELD_TYPES, PHASE_ROLES, REQUIREMENT_LEVELS
 from app.modules.users.models import User
 from app.shared.pagination import paginate, paginate_list, pagination_params
@@ -247,8 +248,8 @@ async def _program_out(db, organization_id, programa) -> ProgramOut:
 
 @router.get("/programs/catalogs")
 async def catalogs(db: AsyncSession = Depends(get_db), current_user: User = Depends(_read)) -> dict:
-    return {"field_types": FIELD_TYPES, "bindings": BINDINGS, "requirements": REQUIREMENT_LEVELS,
-            "phase_roles": PHASE_ROLES, "languages": svc.LANGUAGES,
+    return {"field_types": t_map(FIELD_TYPES), "bindings": t_map(BINDINGS), "requirements": t_map(REQUIREMENT_LEVELS),
+            "phase_roles": t_map(PHASE_ROLES), "languages": svc.LANGUAGES,
             # Estados donde opera Delta HVAC (tabla `geo_states`).
             "states": await svc.list_states(db)}
 

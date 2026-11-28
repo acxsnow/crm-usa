@@ -55,7 +55,7 @@ async def stage_catalog(
         stages=[
             StageInfo(
                 code=code,
-                label=stages.STAGE_LABELS[code],
+                label=stages.stage_label(code),
                 is_initial=code in stages.INITIAL_STAGES,
                 substatuses=sorted(stages.SUBSTATUSES.get(code, set())),
                 allowed_next=sorted(stages.ALLOWED_TRANSITIONS[code]),

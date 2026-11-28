@@ -19,6 +19,7 @@ from app.modules.warehouse import releases as rel
 from app.modules.warehouse import serials as serial_svc
 from app.modules.warehouse import service as wh
 from app.modules.warehouse import xlsx
+from app.modules.warehouse.catalogs import lbl
 from app.modules.warehouse.catalogs import (
     ADJUSTMENT_REASONS,
     BUDGET_CATEGORIES,
@@ -34,6 +35,7 @@ from app.modules.warehouse.catalogs import (
 from app.modules.warehouse.models import WarehouseItem, WarehouseLocation, WarehouseMovement
 from app.shared.errors import InvalidInputError, NotFoundError
 from app.shared.files.validation import read_limited
+from app.shared.i18n import t, t_map
 from app.shared.pagination import paginate, paginate_list, pagination_params
 
 router = APIRouter(tags=["warehouse"])
@@ -149,14 +151,14 @@ async def warehouse_catalogs(db: AsyncSession = Depends(get_db),
     # que se pueden elegir y `category_labels` todas, para nombrar las de los
     # artículos viejos aunque ya no se ofrezcan.
     todas = await cat_svc.list_categories(db, organization_id)
-    return {"categories": {c.code: c.label for c in todas if c.active},
-            "category_labels": {c.code: c.label for c in todas},
-            "units": ITEM_UNITS, "movement_types": MOVEMENT_TYPES,
-            "location_kinds": LOCATION_KINDS, "release_statuses": RELEASE_STATUSES,
-            "line_origins": LINE_ORIGINS, "budget_categories": BUDGET_CATEGORIES,
-            "budget_statuses": BUDGET_STATUSES, "serial_statuses": SERIAL_STATUSES,
-            "adjustment_reasons": {k: v for k, v in ADJUSTMENT_REASONS.items() if k != "count"},
-            "receipt_statuses": RECEIPT_STATUSES}
+    return {"categories": {c.code: t(c.label) for c in todas if c.active},
+            "category_labels": {c.code: t(c.label) for c in todas},
+            "units": t_map(ITEM_UNITS), "movement_types": t_map(MOVEMENT_TYPES),
+            "location_kinds": t_map(LOCATION_KINDS), "release_statuses": t_map(RELEASE_STATUSES),
+            "line_origins": t_map(LINE_ORIGINS), "budget_categories": t_map(BUDGET_CATEGORIES),
+            "budget_statuses": t_map(BUDGET_STATUSES), "serial_statuses": t_map(SERIAL_STATUSES),
+            "adjustment_reasons": {k: t(v) for k, v in ADJUSTMENT_REASONS.items() if k != "count"},
+            "receipt_statuses": t_map(RECEIPT_STATUSES)}
 
 
 # ---------------------------------------------------------------------------
@@ -358,7 +360,7 @@ async def _movement_out(db, organization_id, movimientos: list[WarehouseMovement
     lugares = {l.id: l.name for l in (await db.execute(select(WarehouseLocation).where(
         WarehouseLocation.id.in_({m.location_id for m in movimientos})))).scalars().all()}
     return [wh.movement_out(m, item_name=items[m.item_id].name if m.item_id in items else None,
-                            unit_label=ITEM_UNITS.get(items[m.item_id].unit) if m.item_id in items else None,
+                            unit_label=lbl(ITEM_UNITS, items[m.item_id].unit) if m.item_id in items else None,
                             location_name=lugares.get(m.location_id)) for m in movimientos]
 
 

@@ -22,9 +22,11 @@ from decimal import Decimal
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.warehouse.catalogs import lbl
 from app.modules.warehouse.catalogs import SERIAL_STATUSES, SerialStatus
 from app.modules.warehouse.models import WarehouseItem, WarehouseSerial
 from app.shared.audit import record_audit_event
+from app.shared.i18n import N_
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
 from app.shared.text_search import LIKE_ESCAPE, contains_pattern
 
@@ -43,30 +45,33 @@ def normalize(serial: str) -> str:
 def clean_list(item: WarehouseItem, serials: list[str] | None) -> list[str]:
     limpios = [normalize(s) for s in (serials or [])]
     if any(not s for s in limpios):
-        raise InvalidInputError(f"«{item.name}»: hay un serial vacío.", code="serial_empty")
+        raise InvalidInputError("«{name}»: hay un serial vacío.", code="serial_empty", params={"name": item.name})
     if any(len(s) > MAX_SERIAL for s in limpios):
-        raise InvalidInputError(f"«{item.name}»: un serial tiene más de {MAX_SERIAL} caracteres.",
-                                code="serial_too_long")
+        raise InvalidInputError("«{name}»: un serial tiene más de {MAX_SERIAL} caracteres.",
+                                code="serial_too_long", params={"name": item.name, "MAX_SERIAL": MAX_SERIAL})
     repetidos = sorted({s for s in limpios if limpios.count(s) > 1})
     if repetidos:
-        raise InvalidInputError(f"«{item.name}»: el serial {', '.join(repetidos)} está repetido.",
-                                code="serial_repeated")
+        raise InvalidInputError("«{name}»: el serial {valor3} está repetido.",
+                                code="serial_repeated", params={"name": item.name, "valor3": ', '.join(repetidos)})
     return limpios
 
 
 def whole_units(item: WarehouseItem, cantidad) -> int:
     cantidad = Decimal(str(cantidad))
     if cantidad != cantidad.to_integral_value():
-        raise InvalidInputError(f"«{item.name}» lleva serial: se mueve por unidades enteras.",
-                                code="serial_whole_units")
+        raise InvalidInputError("«{name}» lleva serial: se mueve por unidades enteras.",
+                                code="serial_whole_units", params={"name": item.name})
     return int(cantidad)
 
 
 def _check_count(item: WarehouseItem, serials: list[str], unidades: int, verbo: str) -> None:
     if len(serials) != unidades:
-        raise InvalidInputError(
-            f"«{item.name}» lleva serial: anota {unidades} serial{'es' if unidades != 1 else ''}, "
-            f"uno por unidad {verbo} (llegaron {len(serials)}).", code="serials_count_mismatch")
+        params = {"name": item.name, "unidades": unidades, "verbo": verbo, "llegaron": len(serials)}
+        if unidades == 1:
+            raise InvalidInputError("«{name}» lleva serial: anota {unidades} serial, uno por unidad {verbo} "
+                                    "(llegaron {llegaron}).", code="serials_count_mismatch", params=params)
+        raise InvalidInputError("«{name}» lleva serial: anota {unidades} seriales, uno por unidad {verbo} "
+                                "(llegaron {llegaron}).", code="serials_count_mismatch", params=params)
 
 
 async def _by_serial(db, organization_id, item_id, serials: list[str]) -> dict[str, WarehouseSerial]:
@@ -79,7 +84,17 @@ async def _by_serial(db, organization_id, item_id, serials: list[str]) -> dict[s
 
 
 def _donde(fila: WarehouseSerial) -> str:
-    return SERIAL_STATUSES.get(fila.status, fila.status).lower()
+    return lbl(SERIAL_STATUSES, fila.status, fila.status).lower()
+
+
+# «está en bodega», «está entregado a la obra»…: la frase entera, para traducirla.
+ESTADO_FRASE: dict[str, str] = {
+    SerialStatus.IN_STOCK: N_("está en bodega"),
+    SerialStatus.DELIVERED: N_("está entregado a la obra"),
+    SerialStatus.INSTALLED: N_("está instalado"),
+}
+# Lo que dice `_donde()` (la etiqueta del estado en minúscula), para el catálogo.
+_DONDE = (N_("en bodega"), N_("entregado a la obra"), N_("instalado"))
 
 
 async def receive(db: AsyncSession, *, organization_id, user, item: WarehouseItem, serials: list[str] | None,
@@ -89,12 +104,12 @@ async def receive(db: AsyncSession, *, organization_id, user, item: WarehouseIte
     limpios = clean_list(item, serials)
     if not limpios:
         return []
-    _check_count(item, limpios, whole_units(item, cantidad), "recibida")
+    _check_count(item, limpios, whole_units(item, cantidad), N_("recibida"))
     existentes = await _by_serial(db, organization_id, item.id, limpios)
     if existentes:
         s = next(iter(existentes.values()))
-        raise ConflictError(f"El serial {s.serial} de «{item.name}» ya está registrado ({_donde(s)}).",
-                            code="serial_already_registered")
+        raise ConflictError("El serial {serial} de «{name}» ya está registrado ({valor5}).",
+                            code="serial_already_registered", params={"serial": s.serial, "name": item.name, "valor5": _donde(s)})
     filas = [WarehouseSerial(organization_id=organization_id, item_id=item.id, serial=s,
                              status=SerialStatus.IN_STOCK, location_id=location_id,
                              created_by_user_id=user.id if user else None) for s in limpios]
@@ -108,13 +123,13 @@ async def deliver(db: AsyncSession, *, organization_id, user, item: WarehouseIte
                   cantidad, location_id, order, line) -> list[WarehouseSerial]:
     """Entrega de una orden: un serial por unidad entregada."""
     limpios = clean_list(item, serials)
-    _check_count(item, limpios, whole_units(item, cantidad), "entregada")
+    _check_count(item, limpios, whole_units(item, cantidad), N_("entregada"))
     existentes = await _by_serial(db, organization_id, item.id, limpios)
     for s in limpios:
         fila = existentes.get(s)
         if fila is not None and fila.status != SerialStatus.IN_STOCK:
-            raise ConflictError(f"El serial {s} de «{item.name}» no está en bodega: está {_donde(fila)}.",
-                                code="serial_not_in_stock")
+            raise ConflictError("El serial {s} de «{name}» no está en bodega: está {valor5}.",
+                                code="serial_not_in_stock", params={"s": s, "name": item.name, "valor5": _donde(fila)})
     ahora, filas = _now(), []
     for s in limpios:
         fila = existentes.get(s)
@@ -138,14 +153,14 @@ async def return_to_stock(db: AsyncSession, *, organization_id, user, item: Ware
     """Devolución: vuelven a bodega solo los seriales entregados a esa obra y
     que no se instalaron."""
     limpios = clean_list(item, serials)
-    _check_count(item, limpios, whole_units(item, cantidad), "devuelta")
+    _check_count(item, limpios, whole_units(item, cantidad), N_("devuelta"))
     existentes = await _by_serial(db, organization_id, item.id, limpios)
     for s in limpios:
         fila = existentes.get(s)
         if fila is None or fila.status != SerialStatus.DELIVERED or fila.project_id != project_id:
-            estado = "no está registrado" if fila is None else f"está {_donde(fila)}"
-            raise ConflictError(f"El serial {s} de «{item.name}» no salió para esta obra: {estado}.",
-                                code="serial_not_delivered_here")
+            estado = N_("no está registrado") if fila is None else ESTADO_FRASE.get(fila.status, _donde(fila))
+            raise ConflictError("El serial {s} de «{name}» no salió para esta obra: {estado}.",
+                                code="serial_not_delivered_here", params={"s": s, "name": item.name, "estado": estado})
     for s in limpios:
         fila = existentes[s]
         fila.status, fila.location_id, fila.project_id = SerialStatus.IN_STOCK, location_id, None
@@ -183,12 +198,13 @@ async def install(db: AsyncSession, *, organization_id, user, project, equipment
     if fila is None:
         c = candidatos[0]
         if c.status == SerialStatus.IN_STOCK:
-            motivo = "sigue en bodega: debe salir con una orden de salida para esta obra"
+            motivo = N_("sigue en bodega: debe salir con una orden de salida para esta obra")
         elif c.status == SerialStatus.INSTALLED:
-            motivo = "ya está instalado" + (" en esta obra" if c.project_id == project.id else " en otra obra")
+            motivo = N_("ya está instalado en esta obra") if c.project_id == project.id \
+                else N_("ya está instalado en otra obra")
         else:
-            motivo = "salió de bodega para otra obra"
-        raise ConflictError(f"El serial {c.serial} {motivo}.", code="serial_not_available_here")
+            motivo = N_("salió de bodega para otra obra")
+        raise ConflictError("El serial {serial} {motivo}.", code="serial_not_available_here", params={"serial": c.serial, "motivo": motivo})
     fila.status, fila.installed_equipment_id, fila.installed_at = SerialStatus.INSTALLED, equipment.id, _now()
     equipment.serial_number = fila.serial
     await db.flush()
@@ -264,7 +280,7 @@ async def serials_out(db: AsyncSession, organization_id, filas: list[WarehouseSe
         item = items.get(f.item_id)
         salida.append({
             "id": str(f.id), "serial": f.serial, "status": f.status,
-            "status_label": SERIAL_STATUSES.get(f.status, f.status),
+            "status_label": lbl(SERIAL_STATUSES, f.status, f.status),
             "item_id": str(f.item_id), "item_name": item.name if item else None,
             "sku": item.sku if item else None, "brand": item.brand if item else None,
             "manufacturer_part": item.manufacturer_part if item else None,
