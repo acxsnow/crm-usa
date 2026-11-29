@@ -152,7 +152,7 @@ add(
   li("La sesión dura hasta 14 días en el mismo navegador. Al salir con **Salir** se cierra."),
   li("Después de varios intentos fallidos el ingreso se bloquea por 15 minutos, aunque la contraseña esté bien. La pantalla lo dice («Demasiados intentos de ingreso. Espera 15 minutos…»): no sirve seguir probando claves; se espera o se usa **¿Olvidaste tu contraseña?**. Los intentos fallidos y los bloqueos quedan en la auditoría."),
   li("Si se pierde la señal, la aplicación no lo saca: espera a que vuelva."),
-  li("**Mi perfil** (en el menú, junto a **Salir**): cada uno corrige su propio nombre. El correo y el rol los cambia el Administrador en **Equipo**."),
+  li("**Mi perfil** (en el menú, junto a **Salir**): cada uno corrige su propio nombre y elige el idioma (sección 4.3). El correo y el rol los cambia el Administrador en **Equipo**."),
   h2("2.5 Usuarios de prueba"),
   p("Todos con la contraseña **ChangeMe123!** (cambiarla antes de usar datos reales):"),
   tabla(["Rol", "Usuario"], [
@@ -240,6 +240,12 @@ add(
   li("**En la firma del acta por enlace:** el cliente lee el aviso antes de firmar."),
   p("Cada autorización queda guardada con el texto exacto que vio el cliente, su versión, la fecha, la IP y, en el celular, la ubicación. El aviso dice qué datos se guardan, para qué, con quién se comparten, cuánto tiempo se conservan y qué derechos tiene el cliente."),
   ...fig("cliente_autorizacion"),
+  h2("4.3 Idioma: English o Español"),
+  p("La plataforma está en inglés por defecto y cada persona puede verla en español. El idioma es de cada usuario, no de la empresa: lo que uno elige no cambia lo que ven los demás."),
+  li("**Dónde se cambia:** con los botones **English** y **Español** en la barra superior, en el menú (junto a **Mi perfil** y **Salir**) o en **Mi perfil**. En la pantalla de ingreso también están, antes de entrar."),
+  li("**Queda guardado en su cuenta:** lo que elige con la sesión abierta vale en el celular y en el computador. En la pantalla de ingreso, sin sesión, solo queda en ese navegador."),
+  li("**Qué cambia:** menús, botones, mensajes de error, estados y etiquetas, y los formularios de los programas. Lo que alguien escribió (notas, nombres, motivos, textos propios de un programa) se muestra tal como se escribió."),
+  li("**Idioma del cliente:** en la ficha del cliente, **Editar**, campo **Idioma del cliente** (English o Español; los clientes nuevos quedan en English). Con ese idioma salen los términos y condiciones que el cliente lee y firma en el expediente (sección 7.4)."),
 );
 
 // --- 5 ---------------------------------------------------------------------------
@@ -298,7 +304,7 @@ add(
   li("Las fotos (identificación, panel o subpanel, título o decal…) se toman con la cámara o se suben del celular, con GPS y fecha."),
   h2("7.4 Términos y firma"),
   ...fig("formulario"),
-  p("En el último paso el cliente lee los términos y el **aviso de tratamiento de datos**, marca la autorización, escribe su nombre y firma con el dedo. La firma queda guardada con la fecha, la ubicación y la versión de los términos, y la autorización con el texto exacto del aviso. Antes de enviar se puede repetir."),
+  p("En el último paso el cliente lee los términos y el **aviso de tratamiento de datos**, marca la autorización, escribe su nombre y firma con el dedo. La firma queda guardada con la fecha, la ubicación y la versión de los términos, y la autorización con el texto exacto del aviso. Antes de enviar se puede repetir. Los términos salen en el **idioma del cliente** que tenga su ficha (sección 4.3), aunque el vendedor use la app en español."),
   h2("7.5 Enviar a revisión"),
   p("**Enviar a revisión** pasa el expediente a «Pendiente de aprobación» y ya no se puede editar. Si falta algo obligatorio, no deja enviar y dice qué falta."),
   p("Si Administración lo **devuelve**, llega un aviso con el motivo; el expediente aparece en Mi día para corregir y volver a enviar. Un expediente rechazado también se puede corregir y reenviar."),
