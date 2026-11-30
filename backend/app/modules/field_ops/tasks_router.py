@@ -49,6 +49,10 @@ async def create_task(
     current_user: User = Depends(require_permission("tasks.manage")),
 ):
     await get_workable_project(db, organization_id=organization_id, user=current_user, project_id=project_id)
+    from app.shared.ownership import require_in_org
+
+    await require_in_org(db, User, payload.assigned_user_id, organization_id, "El usuario no existe.",
+                         "user_not_found")
     task = Task(organization_id=organization_id, project_id=project_id, **payload.model_dump())
     db.add(task)
     await db.commit()
@@ -75,6 +79,10 @@ async def update_task(
 ):
     task = await _get_task_or_404(db, organization_id=organization_id, task_id=task_id, current_user=current_user)
     await get_workable_project(db, organization_id=organization_id, user=current_user, project_id=task.project_id)
+    from app.shared.ownership import require_in_org
+
+    await require_in_org(db, User, payload.assigned_user_id, organization_id, "El usuario no existe.",
+                         "user_not_found")
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(task, field, value)
     await db.commit()

@@ -261,16 +261,19 @@ async def customer_timeline(
     if not customer:
         raise NotFoundError("El cliente no existe.", code="customer_not_found")
 
-    cases = (
-        await db.execute(
-            select(Case)
-            .where(Case.customer_id == customer_id, Case.organization_id == organization_id)
-            .order_by(Case.created_at.desc())
-        )
-    ).scalars().all()
+    # El vendedor ve en la ficha solo sus expedientes, igual que en el resto de
+    # rutas de expediente (`cases.read_own`): antes salían también los de otros.
+    stmt_casos = select(Case).where(Case.customer_id == customer_id, Case.organization_id == organization_id)
+    from app.api.deps import get_effective_permissions
+
+    if "cases.read_all" not in get_effective_permissions(current_user):
+        stmt_casos = stmt_casos.where(Case.assigned_salesperson_id == current_user.id)
+    cases = (await db.execute(stmt_casos.order_by(Case.created_at.desc()))).scalars().all()
     await _attach_consent(db, [customer])
     activities = (
-        await db.execute(select(Activity).where(Activity.customer_id == customer_id).order_by(Activity.created_at.desc()))
+        await db.execute(select(Activity).where(Activity.customer_id == customer_id,
+                                                Activity.organization_id == organization_id)
+                         .order_by(Activity.created_at.desc()))
     ).scalars().all()
 
     return Customer360Response(
@@ -323,6 +326,13 @@ async def create_activity(
     organization_id: uuid.UUID = Depends(get_organization_id),
     current_user: User = Depends(require_permission("activities.manage")),
 ):
+    from app.modules.users.models import User as Usuario
+    from app.shared.ownership import require_in_org
+
+    await require_in_org(db, Customer, payload.customer_id, organization_id, "El cliente no existe.",
+                         "customer_not_found")
+    await require_in_org(db, Usuario, payload.owner_user_id, organization_id, "El usuario no existe.",
+                         "user_not_found")
     activity = Activity(organization_id=organization_id, **payload.model_dump())
     db.add(activity)
     await db.commit()

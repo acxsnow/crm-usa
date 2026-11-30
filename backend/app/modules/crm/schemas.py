@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.modules.cases.schemas import CaseResponse
 from app.modules.crm.models import ActivityType, CustomerStatus, CustomerType
@@ -36,11 +36,12 @@ class DataConsentNotice(BaseModel):
 # --- Customer ----------------------------------------------------------------
 
 class CustomerContactBase(BaseModel):
-    full_name: str
-    role_title: str | None = None
-    email: str | None = None
-    phone: str | None = None
-    preferred_contact_method: str | None = None
+    # Topes de cada columna: un valor más largo daba 500 en Postgres.
+    full_name: str = Field(min_length=1, max_length=255)
+    role_title: str | None = Field(default=None, max_length=150)
+    email: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=32)
+    preferred_contact_method: str | None = Field(default=None, max_length=50)
     is_primary: bool = False
 
 
@@ -56,10 +57,10 @@ class CustomerContactResponse(CustomerContactBase):
 class CustomerCreate(BaseModel):
     legal_name: str = Field(min_length=1, max_length=255)
     customer_type: CustomerType = CustomerType.individual
-    main_phone: str | None = None
-    email: str | None = None
-    website: str | None = None
-    billing_address: str | None = None
+    main_phone: str | None = Field(default=None, max_length=32)
+    email: str | None = Field(default=None, max_length=255)
+    website: str | None = Field(default=None, max_length=255)
+    billing_address: str | None = Field(default=None, max_length=500)
     tags: list[str] | None = None
     notes: str | None = None
     # Idioma de lo que se le envía y le firma al cliente (correos, SMS, acta).
@@ -70,17 +71,25 @@ class CustomerCreate(BaseModel):
 
 
 class CustomerUpdate(BaseModel):
-    legal_name: str | None = None
+    legal_name: str | None = Field(default=None, min_length=1, max_length=255)
     customer_type: CustomerType | None = None
-    main_phone: str | None = None
-    email: str | None = None
-    website: str | None = None
-    billing_address: str | None = None
+    main_phone: str | None = Field(default=None, max_length=32)
+    email: str | None = Field(default=None, max_length=255)
+    website: str | None = Field(default=None, max_length=255)
+    billing_address: str | None = Field(default=None, max_length=500)
     status: CustomerStatus | None = None
     tags: list[str] | None = None
     notes: str | None = None
     preferred_language: Literal["en", "es"] | None = None
     data_consent_accepted: bool = False
+
+    @field_validator("legal_name", "customer_type", "status", "preferred_language", mode="before")
+    @classmethod
+    def _sin_nulo(cls, v):
+        # Un nulo explícito en una columna obligatoria daba un 409 engañoso.
+        if v is None:
+            raise ValueError("Este dato es obligatorio.")
+        return v
 
 
 class CustomerResponse(BaseModel):

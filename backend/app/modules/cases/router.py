@@ -122,6 +122,14 @@ async def create_case(
     current_user: User = Depends(require_permission("cases.create")),
 ):
     """Abre el expediente de una puerta tocada."""
+    from app.modules.cases.models import Program
+    from app.modules.crm.models import Customer
+    from app.shared.ownership import require_in_org
+
+    await require_in_org(db, Customer, payload.customer_id, organization_id, "El cliente no existe.",
+                         "customer_not_found")
+    await require_in_org(db, Program, payload.program_id, organization_id, "Ese programa no existe.",
+                         "program_not_found")
     case = await case_service.create_case(
         db,
         organization_id=organization_id,
@@ -208,6 +216,16 @@ async def transition_case(
             case.approval_code = payload.approval_code.strip()
         if payload.application_number:
             case.application_number = payload.application_number.strip()
+    if payload.to_stage == "pending_approval":
+        # Enviar a revisión valida el formulario, el cliente, la firma y los
+        # documentos: eso lo hace solo `POST /cases/{id}/submit`. Primero se
+        # revisan el permiso y el dueño, para no contarle nada a quien no puede.
+        from app.shared.errors import ConflictError
+
+        case_service._require_stage_permission(
+            to_stage=payload.to_stage, actor_id=current_user.id,
+            actor_permissions=get_effective_permissions(current_user), case=case)
+        raise ConflictError("Para enviar a revisión usa «Enviar a revisión».", code="use_submit")
     case = await case_service.transition(
         db,
         case=case,
@@ -239,6 +257,10 @@ async def set_case_substatus(
     ),
 ):
     """Cambia el sub-estado sin mover de etapa. Es lo que usa la devolución."""
+    if payload.substatus == "pending_review":
+        from app.shared.errors import ConflictError
+
+        raise ConflictError("Para reenviar a revisión usa «Enviar a revisión».", code="use_submit")
     case = await case_service.get_case_or_404(
         db, organization_id=organization_id, case_id=case_id
     )

@@ -4,6 +4,7 @@ images (confirmed requirement — replaces the paper signature section on the
 current forms).
 """
 import base64
+import binascii
 import io
 from datetime import datetime, timezone
 
@@ -18,14 +19,33 @@ from app.modules.field_ops.catalogs import EQUIPMENT_TYPES
 from app.shared.i18n import N_, current_language, t, use_locale
 
 TITULO = N_("Acta de instalación y conformidad")
+PNG_HEADER = bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
 
 
 def decode_signature_png(signature_base64: str) -> bytes:
     """Accepts a data URL (data:image/png;base64,....) or bare base64 and
     returns raw PNG bytes."""
-    if "," in signature_base64 and signature_base64.strip().startswith("data:"):
-        signature_base64 = signature_base64.split(",", 1)[1]
-    return base64.b64decode(signature_base64)
+    from app.shared.errors import InvalidInputError
+
+    invalida = InvalidInputError("La firma no es válida. Firma de nuevo.", code="invalid_signature")
+    texto = (signature_base64 or "").strip()
+    if "," in texto and texto.startswith("data:"):
+        texto = texto.split(",", 1)[1]
+    try:
+        datos = base64.b64decode(texto, validate=True)
+    except (binascii.Error, ValueError):
+        raise invalida from None
+    # Con mala señal la firma puede llegar cortada: si no es un PNG que se pueda
+    # abrir, se rechaza aquí. Antes se guardaba y el PDF del acta nunca salía.
+    if not datos.startswith(PNG_HEADER) or len(datos) > 2_000_000:
+        raise invalida
+    try:
+        from PIL import Image
+
+        Image.open(io.BytesIO(datos)).verify()
+    except Exception:  # noqa: BLE001 — cualquier imagen que PIL no abra es una firma inválida
+        raise invalida from None
+    return datos
 
 
 def _tabla(filas, anchos, *, cabecera=True):

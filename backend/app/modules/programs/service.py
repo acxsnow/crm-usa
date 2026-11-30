@@ -384,6 +384,9 @@ async def version_problems(db, version: ProgramVersion) -> list[str]:
     claves = {c["key"] for p in definicion["steps"] for c in p["fields"]}
     if not definicion["steps"]:
         problemas.append("la versión no tiene pasos")
+    codigos = [p["code"] for p in definicion["steps"]]
+    for repetido in sorted({c for c in codigos if codigos.count(c) > 1}):
+        problemas.append(f"hay dos pasos con el código «{repetido}»")
     for paso in definicion["steps"]:
         if not paso["fields"]:
             problemas.append(f"el paso «{paso['title']}» no tiene campos")
@@ -453,7 +456,10 @@ async def add_step(db, *, organization_id, user, phase_id, data) -> WorkflowStep
     fase = await _owned(db, WorkflowPhase, phase_id, organization_id, "La fase no existe.", "phase_not_found")
     await _draft_version(db, organization_id, fase.version_id)
     codigo = _slug(data.get("code") or data["title"])
-    if any(p.code == codigo for p in fase.steps):
+    # El expediente busca el paso por su código en toda la versión: dos fases
+    # con un paso del mismo código dejaban un formulario imposible de enviar.
+    if (await db.execute(select(WorkflowStep.id).join(WorkflowPhase, WorkflowPhase.id == WorkflowStep.phase_id)
+                         .where(WorkflowPhase.version_id == fase.version_id, WorkflowStep.code == codigo))).first():
         raise ConflictError("Ya hay un paso con ese código en la fase.", code="step_code_taken")
     paso = WorkflowStep(organization_id=organization_id, phase_id=fase.id, code=codigo, title=data["title"],
                         description=data.get("description"), sort_order=len(fase.steps))

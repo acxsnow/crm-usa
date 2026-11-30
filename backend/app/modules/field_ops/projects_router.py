@@ -159,7 +159,12 @@ async def apply_checklist_template_to_project(
     organization_id: uuid.UUID = Depends(get_organization_id),
     current_user: User = Depends(require_permission("checklists.manage")),
 ):
-    await get_visible_project(db, organization_id=organization_id, user=current_user, project_id=project_id)
+    proyecto = await get_visible_project(db, organization_id=organization_id, user=current_user,
+                                         project_id=project_id)
+    # Con el acta cerrada (o la obra cancelada) no se agregan renglones nuevos.
+    from app.modules.field_ops.checklist import ensure_installation_open
+
+    ensure_installation_open(proyecto)
     items = await field_ops_service.apply_checklist_template(
         db,
         organization_id=organization_id,

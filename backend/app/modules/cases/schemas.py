@@ -1,6 +1,7 @@
 """Contratos de entrada y salida del expediente."""
 import uuid
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field, computed_field
 
@@ -15,7 +16,8 @@ class CaseCreateRequest(BaseModel):
     a quién pedirle datos."""
 
     stage_code: str = Field(description="Una de: " + ", ".join(sorted(stages.INITIAL_STAGES)))
-    source: str = "visit"
+    # Solo «visit»: «companycam» lo pone la importación, no una petición.
+    source: Literal["visit"] = "visit"
 
     address_street: str | None = Field(default=None, max_length=255)
     address_unit: str | None = Field(default=None, max_length=50)

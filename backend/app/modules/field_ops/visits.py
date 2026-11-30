@@ -335,6 +335,14 @@ async def cancel_project(db: AsyncSession, *, organization_id, user, project_id,
              "scheduled_date": project.scheduled_date.isoformat() if project.scheduled_date else None}
     project.status = ProjectStatus.cancelled
     project.cancelled_at = datetime.now(timezone.utc)
+    # El enlace de firma que se le mandó al cliente deja de servir.
+    from app.modules.field_ops.models import Attestation, CustomerSignatureToken
+
+    for token in (await db.execute(select(CustomerSignatureToken).join(
+            Attestation, Attestation.id == CustomerSignatureToken.attestation_id).where(
+            Attestation.project_id == project.id, CustomerSignatureToken.signed_at.is_(None),
+            CustomerSignatureToken.revoked_at.is_(None)))).scalars():
+        token.revoked_at = project.cancelled_at
     project.cancelled_by_user_id = user.id
     project.cancel_reason = motivo
     # Las salidas que no se han entregado se anulan con la obra (QA del 31 oct):

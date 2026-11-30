@@ -65,8 +65,15 @@ async def apply_checklist_template(
     if not template:
         raise InvalidInputError("La plantilla de checklist no existe.", code="checklist_template_not_found")
 
+    # Aplicar dos veces (doble toque) duplicaba cada renglón: lo que ya vino de
+    # esta plantilla no se vuelve a agregar.
+    ya = set((await db.execute(select(ProjectChecklistItem.source_template_item_id).where(
+        ProjectChecklistItem.project_id == project_id,
+        ProjectChecklistItem.source_template_item_id.is_not(None)))).scalars())
     items = []
     for template_item in template.items:
+        if template_item.id in ya:
+            continue
         item = ProjectChecklistItem(
             project_id=project_id,
             source_template_item_id=template_item.id,
@@ -285,6 +292,12 @@ async def upload_evidence(
     # para cobrar); con la obra cancelada no (QA de campo, 10 nov 2026).
     if proyecto.status == ProjectStatus.cancelled:
         raise ConflictError("La obra está cancelada; ya no se registra nada en ella.", code="project_cancelled")
+    if task_id is not None:
+        from app.modules.field_ops.models import Task
+
+        if (await db.execute(select(Task.id).where(Task.id == task_id, Task.project_id == project_id,
+                                                   Task.organization_id == organization_id))).first() is None:
+            raise InvalidInputError("Esa tarea no es de esta obra.", code="task_not_in_project")
 
     mime_type = (file.content_type or "").lower()
     if mime_type not in ALLOWED_EVIDENCE_MIME_TYPES:
@@ -426,6 +439,13 @@ async def _maybe_generate_pdf(db: AsyncSession, *, organization_id: uuid.UUID, p
     attestation.generated_at = datetime.now(timezone.utc)
 
 
+def _ensure_not_cancelled(project: Project) -> None:
+    """Un acta de una obra cancelada no se firma: ni el técnico, ni el cliente
+    en el celular, ni por el enlace que se le mandó antes de cancelar."""
+    if project.status == ProjectStatus.cancelled:
+        raise ConflictError("La obra está cancelada: el acta ya no se firma.", code="project_cancelled")
+
+
 async def technician_sign(
     db: AsyncSession, *, organization_id: uuid.UUID, actor_id: uuid.UUID, project_id: uuid.UUID, signature_base64: str,
 ) -> Attestation:
@@ -434,6 +454,7 @@ async def technician_sign(
     ).scalar_one_or_none()
     if not project:
         raise NotFoundError("El proyecto no existe.", code="project_not_found")
+    _ensure_not_cancelled(project)
 
     attestation = await _get_or_create_attestation(db, organization_id=organization_id, project_id=project_id)
     _ensure_not_signed(attestation.technician_signed_at, N_("El técnico ya firmó el acta."))
@@ -465,6 +486,7 @@ async def customer_sign(
     ).scalar_one_or_none()
     if not project:
         raise NotFoundError("El proyecto no existe.", code="project_not_found")
+    _ensure_not_cancelled(project)
 
     attestation = await _get_or_create_attestation(db, organization_id=organization_id, project_id=project_id)
     _ensure_not_signed(attestation.customer_signed_at, N_("El cliente ya firmó el acta."))
@@ -505,6 +527,7 @@ async def create_customer_signature_request(
     if not customer or not customer.email:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El cliente no tiene un correo registrado.")
     attestation = await _get_or_create_attestation(db, organization_id=organization_id, project_id=project_id)
+    _ensure_not_cancelled(project)
     _ensure_not_signed(attestation.customer_signed_at, N_("El cliente ya firmó el acta."))
     existing = (await db.execute(select(CustomerSignatureToken).where(CustomerSignatureToken.attestation_id == attestation.id))).scalar_one_or_none()
     now = datetime.now(timezone.utc)
@@ -574,6 +597,7 @@ async def get_public_signature_request(db: AsyncSession, *, raw_token: str) -> t
 async def public_customer_sign(db: AsyncSession, *, raw_token: str, customer_name: str, signature_base64: str,
                                 ip_address: str | None = None, user_agent: str | None = None) -> Attestation:
     token, attestation, project = await get_public_signature_request(db, raw_token=raw_token)
+    _ensure_not_cancelled(project)
     signature_bytes = decode_signature_png(signature_base64)
     attestation.customer_name = customer_name.strip()
     attestation.customer_signature_path = save_bytes(organization_id=token.organization_id, subfolder=f"projects/{project.id}/attestation", filename="customer_signature.png", data=signature_bytes)

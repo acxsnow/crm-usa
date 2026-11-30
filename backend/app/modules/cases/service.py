@@ -21,7 +21,7 @@ from app.modules.cases import stages
 from app.modules.cases.models import Case, CaseStageEvent
 from app.shared import events as domain_events
 from app.shared.audit import record_audit_event
-from app.shared.errors import ForbiddenError, InvalidInputError, NotFoundError
+from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
 from app.shared.normalize import normalize_address
 
 
@@ -322,6 +322,20 @@ async def import_case(
     return case, True
 
 
+async def _lock_stage(db: AsyncSession, case: Case) -> None:
+    """Bloquea la fila del expediente y confirma que nadie lo movió mientras
+    tanto. Dos «Aprobar» a la vez (doble clic, o dos personas) creaban dos obras
+    del mismo expediente; ahora el segundo espera y ve que ya cambió. Solo se
+    relee la etapa: lo que el llamador ya cambió en `case` se conserva."""
+    if case.id is None:
+        return
+    actual = (await db.execute(select(Case.stage_code, Case.substatus_code).where(Case.id == case.id)
+                               .with_for_update())).first()
+    if actual is not None and (actual[0], actual[1]) != (case.stage_code, case.substatus_code):
+        raise ConflictError("Alguien más acaba de cambiar este expediente. Recarga para ver cómo quedó.",
+                            code="case_changed")
+
+
 async def transition(
     db: AsyncSession,
     *,
@@ -343,6 +357,7 @@ async def transition(
     que cualquier llamador lo olvidara y se saltara el control sin enterarse
     (hallazgo SEG-07). Para migraciones y tareas del sistema se pasa
     `stages.SYSTEM_ACTOR`."""
+    await _lock_stage(db, case)
     desde = case.stage_code
     _require_stage_permission(
         to_stage=to_stage, actor_id=actor_id, actor_permissions=actor_permissions, case=case
@@ -435,6 +450,7 @@ async def set_substatus(
     vendedor y el sub-estado pasa a `returned`, pero la etapa sigue siendo
     `pending_approval`. Si retrocediera de etapa, el contador de días de
     aprobación se reiniciaría y el reporte de tiempos mentiría."""
+    await _lock_stage(db, case)
     _require_stage_permission(
         to_stage=case.stage_code,
         actor_id=actor_id,

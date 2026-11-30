@@ -30,7 +30,7 @@ from app.modules.crm import privacy
 from app.modules.programs import engine
 from app.shared import events as domain_events
 from app.shared.audit import record_audit_event
-from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
+from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
 from app.shared.normalize import normalize_address, normalize_phone
 
 RESULT_TO_STAGE = {"no_contact": "no_contact", "not_interested": "not_interested",
@@ -175,6 +175,22 @@ async def list_visits(db, case: Case) -> list[CaseStepSubmission]:
 # Programa (D2.4)
 # ---------------------------------------------------------------------------
 
+async def _require_zone_allows(db, *, organization_id, user, program_id, zone_id=None) -> None:
+    """Un vendedor con zonas asignadas solo vende los programas (y zonas) que
+    tiene; sin zonas, cualquiera publicado. Antes solo lo filtraba la pantalla."""
+    from app.modules.cases.models import ProgramZone
+    from app.modules.programs.models import ZoneAssignment
+
+    filas = (await db.execute(select(ProgramZone.id, ProgramZone.program_id).join(
+        ZoneAssignment, ZoneAssignment.zone_id == ProgramZone.id).where(
+        ZoneAssignment.user_id == user.id, ZoneAssignment.organization_id == organization_id,
+        ProgramZone.active.is_(True)))).all()
+    if not filas:
+        return
+    if program_id not in {p for _, p in filas} or (zone_id and zone_id not in {z for z, _ in filas}):
+        raise ForbiddenError("Ese programa o esa zona no está entre tus zonas asignadas.", code="program_not_in_zones")
+
+
 async def set_program(db, *, organization_id, user, case_id, program_id, zone_id=None) -> Case:
     from app.modules.cases.models import ProgramZone
     from app.modules.programs import service as programs
@@ -199,6 +215,8 @@ async def set_program(db, *, organization_id, user, case_id, program_id, zone_id
         if zona is None or zona.organization_id != organization_id or zona.program_id != programa.id:
             raise InvalidInputError("La zona no es de ese programa.", code="invalid_zone")
         case.zone_id = zona.id
+    await _require_zone_allows(db, organization_id=organization_id, user=user, program_id=programa.id,
+                               zone_id=zone_id)
     await case_service.set_case_programs(db, case, primary_id=programa.id)
     case.program_version_id = version.id
     await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
@@ -452,7 +470,12 @@ async def _apply_bindings(db, case: Case, campos: dict, respuestas: dict) -> Non
         if not destino or valor in engine.EMPTY:
             continue
         tabla, columna = destino.split(".", 1)
-        (cliente_datos if tabla == "customer" else direccion)[columna] = str(valor).strip()
+        texto = str(valor).strip()
+        # Recortado al tamaño de la columna: una dirección o un correo más largo
+        # daba 500 en Postgres al guardar el paso.
+        col = (Customer if tabla == "customer" else Case).__table__.c.get(columna)
+        largo = getattr(col.type, "length", None) if col is not None else None
+        (cliente_datos if tabla == "customer" else direccion)[columna] = texto[:largo] if largo else texto
 
     for columna, valor in direccion.items():
         setattr(case, columna, valor)
@@ -665,6 +688,17 @@ async def submit(db, *, organization_id, user, case_id) -> Case:
                                 params={"mal": params["mal"]})
     if case.customer_id is None:
         raise InvalidInputError("Falta el cliente: completa sus datos.", code="customer_required")
+    if any(c["type"] == "terms_checkbox" for st in definicion["steps"] for c in st["fields"]):
+        # La casilla del paso no basta: tiene que existir la firma de los términos
+        # (con su constancia de datos), y cubrir los programas que el expediente
+        # tiene hoy. Antes se podía completar el paso con una imagen subida.
+        firma = (await db.execute(select(CaseTermsAcceptance).where(CaseTermsAcceptance.case_id == case.id)
+                                  .order_by(CaseTermsAcceptance.accepted_at.desc()))).scalars().first()
+        if firma is None:
+            raise InvalidInputError("Falta la firma del cliente en los términos.", code="terms_not_signed")
+        if firma.program_codes is not None and set(await _program_codes(db, case)) - set(firma.program_codes):
+            raise InvalidInputError("Se agregó un programa después de la firma: el cliente debe firmar de nuevo.",
+                                    code="terms_sign_again")
     from app.modules.cases.documents import unresolved
 
     if (await unresolved(db, case))["rejected"]:

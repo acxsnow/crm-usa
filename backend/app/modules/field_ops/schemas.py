@@ -53,6 +53,13 @@ class ProjectUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     notes: str | None = None
 
+    @field_validator("title", mode="before")
+    @classmethod
+    def _titulo_no_nulo(cls, v):
+        if v is None:
+            raise ValueError("El título es obligatorio.")
+        return v
+
 
 class ProjectResponse(AddressSchema):
     id: uuid.UUID
@@ -170,7 +177,14 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
-    title: str | None = None
+    title: str | None = Field(default=None, min_length=1, max_length=255)
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def _titulo_no_nulo(cls, v):
+        if v is None:
+            raise ValueError("El título es obligatorio.")
+        return v
     description: str | None = None
     status: TaskStatus | None = None
     assigned_user_id: uuid.UUID | None = None

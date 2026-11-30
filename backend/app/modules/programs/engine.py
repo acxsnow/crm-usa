@@ -51,10 +51,18 @@ def check_condition(condition: dict) -> str | None:
     return None
 
 
+def _escalar(v) -> bool:
+    return isinstance(v, (str, int, float, bool)) or v is None
+
+
 def condition_met(condition: dict | None, answers: dict) -> bool:
     if not condition:
         return True
     valor = answers.get(condition.get("field"))
+    # Una respuesta con forma rara (un objeto, o una lista de objetos) no cumple
+    # ninguna condición; antes `in` y `set()` daban 500 al abrir el formulario.
+    if isinstance(valor, dict) or (isinstance(valor, list) and not all(_escalar(x) for x in valor)):
+        return False
     if "eq" in condition:
         objetivo = condition["eq"]
         return objetivo in valor if isinstance(valor, list) else valor == objetivo
@@ -75,21 +83,30 @@ def validate_value(field: dict, value) -> str | None:
     opciones = {o["value"] for o in (field.get("options") or [])}
 
     if tipo in ("integer", "decimal"):
+        if not _escalar(value) or isinstance(value, bool):
+            return t("Debe ser un número.")
         try:
             numero = Decimal(str(value))
         except (InvalidOperation, ValueError):
             return t("Debe ser un número.")
+        if not numero.is_finite():
+            return t("Debe ser un número.")
         if tipo == "integer" and numero != numero.to_integral_value():
             return t("Debe ser un número entero.")
-        if reglas.get("min") is not None and numero < Decimal(str(reglas["min"])):
+        try:
+            minimo = Decimal(str(reglas["min"])) if reglas.get("min") is not None else None
+            maximo = Decimal(str(reglas["max"])) if reglas.get("max") is not None else None
+        except (InvalidOperation, ValueError):
+            minimo = maximo = None  # regla mal escrita en la versión: no se aplica
+        if minimo is not None and numero < minimo:
             return t("Debe ser al menos {minimo}.", minimo=reglas["min"])
-        if reglas.get("max") is not None and numero > Decimal(str(reglas["max"])):
+        if maximo is not None and numero > maximo:
             return t("Debe ser como máximo {maximo}.", maximo=reglas["max"])
     elif tipo == "single_select":
-        if value not in opciones:
+        if not _escalar(value) or value not in opciones:
             return t("Elige una de las opciones.")
     elif tipo == "multi_select":
-        if not isinstance(value, list) or not set(value) <= opciones:
+        if not isinstance(value, list) or not all(_escalar(x) for x in value) or not set(value) <= opciones:
             return t("Elige entre las opciones.")
         excluyentes = set(reglas.get("exclusive") or [])
         if excluyentes & set(value) and len(value) > 1:
@@ -113,7 +130,12 @@ def validate_value(field: dict, value) -> str | None:
         if value is not True:
             return t("Hay que aceptar la autorización y los términos.")
     elif tipo in ("text", "textarea", "email", "phone"):
+        if not _escalar(value) or isinstance(value, bool):
+            return t("Escribe un texto.")
         texto = str(value).strip()
+        if not isinstance(reglas.get("min_length"), (int, type(None))) or not isinstance(
+                reglas.get("max_length"), (int, type(None))):
+            reglas = {k: v for k, v in reglas.items() if k not in ("min_length", "max_length")}
         if reglas.get("min_length") and len(texto) < reglas["min_length"]:
             return t("Escribe al menos {minimo} caracteres.", minimo=reglas["min_length"])
         if reglas.get("max_length") and len(texto) > reglas["max_length"]:

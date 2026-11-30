@@ -63,7 +63,9 @@ async def technician_monitor(
         response=response,
     )
 
-    today = date.today()
+    from app.modules.field_ops.clock import org_today
+
+    today = await org_today(db, organization_id)  # el día de la organización, no el UTC del servidor
     now = datetime.now(timezone.utc)
     rows: list[TechnicianMonitorRow] = []
     for tech in technicians:

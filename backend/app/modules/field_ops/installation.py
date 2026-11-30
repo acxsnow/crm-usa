@@ -194,9 +194,19 @@ async def _record_assignment(db, *, project: Project, technician_id: uuid.UUID, 
 
     from app.modules.field_ops.models import ProjectTechnicianAssignment
 
+    # Bloquea la obra: dos toques seguidos al rotar (o un reintento con mala
+    # señal) dejaban dos asignaciones abiertas.
+    await db.execute(select(Project.id).where(Project.id == project.id).with_for_update())
     abierto = (await db.execute(select(ProjectTechnicianAssignment).where(
         ProjectTechnicianAssignment.project_id == project.id,
         ProjectTechnicianAssignment.ended_on.is_(None)))).scalars().first()
+    anterior = project.primary_technician_user_id
+    if abierto is None and anterior is not None and anterior != technician_id:
+        # Obra creada a mano con técnico, sin fila de historial: el anterior
+        # queda registrado (en solo lectura) en vez de perder la obra.
+        db.add(ProjectTechnicianAssignment(organization_id=project.organization_id, project_id=project.id,
+                                           technician_user_id=anterior, started_on=starts_on, ended_on=starts_on,
+                                           assigned_by_user_id=user.id))
     if abierto is not None and abierto.technician_user_id == technician_id:
         if not await db.scalar(select(ProjectTechnicianAssignment.id).where(
                 ProjectTechnicianAssignment.project_id == project.id,

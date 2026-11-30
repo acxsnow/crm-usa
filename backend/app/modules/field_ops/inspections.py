@@ -33,7 +33,7 @@ def inspection_queue_stmt(organization_id) -> Select:
     def ultima(columna):
         return (
             select(columna).where(Inspection.project_id == Project.id)
-            .order_by(Inspection.scheduled_for.desc(), Inspection.created_at.desc())
+            .order_by(Inspection.created_at.desc())
             .limit(1).correlate(Project).scalar_subquery()
         )
 
@@ -56,7 +56,7 @@ async def inspections_of(db: AsyncSession, project_id: uuid.UUID) -> list[Inspec
             await db.execute(
                 select(Inspection)
                 .where(Inspection.project_id == project_id)
-                .order_by(Inspection.scheduled_for, Inspection.created_at)
+                .order_by(Inspection.created_at)
             )
         ).scalars().all()
     )
@@ -166,8 +166,14 @@ async def record_inspection_result(
     else:
         # El efecto de la transición reabre el proyecto, así el camino manual y
         # este terminan igual.
-        await advance_case(db, project=project, to_stage="ready_to_install", user=user,
-                           reason=f"Inspección fallida: {inspeccion.observations}")
+        movio = await advance_case(db, project=project, to_stage="ready_to_install", user=user,
+                                   reason=f"Inspección fallida: {inspeccion.observations}")
+        if not movio and (await case_for_project(db, project)).stage_code != "inspection_pending":
+            # El expediente no estaba en «Inspección pendiente» (p. ej. ya en
+            # cobro, cuando el programa pidió la inspección después): la obra se
+            # reabre igual para el re-trabajo, sin mover el expediente.
+            reopen_project(project, reason=f"Inspección fallida: {inspeccion.observations}", actor_id=user.id,
+                           db=db)
     await db.commit()
 
     domain_events.emit(

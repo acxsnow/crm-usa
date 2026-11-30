@@ -14,6 +14,19 @@ async def _login(app_client, email, password="SuperSecret123"):
     return {"Authorization": f"Bearer {resp.json()['access_token']}"}
 
 
+async def _a_revision(db, case_id):
+    """Pasa el expediente a «Pendiente de aprobación» como lo haría `submit`.
+    Desde el 29 nov la ruta genérica ya no lo permite (409 `use_submit`)."""
+    import uuid as _uuid
+
+    from app.modules.cases import service as case_service
+    from app.modules.cases import stages
+
+    caso = await db.get(case_service.Case, _uuid.UUID(case_id))
+    await case_service.transition(db, case=caso, to_stage="pending_approval", actor_id=None,
+                                  actor_permissions=stages.SYSTEM_ACTOR)
+
+
 def _puerta(**extra):
     payload = {
         "stage_code": "no_contact",
@@ -170,9 +183,9 @@ async def test_the_salesperson_sends_the_case_to_review(app_client, active_sales
         json={"to_stage": "pending_approval"},
         headers=headers,
     )
-    assert resp.status_code == 200, resp.text
-    assert resp.json()["stage_code"] == "pending_approval"
-    assert resp.json()["submitted_at"] is not None
+    # Mandar a revisión es solo por «Enviar» (`/submit`), que valida el formulario.
+    assert resp.status_code == 409, resp.text
+    assert resp.json()["code"] == "use_submit"
 
 
 async def test_a_forbidden_transition_is_rejected_with_a_readable_message(
@@ -253,7 +266,7 @@ async def test_the_stage_catalog_is_exposed_for_the_frontend(app_client, active_
 # SEG-07: separación entre vender y aprobar
 # ---------------------------------------------------------------------------
 
-async def test_a_salesperson_cannot_approve_their_own_case(app_client, active_salesperson_user):
+async def test_a_salesperson_cannot_approve_their_own_case(app_client, db, active_salesperson_user):
     """El hallazgo SEG-07. El vendedor manda a revisión y ahí se detiene: quien
     aprueba es Administración. Si esto se rompe, el vendedor se aprueba sus
     propias ventas y el flujo del cliente deja de significar nada."""
@@ -264,12 +277,7 @@ async def test_a_salesperson_cannot_approve_their_own_case(app_client, active_sa
         )
     ).json()
 
-    enviado = await app_client.post(
-        f"/api/v1/cases/{creado['id']}/transition",
-        json={"to_stage": "pending_approval"},
-        headers=headers,
-    )
-    assert enviado.status_code == 200, enviado.text
+    await _a_revision(db, creado["id"])
 
     for etapa in ("approved", "rejected", "on_hold"):
         resp = await app_client.post(
@@ -281,7 +289,7 @@ async def test_a_salesperson_cannot_approve_their_own_case(app_client, active_sa
         assert resp.json()["code"] == "stage_not_allowed_for_role"
 
 
-async def test_admin_staff_can_approve(app_client, active_admin_staff_user, active_salesperson_user):
+async def test_admin_staff_can_approve(app_client, db, active_admin_staff_user, active_salesperson_user):
     """El contrapeso: quien sí tiene el permiso pasa.
 
     Lleva cliente porque aprobar dispara la creación del proyecto de
@@ -299,11 +307,7 @@ async def test_admin_staff_can_approve(app_client, active_admin_staff_user, acti
             headers=del_vendedor,
         )
     ).json()
-    await app_client.post(
-        f"/api/v1/cases/{creado['id']}/transition",
-        json={"to_stage": "pending_approval"},
-        headers=del_vendedor,
-    )
+    await _a_revision(db, creado["id"])
 
     de_admin = await _login(app_client, "admin-staff@acme-demo.com")
     resp = await app_client.post(
