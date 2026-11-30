@@ -85,7 +85,9 @@ export function ShiftGate() {
   }, []);
 
   // Sin turno de la malla, el «no puedo iniciar» vale por ese día.
-  const turnoId = me ? me.shift?.id ?? `sin-turno-${me.server_time.slice(0, 10)}` : null;
+  // Con el id de la persona: en un celular compartido, que uno se salte la
+  // ventana no debe saltársela al siguiente que entre ese día.
+  const turnoId = me && user ? `${user.id}.${me.shift?.id ?? `sin-turno-${me.server_time.slice(0, 10)}`}` : null;
   useEffect(() => {
     if (!turnoId) return;
     try { setSalto(sessionStorage.getItem(SALTO_KEY + turnoId)); } catch { setSalto(null); }

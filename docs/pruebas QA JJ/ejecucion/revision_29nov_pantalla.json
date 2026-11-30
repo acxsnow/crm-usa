@@ -1,0 +1,83 @@
+{
+ "REV-TURNO-SIN-SENAL": [
+  {
+   "check": "Al entrar aparece la ventana de INICIAR TURNO",
+   "ok": true,
+   "dato": "☰\nMenu\nQ\n\nMonday, November 30, 2026\n\nGood morning, QA ✦\n\nHere's what's happening today in your operation.\n\n♙\nCUSTOMERS\n144\nTotal in your book\n▣\nJOBS IN PROGRESS\n0\nPlanned, scheduled or active\nQuick ac"
+  },
+  {
+   "check": "Sin señal, el inicio queda en la cola del celular",
+   "ok": true,
+   "dato": "['connectivity_lost', 'clock_in']"
+  },
+  {
+   "check": "Sin señal, la ventana se cierra y deja usar la app",
+   "ok": true,
+   "dato": "☰\nMenu\nQ\n\nMonday, November 30, 2026\n\nGood morning, QA ✦\n\nHere's what's happening today in your operation.\n\n♙\nCUSTOMERS\n144\nTotal in your book\n▣\nJOBS IN PROGRESS\n0\nPlanned, scheduled or active\nQuick ac"
+  },
+  {
+   "check": "Al volver la señal, la cola se vacía",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "El servidor recibió UN turno abierto",
+   "ok": true,
+   "dato": "{\"id\": \"1a88eed3-4446-4175-a686-3748ecf0b966\", \"user_id\": \"a1d6e48e-d8f0-4fb5-a733-4b48bd263766\", \"shift_id\": null, \"work_date\": \"2026-11-30\", \"status\": \"open\", \"clock_in_at\": \"2026-11-30T05:37:16.081"
+  },
+  {
+   "check": "Ya no pide iniciar turno",
+   "ok": true,
+   "dato": "False"
+  }
+ ],
+ "REV-FORMULARIO-SENAL-LENTA": [
+  {
+   "check": "Se abre una visita para el formulario",
+   "ok": true,
+   "dato": "{\"outcome\":\"created\",\"case\":{\"id\":\"d88fdd66-8375-4cf2-b63a-84c3878a80f3\",\"case_number\":\"CASE-2026-0127\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage_label\":\"New lead\",\"subst"
+  },
+  {
+   "check": "El paso abierto tiene campos de texto",
+   "ok": true,
+   "dato": "3"
+  },
+  {
+   "check": "Lo escrito mientras se guardaba sigue en pantalla",
+   "ok": true,
+   "dato": "8185550199"
+  },
+  {
+   "check": "Doble toque en un paso: los botones se bloquean mientras guarda",
+   "ok": true,
+   "dato": "1"
+  }
+ ],
+ "REV-CELULAR-COMPARTIDO": [
+  {
+   "check": "Ana ve su nombre",
+   "ok": true,
+   "dato": "☰\nMenu\nQ\n\nMonday, November 30, 2026\n\nGood morning, QA ✦\n\nHere's what's happening today in your operation.\n\n♙\nCUSTOMERS\n145\nTotal in your book\n▣\nJOBS I"
+  },
+  {
+   "check": "Beto nunca ve el nombre de Ana tras cambiar de sesión",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "A Beto le aparece SU ventana de turno, con su nombre",
+   "ok": true,
+   "dato": "QA Técnico Beto"
+  },
+  {
+   "check": "Beto sin señal: su ventana se cierra",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Ana, que no ha marcado, vuelve a ver SU ventana de turno",
+   "ok": false,
+   "dato": "(sin ventana)"
+  }
+ ]
+}
