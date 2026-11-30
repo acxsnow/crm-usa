@@ -267,6 +267,7 @@ VISIT_RESULTS = {
     "no_contact": N_("No abrió"),
     "not_interested": N_("No le interesa"),
     "not_eligible": N_("No califica"),
+    "cancelled": N_("Registro cancelado"),
     "opened": N_("Abrió y sigue"),
 }
 

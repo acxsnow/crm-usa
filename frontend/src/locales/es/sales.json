@@ -45,7 +45,8 @@
       "no_contact": "No abrió",
       "no_contactHint": "Volver otro día",
       "not_interested": "No le interesa",
-      "not_eligible": "No califica"
+      "not_eligible": "No califica",
+      "cancelled": "Registro cancelado"
     },
     "outcome": {
       "created": "Visita registrada.",
@@ -70,7 +71,13 @@
     "notes": "Notas (opcional)",
     "notesPlaceholder": "Perro en el patio, volver después de las 5",
     "question": "¿Qué pasó en la puerta?",
-    "needAddress": "Escribe la dirección para registrar la visita."
+    "needAddress": "Escribe la dirección para registrar la visita.",
+    "cancelRecord": "Cancelar registro",
+    "cancelTitle": "Cancelar este registro",
+    "cancelHint": "El registro quedará detenido y no continuará al formulario.",
+    "cancelReason": "Motivo de cancelación",
+    "cancelPlaceholder": "Escribe por qué no se continuará…",
+    "confirmCancel": "Guardar cancelación"
   },
   "approval": {
     "sentToday": "Enviado hoy",
@@ -180,6 +187,7 @@
     "rejectedFallback": "sin motivo",
     "rejectedDocs": "Documentos rechazados: súbelos de nuevo",
     "alreadySent": "Ya está enviado; se corrige si Administración lo devuelve.",
+    "manualImported": "Modo de completar datos importados: puedes agregar información del CRM. Los datos originales de CompanyCam no se modifican.",
     "unsavedChanges": "Tiene cambios sin guardar",
     "send": "Enviar",
     "sentNotice": "Enviado a revisión. Administración lo revisa y te avisa si hay que corregir.",
@@ -247,6 +255,9 @@
     "termsTitle": "Términos y firma",
     "terms": " · términos {{version}}",
     "answers": "Lo que respondió el cliente",
+    "manualDataTitle": "Completar datos del CRM",
+    "manualDataHint": "Agrega manualmente la información que no vino de CompanyCam. El expediente no se envía ni se firma desde aquí.",
+    "completeImported": "Completar datos manualmente",
     "history": "Historial",
     "gpsMark": " · marca GPS",
     "reviewedBy": "Revisó {{name}}",

@@ -174,6 +174,7 @@ export function CaseFormPage() {
   if (!form || !evaluacion) return null;
 
   const c = form.case;
+  const puedeCompletarManual = form.editable || Boolean(form.manual_editable);
   const media: MediaSupport = {
     upload: async (key, file) => {
       const id = await uploadCaseFile(caseId!, key, file, geo.coords);
@@ -208,7 +209,7 @@ export function CaseFormPage() {
         <header className="acta-header">
           <div className="acta-title-row">
             <h1 className="acta-title">{(answers["customer.full_name"] as string) || c.address_street || t("form.projectFallback")}</h1>
-            <span className={`billing-chip ${form.editable ? "is-draft" : "is-paid"}`}>{c.stage_label}</span>
+            <span className={`billing-chip ${puedeCompletarManual ? "is-draft" : "is-paid"}`}>{c.stage_label}</span>
           </div>
           <dl className="acta-meta">
             <div><dt>{t("common.project")}</dt><dd className="acta-data">{c.case_number}</dd></div>
@@ -226,7 +227,8 @@ export function CaseFormPage() {
               ))}</ul>
             </div>
           )}
-          {!form.editable && <p className="acta-note">{t("form.alreadySent")}</p>}
+          {!form.editable && !form.manual_editable && <p className="acta-note">{t("form.alreadySent")}</p>}
+          {form.manual_editable && <p className="acta-note">{t("form.manualImported")}</p>}
         </header>
 
         <ol className="preview-steps sales-steps">
@@ -234,12 +236,12 @@ export function CaseFormPage() {
             <li key={s.code}>
               <button type="button" className={`${s.code === actual ? "is-on" : ""}${listo ? " is-complete" : ""}`}
                 title={sinGuardar.has(s.code) ? t("form.unsavedChanges") : undefined}
-                onClick={() => form.editable ? guardar.mutate(s.code) : setPaso(s.code)}>
+                onClick={() => puedeCompletarManual ? guardar.mutate(s.code) : setPaso(s.code)}>
                 {listo ? "✓" : n + 1}<span>{s.title}</span>
               </button>
             </li>
           ); })}
-          <li><button type="button" className={actual === REVIEW ? "is-on" : ""} onClick={() => form.editable ? guardar.mutate(REVIEW) : setPaso(REVIEW)}>
+          <li><button type="button" className={actual === REVIEW ? "is-on" : ""} onClick={() => puedeCompletarManual ? guardar.mutate(REVIEW) : setPaso(REVIEW)}>
             {evaluacion.can_submit && sinGuardar.size === 0 ? "✓" : "→"}<span>{t("form.send")}</span></button></li>
         </ol>
 
@@ -265,7 +267,7 @@ export function CaseFormPage() {
             {direccionLista && (
               <div className="sales-address-known" role="status">
                 <span><strong>{t("form.visitAddress")}</strong> {direccionTexto}</span>
-                {form.editable && (
+                {puedeCompletarManual && (
                   <button type="button" className="acta-btn is-quiet" onClick={() => setEditarDireccion(true)}>{t("form.change")}</button>
                 )}
               </div>
@@ -278,9 +280,9 @@ export function CaseFormPage() {
               if (direccionLista) fields = fields.filter((f) => !camposDireccion.includes(f.key));
               return { ...st, fields, ...(esAutorizacion && form.terms ? { title: t("form.otherData"), hideIfEmpty: true } : {}) };
             }) }}
-              answers={answers} stepCode={actual} media={media} disabled={!form.editable}
+              answers={answers} stepCode={actual} media={media} disabled={!puedeCompletarManual}
               onChange={cambiar} />
-            {form.editable && avisoFaltan === actual && faltanAqui.length > 0 && (
+            {puedeCompletarManual && avisoFaltan === actual && faltanAqui.length > 0 && (
               <div className="sales-missing" role="alert">
                 <strong>{t("form.missing", { count: faltanAqui.length })}</strong>
                 <span>{faltanAqui.map((m) => m.label).join(", ")}.</span>
@@ -290,7 +292,7 @@ export function CaseFormPage() {
                 </button>
               </div>
             )}
-            {form.editable && (
+            {puedeCompletarManual && (
               <div className="sales-nav">
                 <button type="button" className="acta-btn is-quiet" disabled={idx <= 0} onClick={() => guardar.mutate(pasos[idx - 1]?.code ?? null)}>{t("form.previous")}</button>
                 <button type="button" className="acta-btn is-primary" disabled={guardar.isPending} onClick={guardarYSeguir}>

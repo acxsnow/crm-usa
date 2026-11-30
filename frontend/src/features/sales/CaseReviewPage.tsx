@@ -137,6 +137,15 @@ export function CaseReviewPage() {
               canEdit={hasPermission("cases.review")} onDone={refrescar} />}
             {importado && <ImportedFiles caseId={caseId!} />}
             {importado && <ImportedNotes caseId={caseId!} />}
+            {importado && hasPermission("cases.review") && form && (
+              <section className="review-section">
+                <h2>{t("caseReview.manualDataTitle")}</h2>
+                <p className="acta-note">{t("caseReview.manualDataHint")}</p>
+                <Link to={`/cases/${caseId}/form`} className="acta-btn is-primary">
+                  {t("caseReview.completeImported")}
+                </Link>
+              </section>
+            )}
 
             {sinFormulario && (
               <p className="acta-note">{t("caseReview.noForm")}{proyecto ? t("caseReview.noFormProject") : ""}.</p>

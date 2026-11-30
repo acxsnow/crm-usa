@@ -46,6 +46,11 @@
 .sales-result:hover:not(:disabled) { border-color: var(--ink-soft); }
 .sales-result:disabled { opacity: 0.45; cursor: not-allowed; }
 .sales-result:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.sales-cancel-link { margin-top: 1rem; border: 0; background: transparent; color: var(--red-dark); text-decoration: underline; cursor: pointer; font: inherit; }
+.sales-cancel-link:disabled { opacity: 0.45; cursor: not-allowed; }
+.sales-cancel-box { display: grid; gap: 0.6rem; margin-top: 1rem; padding: 1rem; border: 1px solid var(--red); border-radius: 12px; background: var(--red-wash); }
+.sales-cancel-box p { margin: 0; color: var(--ink-soft); font-size: 0.9rem; }
+.sales-cancel-box textarea { width: 100%; resize: vertical; }
 
 .sales-form .acta { padding-bottom: 1.4rem; }
 .sales-steps { margin-top: 0.4rem; }

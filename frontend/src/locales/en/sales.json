@@ -45,7 +45,8 @@
       "no_contact": "No answer",
       "no_contactHint": "Come back another day",
       "not_interested": "Not interested",
-      "not_eligible": "Not eligible"
+      "not_eligible": "Not eligible",
+      "cancelled": "Registration cancelled"
     },
     "outcome": {
       "created": "Visit logged.",
@@ -70,7 +71,13 @@
     "notes": "Notes (optional)",
     "notesPlaceholder": "Dog in the yard, come back after 5",
     "question": "What happened at the door?",
-    "needAddress": "Type the address to log the visit."
+    "needAddress": "Type the address to log the visit.",
+    "cancelRecord": "Cancel registration",
+    "cancelTitle": "Cancel this registration",
+    "cancelHint": "The registration will stop and will not continue to the application form.",
+    "cancelReason": "Cancellation reason",
+    "cancelPlaceholder": "Write why you will not continue…",
+    "confirmCancel": "Save cancellation"
   },
   "approval": {
     "sentToday": "Sent today",
@@ -180,6 +187,7 @@
     "rejectedFallback": "no reason",
     "rejectedDocs": "Rejected documents: upload them again",
     "alreadySent": "It's already sent; it gets fixed if the office sends it back.",
+    "manualImported": "Imported-data completion mode: you can add CRM information. Original CompanyCam data is not changed.",
     "unsavedChanges": "Has unsaved changes",
     "send": "Send",
     "sentNotice": "Sent for review. The office reviews it and lets you know if something needs fixing.",
@@ -247,6 +255,9 @@
     "termsTitle": "Terms & signature",
     "terms": " · terms {{version}}",
     "answers": "Customer's answers",
+    "manualDataTitle": "Complete CRM data",
+    "manualDataHint": "Add information that did not come from CompanyCam. This does not submit or sign the project.",
+    "completeImported": "Complete data manually",
     "history": "History",
     "gpsMark": " · GPS stamp",
     "reviewedBy": "Reviewed by {{name}}",

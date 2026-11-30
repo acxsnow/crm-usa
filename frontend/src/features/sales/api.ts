@@ -28,6 +28,8 @@ export interface CaseForm {
   consent: ConsentNotice | null;
   acceptance: { id: string; customer_name: string; accepted_at: string; terms_version: string | null } | null;
   editable: boolean;
+  /** Administración puede completar datos nuevos de un caso CompanyCam. */
+  manual_editable?: boolean;
   approval_wait?: ApprovalWait | null;
 }
 
@@ -53,6 +55,8 @@ export const VISIT_RESULTS = [
   { value: "not_interested", hint: false },
   { value: "not_eligible", hint: false },
 ] as const;
+
+export type VisitResult = (typeof VISIT_RESULTS)[number]["value"] | "cancelled";
 
 export const myPrograms = async () => (await apiClient.get<MyProgram[]>("/me/programs")).data;
 

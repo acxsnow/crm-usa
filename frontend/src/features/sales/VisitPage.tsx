@@ -8,7 +8,7 @@ import "../programs/programs.css";
 import "./sales.css";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { useGeolocation } from "@/lib/useGeolocation";
-import { VISIT_RESULTS, myPrograms, recordVisit, salesKeys } from "./api";
+import { VISIT_RESULTS, myPrograms, recordVisit, salesKeys, type VisitResult } from "./api";
 import { useStates } from "@/features/programs/api";
 import { CitySuggestions } from "@/components/CitySuggestions";
 
@@ -32,6 +32,8 @@ export function VisitPage() {
   const [dir, setDir] = useState({ address_street: "", address_unit: "", address_city: "", address_state: "", address_zip: "" });
   const estados = useStates();
   const [notas, setNotas] = useState("");
+  const [cancelando, setCancelando] = useState(false);
+  const [motivoCancelacion, setMotivoCancelacion] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [hecho, setHecho] = useState<string | null>(null);
 
@@ -49,17 +51,19 @@ export function VisitPage() {
   const zonas = mios?.find((m) => m.program.id === programa)?.zones ?? [];
 
   const registrar = useMutation({
-    mutationFn: (result: string) => recordVisit({
-      ...dir, result, notes: notas || undefined, program_id: result === "opened" && programa ? programa : undefined,
-      zone_id: result === "opened" && zona ? zona : undefined, ...(geo.coords ?? {}),
+    mutationFn: (action: { result: VisitResult; notes?: string }) => recordVisit({
+      ...dir, result: action.result, notes: action.notes ?? (notas || undefined), program_id: action.result === "opened" && programa ? programa : undefined,
+      zone_id: action.result === "opened" && zona ? zona : undefined, ...(geo.coords ?? {}),
     }),
-    onSuccess: (r, result) => {
+    onSuccess: (r, action) => {
       setError(null);
-      if (result === "opened" && r.case.stage_code === "new_prospect") navigate(`/cases/${r.case.id}/form`);
+      if (action.result === "opened" && r.case.stage_code === "new_prospect") navigate(`/cases/${r.case.id}/form`);
       else {
         setHecho(t(`visit.outcome.${outcomeKey(r.outcome)}`));
         setDir((d) => ({ ...d, address_street: "", address_unit: "" }));
         setNotas("");
+        setMotivoCancelacion("");
+        setCancelando(false);
       }
     },
     onError: (e) => setError(apiErrorMessage(e)),
@@ -127,12 +131,35 @@ export function VisitPage() {
         <div className="sales-results">
           {VISIT_RESULTS.map((r) => (
             <button key={r.value} type="button" className={`sales-result is-${r.value}`} disabled={!listo || registrar.isPending}
-              onClick={() => registrar.mutate(r.value)}>
+              onClick={() => registrar.mutate({ result: r.value })}>
               <strong>{t(`visit.results.${r.value}`)}</strong>
               {r.hint && <small>{t(r.value === "opened" ? "visit.results.openedHint" : "visit.results.no_contactHint")}</small>}
             </button>
           ))}
         </div>
+        {!cancelando ? (
+          <button type="button" className="sales-cancel-link" disabled={!listo || registrar.isPending}
+            onClick={() => { setCancelando(true); setError(null); }}>
+            {t("visit.cancelRecord")}
+          </button>
+        ) : (
+          <div className="sales-cancel-box">
+            <strong>{t("visit.cancelTitle")}</strong>
+            <p>{t("visit.cancelHint")}</p>
+            <textarea aria-label={t("visit.cancelReason")} rows={3} value={motivoCancelacion}
+              placeholder={t("visit.cancelPlaceholder")} onChange={(e) => setMotivoCancelacion(e.target.value)} autoFocus />
+            <div className="acta-actions">
+              <button type="button" className="acta-btn is-line review-danger"
+                disabled={!motivoCancelacion.trim() || registrar.isPending}
+                onClick={() => registrar.mutate({ result: "cancelled", notes: motivoCancelacion.trim() })}>
+                {registrar.isPending ? t("common.saving") : t("visit.confirmCancel")}
+              </button>
+              <button type="button" className="acta-btn is-quiet" onClick={() => setCancelando(false)}>
+                {t("common.cancel")}
+              </button>
+            </div>
+          </div>
+        )}
         {!listo && <p className="acta-empty">{t("visit.needAddress")}</p>}
       </article>
     </div>

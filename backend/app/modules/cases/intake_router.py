@@ -24,6 +24,7 @@ from app.shared.pagination import paginate_list, pagination_params
 router = APIRouter(tags=["cases-intake"])
 
 _create = require_permission("cases.create")
+_edit_form = require_any_permission("cases.create", "cases.review")
 _read = require_any_permission("cases.read_own", "cases.read_all")
 _submit = require_permission("cases.submit")
 _review = require_permission("cases.review")
@@ -224,7 +225,7 @@ async def get_form(case_id: uuid.UUID, db: AsyncSession = Depends(get_db),
 @router.put("/cases/{case_id}/steps/{step_code}")
 async def save_step(case_id: uuid.UUID, step_code: str, payload: StepIn, db: AsyncSession = Depends(get_db),
                     organization_id: uuid.UUID = Depends(get_organization_id),
-                    current_user: User = Depends(_create)) -> dict:
+                    current_user: User = Depends(_edit_form)) -> dict:
     case = await intake.save_step(db, organization_id=organization_id, user=current_user, case_id=case_id,
                                   step_code=step_code, answers=payload.answers, latitude=payload.latitude,
                                   longitude=payload.longitude)
@@ -237,7 +238,7 @@ async def upload_file(case_id: uuid.UUID, field_key: str = Form(...), file: Uplo
                       latitude: float | None = Form(None), longitude: float | None = Form(None),
                       captured_at: datetime | None = Form(None), db: AsyncSession = Depends(get_db),
                       organization_id: uuid.UUID = Depends(get_organization_id),
-                      current_user: User = Depends(_create)) -> dict:
+                      current_user: User = Depends(_edit_form)) -> dict:
     from app.shared.files.validation import read_limited
 
     data = await read_limited(file, intake.MAX_FILE_BYTES)

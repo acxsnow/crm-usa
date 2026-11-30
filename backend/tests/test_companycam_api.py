@@ -60,6 +60,32 @@ async def test_administracion_elige_programa_de_un_importado(app_client, db, see
 
 
 @pytest.mark.asyncio
+async def test_administracion_puede_agregar_datos_manuales_al_importado(app_client, db, seeded_org,
+                                                                          active_admin_staff_user, tmp_path):
+    casos = await _cargar(db, seeded_org["org"].id, tmp_path)
+    prog = await _programa(db, seeded_org["org"].id)
+    h = await headers_for(app_client, "admin-staff@acme-demo.com")
+    cid = casos["1001"].id
+    assert (await app_client.put(f"/api/v1/cases/{cid}/imported-program",
+                                 json={"program_id": str(prog.id)}, headers=h)).status_code == 200
+
+    form = await app_client.get(f"/api/v1/cases/{cid}/form", headers=h)
+    assert form.status_code == 200
+    data = form.json()
+    assert data["editable"] is False and data["manual_editable"] is True
+    campo = next(
+        f for step in data["definition"]["steps"] for f in step["fields"]
+        if f["type"] in {"text", "textarea"} and not f.get("sensitive")
+    )
+    step = next(step for step in data["definition"]["steps"] if any(f["key"] == campo["key"] for f in step["fields"]))
+    saved = await app_client.put(f"/api/v1/cases/{cid}/steps/{step['code']}",
+                                  json={"answers": {campo["key"]: "Dato agregado manualmente"}}, headers=h)
+    assert saved.status_code == 200, saved.text
+    refreshed = await app_client.get(f"/api/v1/cases/{cid}/form", headers=h)
+    assert refreshed.json()["answers"][campo["key"]] == "Dato agregado manualmente"
+
+
+@pytest.mark.asyncio
 async def test_vendedor_no_elige_programa_importado(app_client, db, seeded_org, active_salesperson_user, tmp_path):
     casos = await _cargar(db, seeded_org["org"].id, tmp_path)
     prog = await _programa(db, seeded_org["org"].id)

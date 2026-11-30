@@ -34,6 +34,7 @@ from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
 from app.shared.normalize import normalize_address, normalize_phone
 
 RESULT_TO_STAGE = {"no_contact": "no_contact", "not_interested": "not_interested",
+                   "cancelled": "not_interested",
                    "not_eligible": "not_eligible", "opened": "new_prospect"}
 EARLY_CLOSES = {"no_contact", "not_interested", "not_eligible"}
 MEDIA_TYPES = {"photo", "document", "video", "signature"}
@@ -92,12 +93,29 @@ def is_editable(case: Case) -> bool:
     )
 
 
-def _require_editable(case: Case) -> None:
+def manual_editable_import(user, case: Case) -> bool:
+    """Administración puede completar campos nuevos en un importado.
+
+    Esto no vuelve editable la información que llegó de CompanyCam ni cambia
+    el flujo del expediente: solo abre el formulario para agregar datos
+    faltantes en el CRM.
+    """
+    return case.source == "companycam" and "cases.review" in _perms(user)
+
+
+def _require_editable(case: Case, user=None) -> None:
     if not is_editable(case):
+        if user is not None and manual_editable_import(user, case):
+            return
         raise ConflictError(
             "El expediente está en «{stage_label}»: el formulario ya no se edita (se corrige cuando Administración lo devuelve o lo rechaza).",
             code="case_not_editable", params={"stage_label": case.stage_label},
         )
+
+
+def _require_workflow_editable(case: Case) -> None:
+    """Edición normal: no permite firmar ni reenviar un importado manualmente."""
+    _require_editable(case)
 
 
 async def _get_case(db, organization_id, case_id) -> Case:
@@ -117,6 +135,9 @@ async def record_visit(db: AsyncSession, *, organization_id, user, data: dict) -
         raise InvalidInputError("Elige qué pasó en la puerta.", code="invalid_visit_result")
     if not (data.get("address_street") or "").strip():
         raise InvalidInputError("Escribe la dirección de la puerta.", code="visit_address_required")
+    notes = (data.get("notes") or "").strip() or None
+    if resultado == "cancelled" and not notes:
+        raise InvalidInputError("Escribe por qué cancelas el registro.", code="cancel_reason_required")
     destino = RESULT_TO_STAGE[resultado]
     normal = normalize_address(data.get("address_street"), data.get("address_unit"), data.get("address_city"),
                                data.get("address_zip"))
@@ -132,25 +153,30 @@ async def record_visit(db: AsyncSession, *, organization_id, user, data: dict) -
             **{k: data.get(k) for k in ("address_street", "address_unit", "address_city", "address_state",
                                          "address_zip", "latitude", "longitude")},
         )
+        if resultado == "cancelled":
+            case.stage_reason = notes
         que = "created"
     else:
         if case.assigned_salesperson_id not in (None, user.id) and "cases.read_all" not in _perms(user):
             raise ConflictError("Esta puerta ya tiene expediente con otro vendedor.", code="door_taken")
-        if case.stage_code in EARLY_CLOSES and destino != case.stage_code \
+        if ((case.stage_code in EARLY_CLOSES and destino != case.stage_code) or
+                (resultado == "cancelled" and case.stage_code == "new_prospect")) \
                 and stages.is_allowed(case.stage_code, destino):
             case = await case_service.transition(
                 db, case=case, to_stage=destino, actor_id=user.id, actor_permissions=_perms(user),
-                reason=f"Visita: {VISIT_RESULTS[resultado]}",
+                reason=notes if resultado == "cancelled" else f"Visita: {VISIT_RESULTS[resultado]}",
             )
             que = "reopened" if destino == "new_prospect" else "updated"
         elif case.stage_code in EARLY_CLOSES or case.stage_code == "new_prospect":
+            if resultado == "cancelled":
+                case.stage_reason = notes
             que = "recorded"
         else:
             que = "in_progress"
 
     db.add(CaseStepSubmission(
         organization_id=organization_id, case_id=case.id, version_id=case.program_version_id,
-        step_code=VISIT_STEP, answers={"result": resultado, "notes": (data.get("notes") or "").strip() or None},
+        step_code=VISIT_STEP, answers={"result": resultado, "notes": notes},
         submitted_by_user_id=user.id, submitted_at=_now(),
         latitude=data.get("latitude"), longitude=data.get("longitude"),
     ))
@@ -387,6 +413,7 @@ async def form_state(db, *, user, case: Case) -> dict:
                        "accepted_at": aceptacion.accepted_at.isoformat(),
                        "terms_version": aceptacion.terms_version} if aceptacion else None,
         "editable": is_editable(case),
+        "manual_editable": manual_editable_import(user, case),
         "approval_wait": approval_wait(case, await wait_context(db, case.organization_id)),
     }
 
@@ -398,7 +425,7 @@ async def save_step(db, *, organization_id, user, case_id, step_code, answers: d
     una clave que no pertenezca al paso."""
     case = await _get_case(db, organization_id, case_id)
     _require_owner(user, case)
-    _require_editable(case)
+    _require_editable(case, user)
     definicion = await _definition(db, case)
     paso = next((s for s in definicion["steps"] if s["code"] == step_code), None)
     if paso is None:
@@ -503,7 +530,7 @@ async def upload_file(db, *, organization_id, user, case_id, field_key, filename
 
     case = await _get_case(db, organization_id, case_id)
     _require_owner(user, case)
-    _require_editable(case)
+    _require_editable(case, user)
     definicion = await _definition(db, case)
     campo = next((c for s in definicion["steps"] for c in s["fields"] if c["key"] == field_key), None)
     if campo is None or campo["type"] not in MEDIA_TYPES:
@@ -563,7 +590,7 @@ async def accept_terms(db, *, organization_id, user, case_id, customer_name: str
 
     case = await _get_case(db, organization_id, case_id)
     _require_owner(user, case)
-    _require_editable(case)
+    _require_workflow_editable(case)
     version = await _version(db, case)
     terminos = await _terms_for(db, case, version)
     if terminos is None:
@@ -647,7 +674,7 @@ async def accept_terms(db, *, organization_id, user, case_id, customer_name: str
 async def submit(db, *, organization_id, user, case_id) -> Case:
     case = await _get_case(db, organization_id, case_id)
     _require_owner(user, case)
-    _require_editable(case)
+    _require_workflow_editable(case)
     definicion = await _definition(db, case)
     respuestas, _ = await current_answers(db, case)
     evaluacion = engine.evaluate(definicion, respuestas)

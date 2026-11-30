@@ -98,6 +98,30 @@ async def test_a_door_that_does_not_open_is_still_a_case(app_client, active_sale
     assert (r.json()["outcome"], r.json()["case"]["stage_code"]) == ("created", "no_contact")
 
 
+async def test_cancelar_registro_exige_y_guarda_el_motivo(app_client, db, active_salesperson_user):
+    headers = await headers_for(app_client, "vendedor@acme-demo.com")
+    sin_motivo = await app_client.post("/api/v1/visits", json={**PUERTA, "result": "cancelled"}, headers=headers)
+    assert (sin_motivo.status_code, sin_motivo.json()["code"]) == (400, "cancel_reason_required")
+
+    r = await app_client.post("/api/v1/visits", json={**PUERTA, "result": "cancelled",
+                                                       "notes": "El cliente no desea continuar"}, headers=headers)
+    assert r.status_code == 201, r.text
+    assert r.json()["case"]["stage_code"] == "not_interested"
+    assert r.json()["case"]["stage_reason"] == "El cliente no desea continuar"
+
+    visitas = (await app_client.get(f"/api/v1/cases/{r.json()['case']['id']}/visits", headers=headers)).json()
+    assert visitas[0]["result"] == "cancelled"
+    assert visitas[0]["notes"] == "El cliente no desea continuar"
+
+    otra_puerta = {**PUERTA, "address_street": "1210 W Sunrise Dr", "result": "opened"}
+    abierta = await app_client.post("/api/v1/visits", json=otra_puerta, headers=headers)
+    assert abierta.status_code == 201
+    cancelada = await app_client.post("/api/v1/visits", json={**otra_puerta, "result": "cancelled",
+                                                                "notes": "Se arrepintió después de abrir"}, headers=headers)
+    assert cancelada.status_code == 201
+    assert cancelada.json()["case"]["stage_code"] == "not_interested"
+
+
 async def test_the_same_door_reuses_its_case_and_reopens_it(app_client, db, active_salesperson_user):
     headers = await headers_for(app_client, "vendedor@acme-demo.com")
     primera = (await app_client.post("/api/v1/visits", json={**PUERTA, "result": "no_contact"}, headers=headers)).json()
