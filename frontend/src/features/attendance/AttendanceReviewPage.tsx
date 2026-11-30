@@ -176,6 +176,28 @@ function Entries() {
   );
 }
 
+/** Desfase (ms) de una zona horaria en un instante dado. */
+function zoneOffset(zone: string, ts: number): number {
+  const partes = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(new Date(ts)).map((p) => [p.type, p.value]));
+  const comoUtc = Date.UTC(+partes.year, +partes.month - 1, +partes.day, +partes.hour, +partes.minute, +partes.second);
+  return comoUtc - ts;
+}
+
+/** «2026-11-30T08:00» leído como hora de `zone` → ISO en UTC. Sin zona, la del navegador. */
+function zonedLocalToISO(local: string, zone?: string): string {
+  if (!zone) return new Date(local).toISOString();
+  const [d, h = "00:00"] = local.split("T");
+  const [y, m, dia] = d.split("-").map(Number);
+  const [hh, mm] = h.split(":").map(Number);
+  const supuesto = Date.UTC(y, m - 1, dia, hh, mm);
+  let ts = supuesto - zoneOffset(zone, supuesto);
+  ts = supuesto - zoneOffset(zone, ts); // segundo paso por si cae en el cambio de horario
+  return new Date(ts).toISOString();
+}
+
 function EntryDetailPanel({ id, zona, propia }: { id: string; zona?: string; propia: boolean }) {
   const { t } = useTranslation("attendance");
   const qc = useQueryClient();
@@ -184,9 +206,12 @@ function EntryDetailPanel({ id, zona, propia }: { id: string; zona?: string; pro
   const [salida, setSalida] = useState("");
   const [motivo, setMotivo] = useState("");
   const corregir = useMutation({
+    // La hora que se escribe es la de la organización (la misma con que se
+    // muestra la línea de tiempo), no la del navegador: un revisor en Colombia
+    // corrigiendo a un técnico de Arizona guardaba la hora corrida.
     mutationFn: () => correctEntry(id, {
-      clock_in_at: entrada ? new Date(entrada).toISOString() : null,
-      clock_out_at: salida ? new Date(salida).toISOString() : null, reason: motivo }),
+      clock_in_at: entrada ? zonedLocalToISO(entrada, zona) : null,
+      clock_out_at: salida ? zonedLocalToISO(salida, zona) : null, reason: motivo }),
     onSuccess: () => { toast(t("review.corrected")); setMotivo(""); qc.invalidateQueries({ queryKey: ["entry", id] });
       qc.invalidateQueries({ queryKey: ["entries"] }); },
     onError: (err) => toast(apiError(err)),

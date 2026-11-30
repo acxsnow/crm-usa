@@ -117,27 +117,57 @@ export async function mark(event_type: EventType, extra: {
  * la cola; lo que rechazó por una regla (p. ej. «ya tienes un turno») también
  * sale, y se informa; lo que no llegó por red se queda. */
 export function flush(): Promise<SendResult> {
-  if (sending) return sending;
+  // Si ya hay un envío en curso, la marca nueva no iba en ese lote: se espera a
+  // que termine y se manda lo que quede. Antes la marca recibía el resultado
+  // del lote anterior y salía «Turno finalizado» sin haberse enviado.
+  if (sending) return sending.then(() => (read().length ? flush() : { sent: 0, errors: [], offline: false }));
   sending = (async (): Promise<SendResult> => {
     const items = read();
     if (!items.length) return { sent: 0, errors: [], offline: false };
     try {
-      const resultados = await postEventsBatch(items);
-      const errores = resultados.filter((r) => r.status === "error")
-        .map((r) => ({ client_event_id: r.client_event_id, message: r.message ?? i18n.t("attendance:common.recordFailed"),
-          code: r.code }));
-      const vistos = new Set(resultados.map((r) => r.client_event_id));
-      write(read().filter((e) => !vistos.has(e.client_event_id)));
-      return { sent: resultados.length - errores.length, errors: errores, offline: false };
+      return aplicar(await postEventsBatch(items));
     } catch (err) {
       // Sin red (o el servidor caído): todo se queda para el próximo intento.
       const sinRed = !axios.isAxiosError(err) || !err.response || err.response.status >= 500;
-      if (!sinRed) {
-        // 4xx del lote completo (p. ej. sesión vencida): se conserva para reintentar tras iniciar sesión.
-        return { sent: 0, errors: [], offline: false };
-      }
-      return { sent: 0, errors: [], offline: true };
+      // Sesión vencida que no se pudo renovar (casi siempre por la señal): la
+      // marca sigue pendiente, no «enviada».
+      if (sinRed || err.response?.status === 401) return { sent: 0, errors: [], offline: true };
+      // Otro 4xx del lote completo: una marca mal formada no puede trabar las
+      // demás. Se mandan una por una y la que el servidor rechace sale con su aviso.
+      return enviarUnaPorUna(items);
     }
   })().finally(() => { sending = null; });
   return sending;
+}
+
+function aplicar(resultados: Awaited<ReturnType<typeof postEventsBatch>>): SendResult {
+  const errores = resultados.filter((r) => r.status === "error")
+    .map((r) => ({ client_event_id: r.client_event_id, message: r.message ?? i18n.t("attendance:common.recordFailed"),
+      code: r.code }));
+  const vistos = new Set(resultados.map((r) => r.client_event_id));
+  write(read().filter((e) => !vistos.has(e.client_event_id)));
+  return { sent: resultados.length - errores.length, errors: errores, offline: false };
+}
+
+async function enviarUnaPorUna(items: AttendanceEventIn[]): Promise<SendResult> {
+  const total: SendResult = { sent: 0, errors: [], offline: false };
+  for (const item of items) {
+    try {
+      const r = aplicar(await postEventsBatch([item]));
+      total.sent += r.sent;
+      total.errors.push(...r.errors);
+    } catch (err) {
+      const sinRed = !axios.isAxiosError(err) || !err.response || err.response.status >= 500
+        || err.response.status === 401;
+      if (sinRed) return { ...total, offline: true };
+      write(read().filter((e) => e.client_event_id !== item.client_event_id));
+      total.errors.push({ client_event_id: item.client_event_id, message: i18n.t("attendance:common.recordFailed") });
+    }
+  }
+  return total;
+}
+
+/** ¿Hay un inicio de turno esperando señal? */
+export function hasPendingClockIn(): boolean {
+  return read().some((e) => e.event_type === "clock_in");
 }

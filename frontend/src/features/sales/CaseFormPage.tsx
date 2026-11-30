@@ -57,6 +57,9 @@ export function CaseFormPage() {
     refetchOnWindowFocus: false,
   });
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  // Lo que hay en pantalla ahora (para comparar al terminar de guardar).
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
   const [paso, setPaso] = useState<string | null>(null);
   const [evaluacion, setEvaluacion] = useState<Evaluation | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -132,25 +135,40 @@ export function CaseFormPage() {
     meta: { silent: true },
     mutationFn: async (siguiente: string | null) => {
       let guardo = false;
-      if (firmaPendiente.current) {
-        await firmaPendiente.current();
-        firmaPendiente.current = null;
+      // Se toma y se limpia ANTES de esperar: con doble toque y señal lenta, la
+      // segunda llamada ya no vuelve a mandar la firma. Si falla, se repone.
+      const firmaEnCola = firmaPendiente.current;
+      firmaPendiente.current = null;
+      if (firmaEnCola) {
+        try { await firmaEnCola(); } catch (e) { firmaPendiente.current = firmaEnCola; throw e; }
         guardo = true;
       }
       const def = pasos.find((s) => s.code === actual);
-      if (!def) return { siguiente, guardo };
+      if (!def) return { siguiente, guardo, enviados: {} as Record<string, unknown> };
       const delPaso = Object.fromEntries(def.fields.filter((f) => f.key in answers && sucio.has(f.key) && !["signature", "system_datetime", "system_user", "terms_checkbox", "info"].includes(f.type))
         .map((f) => [f.key, answers[f.key]]));
       if (Object.keys(delPaso).length) {
         await saveStep(caseId!, def.code, delPaso, geo.coords);
         guardo = true;
       }
-      return { siguiente, guardo };
+      return { siguiente, guardo, enviados: delPaso as Record<string, unknown> };
     },
-    onSuccess: async ({ siguiente, guardo }) => {
+    onSuccess: async ({ siguiente, guardo, enviados }) => {
       setError(null);
-      const def = pasos.find((st) => st.code === actual);
-      if (def) setSucio((s) => { const n = new Set(s); def.fields.forEach((f) => n.delete(f.key)); return n; });
+      // Solo deja de estar «sin guardar» lo que se mandó y sigue igual: lo que el
+      // vendedor escribió mientras se guardaba (señal lenta) no se pisa al recargar.
+      setSucio((s) => {
+        const n = new Set(s);
+        Object.entries(enviados).forEach(([k, v]) => {
+          if (JSON.stringify(answersRef.current[k]) === JSON.stringify(v)) n.delete(k);
+        });
+        // La firma, la casilla de términos y los campos del sistema no viajan en
+        // el paso (van por su lado): salen de «sin guardar» como antes.
+        pasos.find((st) => st.code === actual)?.fields
+          .filter((f) => ["signature", "system_datetime", "system_user", "terms_checkbox", "info"].includes(f.type))
+          .forEach((f) => n.delete(f.key));
+        return n;
+      });
       if (guardo) toast(t("form.stepSaved"));
       await refrescar();
       if (siguiente) { setAvisoFaltan(null); setPaso(siguiente); window.scrollTo({ top: 0 }); }
@@ -234,12 +252,13 @@ export function CaseFormPage() {
             <li key={s.code}>
               <button type="button" className={`${s.code === actual ? "is-on" : ""}${listo ? " is-complete" : ""}`}
                 title={sinGuardar.has(s.code) ? t("form.unsavedChanges") : undefined}
+                disabled={guardar.isPending}
                 onClick={() => form.editable ? guardar.mutate(s.code) : setPaso(s.code)}>
                 {listo ? "✓" : n + 1}<span>{s.title}</span>
               </button>
             </li>
           ); })}
-          <li><button type="button" className={actual === REVIEW ? "is-on" : ""} onClick={() => form.editable ? guardar.mutate(REVIEW) : setPaso(REVIEW)}>
+          <li><button type="button" className={actual === REVIEW ? "is-on" : ""} disabled={guardar.isPending} onClick={() => form.editable ? guardar.mutate(REVIEW) : setPaso(REVIEW)}>
             {evaluacion.can_submit && sinGuardar.size === 0 ? "✓" : "→"}<span>{t("form.send")}</span></button></li>
         </ol>
 
@@ -292,7 +311,7 @@ export function CaseFormPage() {
             )}
             {form.editable && (
               <div className="sales-nav">
-                <button type="button" className="acta-btn is-quiet" disabled={idx <= 0} onClick={() => guardar.mutate(pasos[idx - 1]?.code ?? null)}>{t("form.previous")}</button>
+                <button type="button" className="acta-btn is-quiet" disabled={idx <= 0 || guardar.isPending} onClick={() => guardar.mutate(pasos[idx - 1]?.code ?? null)}>{t("form.previous")}</button>
                 <button type="button" className="acta-btn is-primary" disabled={guardar.isPending} onClick={guardarYSeguir}>
                   {guardar.isPending ? t("common.saving") : siguiente === REVIEW ? t("form.saveAndReview") : t("form.saveAndContinue")}
                 </button>

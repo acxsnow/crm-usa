@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { apiClient, isSessionRejected, refreshAccessToken, setAccessToken, setOnSessionExpired } from "@/lib/apiClient";
 import { applyLanguage } from "@/i18n";
 import type { CurrentUser } from "@/types/auth";
@@ -44,11 +45,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const queryClient = useQueryClient();
   const endSession = useCallback(() => {
     setAccessToken(null);
     saveProfile(null);
     setUser(null);
-  }, []);
+    // Lo que vio esta persona no queda para la siguiente que entre en el mismo
+    // celular (las consultas comparten claves entre usuarios).
+    queryClient.clear();
+  }, [queryClient]);
 
   const fetchCurrentUser = useCallback(async () => {
     try {

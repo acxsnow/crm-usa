@@ -85,7 +85,8 @@ export function ProjectTaskBoard({ projectId }: { projectId: string }) {
       createTask(projectId, {
         title,
         assigned_user_id: assignedUserId || undefined,
-        due_date: dueDate ? new Date(dueDate).toISOString() : undefined,
+        // Mediodía local del día elegido: a medianoche UTC salía un día antes en EE. UU.
+        due_date: dueDate ? new Date(`${dueDate}T12:00:00`).toISOString() : undefined,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["project-tasks", projectId] });

@@ -9,6 +9,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { CameraIcon, ClockIcon, PinIcon, VideoIcon } from "./icons";
 import { PaginationControls } from "@/components/PaginationControls";
 import { formatDateTime, formatDateTimeWith } from "@/lib/format";
+import { toast } from "@/lib/toast";
 import { type Evidence, type EvidenceCategory } from "@/types/fieldOps";
 
 const EVIDENCE_PAGE_SIZE = 12;
@@ -163,6 +164,8 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
       queryClient.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false });
       setFile(null);
     },
+    // Sin esto, una subida fallida (sin señal, muy grande) no decía nada.
+    onError: (err) => toast(apiErrorMessage(err)),
   });
 
   return (

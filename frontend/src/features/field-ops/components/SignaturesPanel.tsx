@@ -13,6 +13,7 @@ import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { SignaturePad } from "@/features/field-ops/SignaturePad";
 import { CheckCircleIcon, ClockIcon, SendIcon } from "./icons";
 import { formatDateTimeWith, formatDateWith, formatTime } from "@/lib/format";
+import { showFile } from "@/lib/fileViewer";
 
 export const attestationKey = (projectId: string) => ["project-attestation", projectId] as const;
 
@@ -146,7 +147,12 @@ export function SignaturesPanel({ projectId, canSign }: { projectId: string; can
       {acta?.is_fully_signed && (
         <div className="acta-actions signature-actions">
           <button type="button" className="acta-btn" onClick={async () => {
-            window.open(await fetchAttestationPdfObjectUrl(acta.id), "_blank");
+            // En el celular, abrir una pestaña después de esperar la descarga se
+            // bloquea: se muestra dentro de la app como los demás archivos.
+            const url = await fetchAttestationPdfObjectUrl(acta.id);
+            const blob = await (await fetch(url)).blob();
+            URL.revokeObjectURL(url);
+            showFile(blob, "acta.pdf");
           }}>{t("sig.downloadPdf")}</button>
         </div>
       )}

@@ -170,6 +170,7 @@ function ChecklistLine({ number, item, applies, conditionLabel, categoryLabel, d
             <label className="acta-btn is-line">
               <span aria-hidden="true">📷</span> {upload.isPending ? t("checklist.uploading") : t("checklist.takePhoto")}
               <input type="file" accept="image/*,video/mp4,video/quicktime,video/webm" capture="environment" hidden
+                disabled={upload.isPending}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) upload.mutate(file);

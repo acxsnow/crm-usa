@@ -5,7 +5,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { clockTime, SHIFT_STATUS_LABELS } from "./api";
 import { formatDateWith } from "@/lib/format";
 import { NoveltyForm } from "./NoveltyForm";
-import { flush, LOCATION_REQUIRED, mark, setQueueUser } from "./offlineQueue";
+import { flush, hasPendingClockIn, LOCATION_REQUIRED, mark, setQueueUser } from "./offlineQueue";
 import { LocationHelp } from "./LocationHelp";
 import { useMark, useMyAttendance } from "./useAttendance";
 import "./attendance.css";
@@ -91,6 +91,12 @@ export function ShiftGate() {
     try { setSalto(sessionStorage.getItem(SALTO_KEY + turnoId)); } catch { setSalto(null); }
   }, [turnoId]);
 
+  /** Deja usar la app por este turno (el inicio ya está en la cola sin señal). */
+  const saltarPorAhora = () => {
+    try { if (turnoId) sessionStorage.setItem(SALTO_KEY + turnoId, "1"); } catch { /* sin almacenamiento */ }
+    setSalto("1");
+  };
+
   const salir = async (logout: () => Promise<void> | void) => {
     setSalida(null);
     await mark("logout", { withLocation: false });
@@ -147,8 +153,13 @@ export function ShiftGate() {
             <div className="att-actions is-stacked">
               <button type="button" className="att-btn is-primary is-big" disabled={busy === "clock_in"}
                 onClick={async () => {
+                  // Ya hay un inicio esperando señal: no se encola otro, se deja pasar.
+                  if (hasPendingClockIn()) { saltarPorAhora(); return; }
                   const r = await run("clock_in", { project_id: me.shift_project?.id ?? null });
                   setSinPermiso(r.errors.some((e) => e.code === LOCATION_REQUIRED));
+                  // Sin señal la marca quedó en la cola: la ventana se cierra igual
+                  // (el servidor la recibe al volver la red) en vez de tapar la app.
+                  if (r.offline) saltarPorAhora();
                 }}>
                 {busy === "clock_in" ? t("my.takingLocation") : sinPermiso ? t("gate.alreadyEnabled") : t("my.clockIn")}
               </button>

@@ -7,6 +7,7 @@ import { PaginationControls } from "@/components/PaginationControls";
 import { useAuth } from "@/features/auth/AuthContext";
 import { listCustomers } from "@/features/crm/api";
 import { apiErrorMessage, localISODate } from "@/features/field-ops/module5Api";
+import { showFile } from "@/lib/fileViewer";
 import { useSearchTextFromUrl } from "@/lib/useSearchTextFromUrl";
 import { INVOICE_STATUS_LABELS, type Invoice } from "@/types/billing";
 import {
@@ -155,7 +156,14 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
     mutationFn: (f: File) => uploadInvoiceAttachment(invoice.id, f),
     ...handlers, onSettled: () => { if (archivo.current) archivo.current.value = ""; },
   });
-  const verAdjunto = async (id: string) => window.open(await fetchInvoiceAttachmentObjectUrl(id), "_blank", "noopener");
+  // Dentro de la app: abrir una pestaña después de esperar la descarga lo
+  // bloquea el celular (lib/fileViewer.ts).
+  const verAdjunto = async (id: string) => {
+    const url = await fetchInvoiceAttachmentObjectUrl(id);
+    const blob = await (await fetch(url)).blob();
+    URL.revokeObjectURL(url);
+    showFile(blob);
+  };
   const emitida = invoice.document_status === "issued";
   // Las de rebate se cobran desde su cobro: allí queda el intento, la
   // diferencia y el paso del expediente a «Pagado».
