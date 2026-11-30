@@ -3,7 +3,7 @@ carga del catálogo y conteos (spec `2026-10-19-control-bodega-design.md`)."""
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Depends, File, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -239,6 +239,46 @@ async def list_items(response: Response, q: str | None = None, category: str | N
     etiquetas = await cat_svc.category_labels(db, organization_id)
     return await _articulos_para(db, organization_id, current_user,
                                  [wh.item_out(i, totales.get(i.id), etiquetas) for i in items])
+
+
+@router.get("/warehouse/items/inactive-match")
+async def inactive_item_match(sku: str | None = Query(default=None, max_length=80),
+                              name: str | None = Query(default=None, max_length=255),
+                              db: AsyncSession = Depends(get_db),
+                              organization_id: uuid.UUID = Depends(get_organization_id),
+                              current_user: User = Depends(_manage)) -> dict:
+    """Antes de crear un artículo: ¿ya existe uno inactivo con ese código o nombre?"""
+    from app.modules.warehouse.item_status import inactive_match
+
+    item = await inactive_match(db, organization_id, sku=sku, name=name)
+    if item is None:
+        return {"item": None}
+    return {"item": wh.item_out(item, labels=await cat_svc.category_labels(db, organization_id))}
+
+
+@router.post("/warehouse/items/{item_id}/deactivate")
+async def deactivate_item(item_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+                          organization_id: uuid.UUID = Depends(get_organization_id),
+                          current_user: User = Depends(_manage)) -> dict:
+    return await _set_item_active(db, organization_id, current_user, item_id, False)
+
+
+@router.post("/warehouse/items/{item_id}/activate")
+async def activate_item(item_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+                        organization_id: uuid.UUID = Depends(get_organization_id),
+                        current_user: User = Depends(_manage)) -> dict:
+    return await _set_item_active(db, organization_id, current_user, item_id, True)
+
+
+async def _set_item_active(db, organization_id, current_user, item_id, active: bool) -> dict:
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    from app.modules.warehouse.item_status import set_active
+
+    item = await set_active(db, organization_id=organization_id, user=current_user, item_id=item_id, active=active)
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Item",
+                              local_id=item.id, updated_at=item.updated_at)
+    totales = await wh.totals_by_item(db, organization_id, [item.id])
+    return wh.item_out(item, totales.get(item.id), await cat_svc.category_labels(db, organization_id))
 
 
 @router.get("/warehouse/items/{item_id}")

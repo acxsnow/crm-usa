@@ -1583,5 +1583,12 @@
   "¿No quieres recibir más promociones por correo?": "Don't want to receive promotional emails anymore?",
   "¿Tiene cocina de inducción?": "Do you have an induction range?",
   "¿Tiene lavaplatos?": "Do you have a dishwasher?",
-  "Ábrelo en PAP.CRM: {url}": "Open it in PAP.CRM: {url}"
+  "Ábrelo en PAP.CRM: {url}": "Open it in PAP.CRM: {url}",
+  "«{name}» todavía tiene {qty} en bodega. Sácalo con un ajuste o un conteo antes de inactivarlo.": "\"{name}\" still has {qty} in stock. Remove it with an adjustment or a count before deactivating it.",
+  "Ya existe un artículo inactivo con el código {sku}. Actívalo en vez de crearlo otra vez.": "An inactive item with code {sku} already exists. Activate it instead of creating it again.",
+  "El archivo importado no existe en este expediente.": "The imported file does not exist in this project.",
+  "Escribe por qué cancelas el registro.": "Write why you are cancelling the record.",
+  "Ese archivo no es un video compatible.": "That file is not a supported video.",
+  "Ese archivo no es una foto compatible.": "That file is not a supported photo.",
+  "Registro cancelado": "Record cancelled"
 }

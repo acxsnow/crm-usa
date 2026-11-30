@@ -816,3 +816,13 @@ export const listDayLogHelpers = async () =>
 /** Las salidas de bodega de una obra (para «Materiales de la orden»). */
 export const listProjectReleases = async (projectId: string) =>
   (await apiClient.get<WarehouseRelease[]>("/warehouse/releases", { params: { project_id: projectId, limit: 50 } })).data;
+
+/** ¿Ya existe un artículo inactivo con ese código o nombre? (antes de crear uno). */
+export const findInactiveItem = async (sku: string | null | undefined, name: string | null | undefined) =>
+  (await apiClient.get<{ item: WarehouseItem | null }>("/warehouse/items/inactive-match", {
+    params: { sku: sku?.trim() || undefined, name: name?.trim() || undefined },
+  })).data.item;
+
+/** Inactiva o vuelve a activar un artículo (con existencias no se inactiva). */
+export const setItemActive = async (id: string, active: boolean) =>
+  (await apiClient.post<WarehouseItem>(`/warehouse/items/${id}/${active ? "activate" : "deactivate"}`)).data;

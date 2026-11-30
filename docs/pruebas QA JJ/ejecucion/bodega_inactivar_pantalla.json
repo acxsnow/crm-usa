@@ -1,0 +1,86 @@
+{
+ "BOD-INACTIVAR-COMPUTADOR": [
+  {
+   "check": "[computador] Con existencias no deja inactivar y dice por qué",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nInicio\nOPERACIÓN COMERCIAL\nClientes\nMi día\nCampañas\nExpedientes\nPor revisar\nOPERACIÓN DE CAMPO\nObras\nMonitor de técnicos\nAgenda\nDespacho\nϟ\nInspecciones eléctricas\nCalendario de obras\nChecklists de instalación\nPermisos e inspecciones\nTURNOS Y ASISTENCIA\nMi turno\nMalla de turnos\nPanel de asi"
+  },
+  {
+   "check": "[computador] El artículo con existencias sigue activo",
+   "ok": true,
+   "dato": "True"
+  },
+  {
+   "check": "[computador] Sin existencias se inactiva con un toque",
+   "ok": true,
+   "dato": "False"
+  },
+  {
+   "check": "[computador] La fila ofrece volver a Activar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Al crearlo otra vez avisa que ya existe inactivo",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nInicio\nOPERACIÓN COMERCIAL\nClientes\nMi día\nCampañas\nExpedientes\nPor revisar\nOPERACIÓN DE CAMPO\nObras\nMonitor de técnicos\nAgenda\nDespacho\nϟ\nInspecciones eléctricas\nCalendario de obras\nChecklists de instalación\nPermisos e inspecciones\nTURNOS Y ASISTENCIA\nMi turno\nMalla de turnos\nPanel de asi"
+  },
+  {
+   "check": "[computador] «Sí, activarlo» activa el mismo artículo",
+   "ok": true,
+   "dato": "True"
+  },
+  {
+   "check": "[computador] No quedó duplicado",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "[computador] Sin desborde horizontal",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "BOD-INACTIVAR-CELULAR": [
+  {
+   "check": "[celular] Con existencias no deja inactivar y dice por qué",
+   "ok": true,
+   "dato": "☰\nMenú\n99+\nA\nArtículos de bodega\n\nEl catálogo de materiales: referencia, categoría, unidad, costo, precio de venta y el mínimo desde el que hay que reponer.\n\nCategorías\nNuevo artículo\n\n«QA Con existencia 2a362» todavía tiene 3 en bodega. Sácalo con un ajuste o un conteo antes de inactivarlo.\n\n▾ FILT"
+  },
+  {
+   "check": "[celular] El artículo con existencias sigue activo",
+   "ok": true,
+   "dato": "True"
+  },
+  {
+   "check": "[celular] Sin existencias se inactiva con un toque",
+   "ok": true,
+   "dato": "False"
+  },
+  {
+   "check": "[celular] La fila ofrece volver a Activar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Al crearlo otra vez avisa que ya existe inactivo",
+   "ok": true,
+   "dato": "☰\nMenú\n99+\nA\nArtículos de bodega\n\nEl catálogo de materiales: referencia, categoría, unidad, costo, precio de venta y el mínimo desde el que hay que reponer.\n\nNuevo artículo\nNombre del material\nCódigo AC Pro / referencia\nNúmero del fabricante\nMarca\nCategoría\nTubería y cobre\nEléctrico\nRefrigerante\nDuc"
+  },
+  {
+   "check": "[celular] «Sí, activarlo» activa el mismo artículo",
+   "ok": true,
+   "dato": "True"
+  },
+  {
+   "check": "[celular] No quedó duplicado",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "[celular] Sin desborde horizontal",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

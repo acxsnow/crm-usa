@@ -360,7 +360,16 @@
     "catInactive": "Desactivada",
     "rename": "Renombrar",
     "deactivate": "Desactivar",
-    "activate": "Activar"
+    "activate": "Activar",
+    "deactivateItem": "Inactivar",
+    "activateItem": "Activar",
+    "deactivatedToast": "«{{name}}» quedó inactivo. Lo encuentras con el filtro Estado → Inactivos.",
+    "activatedToast": "«{{name}}» está activo otra vez.",
+    "inactiveFoundTitle": "Este artículo ya existe y está inactivo.",
+    "inactiveFoundBody": "«{{name}}» (código {{sku}}). ¿Lo quieres activar? Así no hay que volver a ingresarlo.",
+    "noSku": "sin código",
+    "activateIt": "Sí, activarlo",
+    "createAnyway": "No, crear uno nuevo"
   },
   "jobcost": {
     "costCategories": {

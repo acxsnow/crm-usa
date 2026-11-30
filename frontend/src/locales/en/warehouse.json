@@ -360,7 +360,16 @@
     "catInactive": "Inactive",
     "rename": "Rename",
     "deactivate": "Deactivate",
-    "activate": "Activate"
+    "activate": "Activate",
+    "deactivateItem": "Deactivate",
+    "activateItem": "Activate",
+    "deactivatedToast": "\"{{name}}\" is now inactive. Find it with the filter Status → Inactive.",
+    "activatedToast": "\"{{name}}\" is active again.",
+    "inactiveFoundTitle": "This item already exists and is inactive.",
+    "inactiveFoundBody": "\"{{name}}\" (code {{sku}}). Do you want to activate it? That way you don't have to enter it again.",
+    "noSku": "no code",
+    "activateIt": "Yes, activate it",
+    "createAnyway": "No, create a new one"
   },
   "jobcost": {
     "costCategories": {

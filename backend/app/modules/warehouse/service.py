@@ -188,7 +188,15 @@ async def save_item(db: AsyncSession, *, organization_id, user, data: dict, item
         if item is not None:
             repetido = repetido.where(WarehouseItem.id != item.id)
         if (await db.execute(repetido)).first() is not None:
+            if item is None and (await db.execute(repetido.where(WarehouseItem.active.is_(False)))).first():
+                # Lo están volviendo a crear: la pantalla ofrece activar el que ya existe.
+                raise ConflictError("Ya existe un artículo inactivo con el código {sku}. Actívalo en vez de crearlo otra vez.",
+                                    code="inactive_item_exists", params={"sku": sku})
             raise ConflictError("Ya existe un artículo con el código {sku}.", code="duplicate_sku", params={"sku": sku})
+    if item is not None and item.active and data.get("active") is False:
+        from app.modules.warehouse.item_status import require_no_stock
+
+        await require_no_stock(db, organization_id, item)
     if item is None:
         item = WarehouseItem(organization_id=organization_id)
         db.add(item)
@@ -640,7 +648,7 @@ async def import_catalog(db: AsyncSession, *, organization_id, user, rows: list[
     # dejaba al cliente agregar las suyas.
     categorias = {c.code: c.label for c in await list_categories(db, organization_id)}
     nuevas: list[str] = []
-    creados = actualizados = omitidos = 0
+    creados = actualizados = omitidos = reactivados = 0
     iniciales = 0
     errores: list[dict] = []
 
@@ -702,6 +710,10 @@ async def import_catalog(db: AsyncSession, *, organization_id, user, rows: list[
                     if fila.get("min_quantity") not in (None, ""):
                         item.min_quantity = _q(fila["min_quantity"])
                     item.notes = (fila.get("notes") or "").strip() or item.notes
+                    if not item.active:
+                        # Lo vuelven a cargar: se activa el que ya existe en vez de duplicarlo.
+                        item.active = True
+                        reactivados += 1
                     actualizados += 1
                     if replace_stock:
                         actual = await stock_quantity(db, organization_id, item_id=item.id, location_id=bodega.id)
@@ -719,7 +731,7 @@ async def import_catalog(db: AsyncSession, *, organization_id, user, rows: list[
                              after_data={"creados": creados, "actualizados": actualizados, "errores": len(errores),
                                          "categorias_nuevas": nuevas})
     await db.commit()
-    return {"creados": creados, "actualizados": actualizados, "omitidos": omitidos,
+    return {"creados": creados, "actualizados": actualizados, "reactivados": reactivados, "omitidos": omitidos,
             "conteo_inicial": iniciales, "errores": errores, "categorias_nuevas": nuevas}
 
 

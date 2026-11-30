@@ -11,12 +11,15 @@ import { PaginatedTable, RowAction, RowActions } from "@/components/DataTable";
 import { FilterBar, type FilterFieldDef } from "@/components/FilterBar";
 import { useAuth } from "@/features/auth/AuthContext";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
+import { toast } from "@/lib/toast";
 import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
 import { useSearchTextFromUrl } from "@/lib/useSearchTextFromUrl";
 import {
   createCategory,
+  findInactiveItem,
   listCategories,
   saveItem,
+  setItemActive,
   updateCategory,
   warehouseCatalogs,
   warehouseKeys,
@@ -41,6 +44,22 @@ export function WarehouseItemsPage() {
   useSearchTextFromUrl((q) => setFiltros((f) => ({ ...f, q })));
   const [editando, setEditando] = useState<WarehouseItem | "new" | null>(null);
   const [categorias, setCategorias] = useState(false);
+  const qc = useQueryClient();
+  const [errorFila, setErrorFila] = useState<string | null>(null);
+  // Inactivar en vez de borrar (30 nov 2026): el historial de obras, compras y
+  // contabilidad sigue usando el artículo. Con existencias el servidor no deja.
+  const cambiarEstado = useMutation({
+    meta: { silent: true },
+    mutationFn: (i: WarehouseItem) => setItemActive(i.id, !i.active),
+    onSuccess: (i) => {
+      setErrorFila(null);
+      toast(i.active ? t("items.activatedToast", { name: i.name }) : t("items.deactivatedToast", { name: i.name }));
+      [warehouseKeys.items, warehouseKeys.stock, warehouseKeys.summary].forEach((key) =>
+        qc.invalidateQueries({ queryKey: key }));
+    },
+    // También como aviso flotante: en el celular la fila puede estar lejos del mensaje de arriba.
+    onError: (e) => { const m = apiErrorMessage(e); setErrorFila(m); toast(m); },
+  });
 
   const params = {
     q: filtros.q || undefined,
@@ -90,6 +109,7 @@ export function WarehouseItemsPage() {
       )}
 
       <article className="acta">
+        {errorFila && <p className="form-error" role="alert">{errorFila}</p>}
         <FilterBar fields={campos} values={filtros} onApply={setFiltros} onClear={() => setFiltros({})} />
         <PaginatedTable list={lista} getRowKey={(i) => i.id} emptyMessage={t("items.empty")}
           rowClassName={(i) => (i.active ? undefined : "fin-inactive")}
@@ -112,7 +132,13 @@ export function WarehouseItemsPage() {
               <>{i.total_quantity}{i.below_minimum && <span className="billing-chip is-rejected">{t("items.belowMin")}</span>}</>
             ) },
             { key: "acciones", header: "", render: (i) => puede && (
-              <RowActions><RowAction onClick={() => setEditando(i)}>{t("items.edit")}</RowAction></RowActions>
+              <RowActions>
+                <RowAction onClick={() => setEditando(i)}>{t("items.edit")}</RowAction>
+                <RowAction variant={i.active ? "danger" : "link"} disabled={cambiarEstado.isPending}
+                  onClick={() => cambiarEstado.mutate(i)}>
+                  {i.active ? t("items.deactivateItem") : t("items.activateItem")}
+                </RowAction>
+              </RowActions>
             ) },
           ]} />
       </article>
@@ -132,6 +158,18 @@ function ItemForm({ initial, catalogs, onClose }: {
     sale_price: "", supplier_name: "", has_serial: false, min_quantity: "", notes: "", active: true,
   });
   const [error, setError] = useState<string | null>(null);
+  // Al crear: si ya existe uno inactivo con ese código o nombre, se ofrece
+  // activarlo en vez de duplicarlo. `revisado` = ya se preguntó y eligieron crear.
+  const [inactivo, setInactivo] = useState<WarehouseItem | null>(null);
+  const [revisado, setRevisado] = useState(false);
+  const refrescar = () => [warehouseKeys.items, warehouseKeys.stock, warehouseKeys.summary].forEach((key) =>
+    qc.invalidateQueries({ queryKey: key }));
+  const activar = useMutation({
+    meta: { silent: true },
+    mutationFn: (id: string) => setItemActive(id, true),
+    onSuccess: (i) => { toast(t("items.activatedToast", { name: i.name })); refrescar(); onClose(); },
+    onError: (e) => setError(apiErrorMessage(e)),
+  });
   // Las categorías que se pueden elegir, más la que el artículo ya tiene aunque
   // esté desactivada: editarlo no lo obliga a cambiar de categoría.
   const opcionesCategoria = { ...catalogs.categories };
@@ -139,7 +177,32 @@ function ItemForm({ initial, catalogs, onClose }: {
     opcionesCategoria[initial.category] = t("items.inactiveCat", { label: initial.category_label });
   }
   const guardar = useMutation({
-    mutationFn: () => saveItem(initial?.id ?? null, {
+    // El aviso verde solo cuando de verdad se guardó (no al encontrar un inactivo).
+    meta: { silent: true },
+    mutationFn: async () => {
+      if (!initial && !revisado) {
+        const existente = await findInactiveItem(item.sku, item.name);
+        if (existente) return { inactivo: existente };
+      }
+      return { guardado: await guardarArticulo() };
+    },
+    onSuccess: (r) => {
+      if ("inactivo" in r && r.inactivo) { setError(null); setInactivo(r.inactivo); return; }
+      toast(t("toast.saved", { ns: "common" }));
+      setError(null);
+      refrescar();
+      onClose();
+    },
+    onError: async (e) => {
+      // Por si el aviso no alcanzó a salir: el servidor tampoco duplica el código.
+      if ((e as { response?: { data?: { code?: string } } }).response?.data?.code === "inactive_item_exists") {
+        const existente = await findInactiveItem(item.sku, null).catch(() => null);
+        if (existente) { setError(null); setInactivo(existente); return; }
+      }
+      setError(apiErrorMessage(e));
+    },
+  });
+  const guardarArticulo = () => saveItem(initial?.id ?? null, {
       name: item.name ?? "",
       sku: item.sku || null,
       brand: item.brand || null,
@@ -153,15 +216,8 @@ function ItemForm({ initial, catalogs, onClose }: {
       min_quantity: item.min_quantity || null,
       notes: item.notes || null,
       active: item.active ?? true,
-    }),
-    onSuccess: () => {
-      setError(null);
-      [warehouseKeys.items, warehouseKeys.stock, warehouseKeys.summary].forEach((key) =>
-        qc.invalidateQueries({ queryKey: key }));
-      onClose();
-    },
-    onError: (e) => setError(apiErrorMessage(e)),
-  });
+    });
+  const mismoCodigo = !!inactivo?.sku && inactivo.sku === (item.sku ?? "").trim();
   return (
     <form className="acta fin-form fin-box" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
       <h3 className="acta-section-title">{initial ? t("items.editTitle", { name: initial.name }) : t("items.newTitle")}</h3>
@@ -240,8 +296,27 @@ function ItemForm({ initial, catalogs, onClose }: {
         {t("items.activeCheck")}
       </label>
       {error && <p className="form-error" role="alert">{error}</p>}
+      {inactivo && (
+        <div className="acta-lead is-warning" role="alertdialog" aria-labelledby="it-inactivo">
+          <p id="it-inactivo">
+            <strong>{t("items.inactiveFoundTitle")}</strong>{" "}
+            {t("items.inactiveFoundBody", { name: inactivo.name, sku: inactivo.sku || t("items.noSku") })}
+          </p>
+          <div className="acta-actions">
+            <button type="button" className="acta-btn is-primary" disabled={activar.isPending}
+              onClick={() => activar.mutate(inactivo.id)}>
+              {activar.isPending ? t("items.saving") : t("items.activateIt")}
+            </button>
+            {!mismoCodigo && (
+              <button type="button" className="acta-btn"
+                onClick={() => { setInactivo(null); setRevisado(true); }}>{t("items.createAnyway")}</button>
+            )}
+            <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("items.cancel")}</button>
+          </div>
+        </div>
+      )}
       <div className="acta-actions">
-        <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || !item.name?.trim()}>
+        <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || !!inactivo || !item.name?.trim()}>
           {guardar.isPending ? t("items.saving") : t("items.save")}
         </button>
         <button type="button" className="acta-btn is-quiet" onClick={onClose}>{t("items.cancel")}</button>
