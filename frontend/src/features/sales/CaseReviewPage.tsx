@@ -110,7 +110,6 @@ export function CaseReviewPage() {
                 <div><dt>{t("common.form")}</dt><dd>{form ? t("common.formVersion", { version: form.definition.version }) : t("common.noForm")}</dd></div>
                 {proyecto && <div><dt>{t("caseReview.installation")}</dt><dd><Link to={`/projects/${proyecto.id}`} className="acta-link">{proyecto.title} ›</Link></dd></div>}
                 {c.approval_code && <div><dt>{t("caseReview.approvalCode")}</dt><dd className="acta-data">{c.approval_code}</dd></div>}
-                {c.application_number && <div><dt>{t("caseReview.applicationNumber")}</dt><dd className="acta-data">{c.application_number}</dd></div>}
               </dl>
               {c.stage_reason && (c.substatus_code === "returned" || ["on_hold", "rejected"].includes(c.stage_code)) && (
                 <p className="acta-note">{t("common.reason", { reason: c.stage_reason })}</p>
@@ -346,7 +345,6 @@ function Decision({ caseId, stage, substatus, pendientes, rechazados, onDone }: 
   const [accion, setAccion] = useState<Accion>(null);
   const [motivo, setMotivo] = useState("");
   const [codigo, setCodigo] = useState("");
-  const [solicitud, setSolicitud] = useState("");
   const [error, setError] = useState<string | null>(null);
   const hecho = () => { setAccion(null); setMotivo(""); setError(null); onDone(); };
   const fallo = (e: unknown) => setError(apiErrorMessage(e));
@@ -357,7 +355,7 @@ function Decision({ caseId, stage, substatus, pendientes, rechazados, onDone }: 
       : transitionCase(caseId, {
         to_stage: accion === "approve" ? "approved" : accion === "on_hold" ? "on_hold" : "rejected",
         reason: motivo || undefined,
-        ...(accion === "approve" ? { approval_code: codigo || undefined, application_number: solicitud || undefined } : {}),
+        ...(accion === "approve" ? { approval_code: codigo || undefined } : {}),
       }),
     onSuccess: hecho, onError: fallo,
   });
@@ -433,10 +431,6 @@ function Decision({ caseId, stage, substatus, pendientes, rechazados, onDone }: 
               <div className="form-field">
                 <label className="form-label" htmlFor="ap-code">{t("caseReview.approvalCodeLabel")}</label>
                 <input id="ap-code" value={codigo} onChange={(e) => setCodigo(e.target.value)} autoFocus />
-              </div>
-              <div className="form-field">
-                <label className="form-label" htmlFor="ap-app">{t("caseReview.applicationNumberLabel")}</label>
-                <input id="ap-app" value={solicitud} onChange={(e) => setSolicitud(e.target.value)} />
               </div>
               <p className="review-hint">{t("caseReview.approveHint")}</p>
             </>
