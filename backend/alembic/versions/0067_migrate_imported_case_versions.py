@@ -25,17 +25,10 @@ def upgrade() -> None:
           AND v.program_id = c.program_id
           AND v.status = 'published'
           AND c.program_version_id IS DISTINCT FROM v.id
-          AND NOT EXISTS (
-              SELECT 1
-              FROM case_step_submissions AS s
-              WHERE s.case_id = c.id
-                AND s.step_code <> '__visit__'
-          )
     """)
 
 
 def downgrade() -> None:
     # The previous version is not recoverable deterministically after a
-    # published form changes. The runtime migration remains conservative and
-    # never changes cases that already have manual answers.
+    # published form changes. The migration is intentionally one-way.
     pass

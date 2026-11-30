@@ -322,13 +322,13 @@ async def _version(db, case: Case) -> ProgramVersion:
 
 
 async def migrate_imported_to_published_version(db: AsyncSession, *, user, case: Case) -> bool:
-    """Pasa un importado sin respuestas a la versión publicada vigente.
+    """Pasa un importado a la versión publicada vigente.
 
     CompanyCam trae la puerta, fotos y notas, pero no respuestas del formulario.
     Si después se publica una versión nueva del programa, el importado debe usar
-    esa versión para no heredar obligatorios o campos que ya cambiaron. Los
-    expedientes que ya tienen respuestas manuales se conservan en su versión
-    original para no reinterpretar lo que el usuario ya guardó.
+    esa versión para no heredar obligatorios o campos que ya cambiaron. Las
+    respuestas manuales se conservan como historial; el motor de la versión
+    nueva solo muestra las claves que todavía existen en ella.
     """
     if case.source != "companycam" or case.program_id is None:
         return False
@@ -338,12 +338,6 @@ async def migrate_imported_to_published_version(db: AsyncSession, *, user, case:
     vigente = await programs.published_version(db, organization_id=case.organization_id,
                                                program_id=case.program_id)
     if vigente is None or (version is not None and version.id == vigente.id):
-        return False
-    tiene_respuestas = (await db.execute(select(CaseStepSubmission.id).where(
-        CaseStepSubmission.case_id == case.id,
-        CaseStepSubmission.step_code != VISIT_STEP,
-    ).limit(1))).first()
-    if tiene_respuestas:
         return False
     anterior = str(version.id) if version else None
     case.program_version_id = vigente.id
