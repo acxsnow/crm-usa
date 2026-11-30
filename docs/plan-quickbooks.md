@@ -1,6 +1,17 @@
 # Plan: integración con QuickBooks Online
 
-Preparado el 30 de noviembre de 2026 por Mateo Mazo. Estado: **plan, sin ejecutar**. Para José Javier Miranda y Mateo Mazo.
+Preparado el 30 de noviembre de 2026 por Mateo Mazo. Estado: **ejecución iniciada (Q1, Q2 y recepción Q3)**. Q0 sigue pendiente de la cuenta/app de Intuit y sus credenciales; no se ha conectado ninguna empresa real. Para José Javier Miranda y Mateo Mazo.
+
+El procedimiento para Mariana está en [`docs/manual-quickbooks-mariana.md`](manual-quickbooks-mariana.md). La URL pública del CRM para OAuth es `https://crm-usa-frontend-acxsnow.onrender.com/api/v1/quickbooks/callback`.
+
+## Avance de ejecución (30 nov 2026)
+
+- **Q0 — pendiente externo:** falta crear la app de Intuit, registrar la URL de retorno, obtener credenciales y comenzar la revisión de producción. Esto requiere acceso administrativo del cliente/Intuit y no se puede completar desde el repositorio.
+- **Q1 — implementado en código:** módulo `app/modules/quickbooks/`, migraciones `0059`–`0066`, OAuth con estado de un solo uso, tokens cifrados, conexión por organización, enlaces CRM↔QBO, bitácora, permiso `quickbooks.manage`, estado/desconexión, webhook firmado, paginación y outbox persistente. La pantalla frontend de Configuración ya está en `/quickbooks`. La migración `0066` registra el permiso y lo concede a los roles existentes de Administrador, Administración y Contabilidad; la base de desarrollo está en `0066 (head)`. Falta configurar la app de Intuit.
+- **Q2 — flujo CRM → QuickBooks implementado:** clientes, artículos, expedientes, cotizaciones, facturas y pagos se encolan automáticamente y usan `Customer`, `Item`, `Customer` hijo, `Estimate`, `Invoice` y `Payment`, con `SyncToken`, `Request-Id`, enlaces, bitácora, Celery y reintentos. El mapeo de cuentas de ingreso/gasto, impuesto, depósito y artículo de venta predeterminado se guarda por conexión y se aplica a los payloads; las líneas sin artículo usan `DescriptionOnly`. La carga inicial ya tiene vista previa y ejecución explícita mediante `/quickbooks/backfill`, incluyendo pagos; no se ejecuta sin que Administración elija entidades y rango.
+- **Q3 — recepción y proyección implementadas en modo lectura:** los webhooks válidos de Intuit y el CDC periódico cada 15 minutos se convierten en trabajos `qbo_to_crm` deduplicados; un consumidor idempotente guarda proveedores, facturas de proveedor, pagos, gastos, depósitos, transferencias y cuentas en `qbo_remote_records`, visibles desde `/quickbooks` junto con la vista de cuentas por pagar. Los pagos QBO enlazados a una factura local ya la marcan como pagada y los `Bill`/`Purchase` con una obra QBO enlazada alimentan sus costos. Quedan los casos de costos sin `CustomerRef` y la validación punta a punta.
+- **Q4 — contabilidad interna desactivada, banca conservada:** `ACCOUNTING_MODULE_ENABLED=false` oculta el menú de contabilidad y bloquea sus rutas API con 503, sin borrar datos ni código. `BANKFEEDS_MODULE_ENABLED=true` mantiene Plaid disponible hasta una decisión posterior.
+- **Q5 — pruebas locales listas, salida externa pendiente:** las respuestas de la API están simuladas en `tests/test_quickbooks.py`; la suite completa pasa. Falta la prueba punta a punta contra Sandbox, el piloto con pocos registros en producción y la activación posterior.
 
 ## Decisión del cliente (30 nov 2026)
 
