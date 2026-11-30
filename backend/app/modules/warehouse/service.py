@@ -427,6 +427,10 @@ async def apply_average_cost(db: AsyncSession, organization_id, *, item: Warehou
     cantidad, costo = _q(quantity), _price(unit_cost)
     if cantidad <= ZERO:
         return to_money(item.unit_cost)
+    # Dos entradas a la vez del mismo artículo leerían la misma existencia y el
+    # mismo costo: se bloquea el artículo y se relee antes de promediar (el mismo
+    # candado que toma `record_movement` después, en la misma transacción).
+    await db.refresh(item, with_for_update=True)
     hay = await _total_quantity(db, organization_id, item.id)
     if hay <= ZERO:
         nuevo = costo

@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.accounting.chart import ensure_chart, settings_of
@@ -112,9 +112,17 @@ async def _payables(db, org, out: list) -> None:
             # Factura de una compra que ya entró a bodega (recepción de compras):
             # salda «Compras recibidas por facturar» con lo que se recibió, y la
             # diferencia de precio (o de impuesto) ajusta el inventario.
+            # Lo que no entra a bodega (contratista, permiso, servicios, o lo que
+            # va directo a una obra) sigue a su costo y a su obra, como en
+            # cualquier factura; solo el resto se compara con lo recibido.
             valor = recibido[f.id]
+            aparte = ZERO
+            for l in lineas.get(f.id, []):
+                if l.project_id or l.category not in ("materials", "equipment"):
+                    d.dr(COST_ACCOUNT.get(l.category, "exp_other"), l.amount, l.project_id)
+                    aparte += to_money(l.amount)
             d.dr("grni", valor)
-            diferencia = to_money(f.total) - valor
+            diferencia = to_money(f.total) - aparte - valor
             if diferencia > ZERO:
                 d.dr("inventory", diferencia)
             elif diferencia < ZERO:
@@ -280,8 +288,19 @@ async def first_open_day(db, organization_id) -> date | None:
     return s.locked_through + timedelta(days=1) if s.locked_through else None
 
 
+async def _lock_org(db: AsyncSession, organization_id) -> None:
+    """Una sola sincronización a la vez por organización. Cada pantalla de
+    contabilidad corre `sync` antes de leer y el navegador pide varias a la vez:
+    sin el candado, dos corridas registran el mismo asiento y la segunda choca
+    con `uq_journal_source_revision` (500). El candado se suelta al confirmar."""
+    if db.get_bind().dialect.name != "postgresql":
+        return
+    await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"accounting-sync:{organization_id}"})
+
+
 async def sync(db: AsyncSession, organization_id) -> dict:
     """Deja la contabilidad al día con los documentos. Devuelve lo que cambió."""
+    await _lock_org(db, organization_id)
     await ensure_chart(db, organization_id)
     cuentas = dict((await db.execute(select(Account.system_key, Account.id).where(
         Account.organization_id == organization_id, Account.system_key.is_not(None)))).all())

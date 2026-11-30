@@ -175,6 +175,10 @@ async def _by_token(db: AsyncSession, token: str) -> tuple[PaymentLink, Invoice]
     inv = await db.get(Invoice, link.invoice_id)
     if inv is None or inv.organization_id != link.organization_id:
         raise NotFoundError("Este enlace ya no es válido.", code="payment_link_invalid")
+    # Una factura anulada (o vuelta a borrador) no se cobra con un enlace viejo:
+    # anular no revoca sus enlaces y el pago caería sobre una factura sin efecto.
+    if inv.document_status != DocumentStatus.issued:
+        raise NotFoundError("Este enlace ya no es válido. Pide uno nuevo a la empresa.", code="payment_link_invalid")
     return link, inv
 
 

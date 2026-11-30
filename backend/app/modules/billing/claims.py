@@ -548,7 +548,12 @@ async def _sync_case(db, *, project: Project, user) -> None:
     if case is None:
         return
     cobros = await _claims_of_project(db, project.id)
-    if all_paid(cobros):
+    # Con varios programas, «Pagado» exige que cada programa cobrable tenga su
+    # cobro pagado: si el del adicional aprobado aún no se crea, no se cierra
+    # (pasar a «Pagado» no tiene vuelta atrás).
+    con_cobro = {c.program_id for c in cobros if c.status != ClaimStatus.withdrawn}
+    faltan = await case_billable_programs(db, project) - con_cobro
+    if all_paid(cobros) and not faltan:
         if case.stage_code != "billing_in_progress":
             await advance_case(db, project=project, to_stage="billing_in_progress", user=user,
                                reason="Cobro de programa creado")

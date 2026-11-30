@@ -317,8 +317,9 @@ def _pct(parte, base) -> float | None:
 async def project_revenue(db: AsyncSession, organization_id, project_ids: set) -> dict:
     """{project_id: {"invoiced", "collected", "extras", "extras_received"}}.
 
-    Facturado = facturas del proyecto sin anular (en rebate, el cobro al
-    programa; en particular, la factura al cliente). Los cobros adicionales en
+    Facturado = facturas emitidas del proyecto (en rebate, el cobro al
+    programa; en particular, la factura al cliente; el borrador que nace al
+    aceptar una cotización no cuenta hasta emitirse, igual que en contabilidad). Los cobros adicionales en
     efectivo suman aparte: no están en ninguna factura.
     """
     from app.modules.billing.models import Invoice
@@ -330,7 +331,7 @@ async def project_revenue(db: AsyncSession, organization_id, project_ids: set) -
         return resultado
     for f in (await db.execute(select(Invoice).where(
             Invoice.organization_id == organization_id, Invoice.project_id.in_(project_ids),
-            Invoice.document_status != "void"))).scalars().all():
+            Invoice.document_status == "issued"))).scalars().all():
         resultado[f.project_id]["invoiced"] += to_money(f.amount)
         resultado[f.project_id]["collected"] += to_money(f.paid_amount)
     for c in (await db.execute(select(ProjectExtraCharge).where(

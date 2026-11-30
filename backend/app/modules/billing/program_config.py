@@ -135,6 +135,17 @@ async def close_rate(db, *, organization_id, user, rate_id, valid_to: date) -> P
     monto no se edita: los cobros ya creados congelaron el suyo."""
     tarifa = await _owned(db, ProgramRebateRate, rate_id, organization_id, N_("La tarifa no existe."), "rate_not_found")
     _check_period(tarifa.valid_from, valid_to)
+    # Alargar la vigencia no puede montarla sobre la siguiente: con dos tarifas
+    # en el mismo día, el cobro tomaría cualquiera de las dos.
+    for otra in await list_rates(db, organization_id=organization_id, program_id=tarifa.program_id):
+        if otra.id != tarifa.id and _overlaps(otra.valid_from, otra.valid_to, tarifa.valid_from, valid_to):
+            raise ConflictError(
+                "Ya hay una tarifa vigente entre el {desde} y {hasta}. "
+                "Cierra esa vigencia antes de agregar otra.",
+                code="rate_period_overlaps",
+                params={"desde": otra.valid_from.isoformat(),
+                        "hasta": otra.valid_to.isoformat() if otra.valid_to else N_("sin fecha de fin")},
+            )
     tarifa.valid_to = valid_to
     await _audit(db, organization_id, user, "billing.rate_closed", tarifa.program_id, {"valid_to": valid_to.isoformat()})
     await db.commit()

@@ -35,6 +35,7 @@ from app.modules.finance.models import (
 )
 from app.shared import events as domain_events
 from app.shared.audit import record_audit_event
+from app.shared.decimals import to_quantity
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
 from app.shared.i18n import N_, t
 
@@ -271,7 +272,7 @@ async def create_invoice(db: AsyncSession, *, organization_id, user, data: dict,
     for n, l in enumerate(lineas):
         if (l.get("category") or "materials") not in COST_CATEGORIES:
             raise InvalidInputError("Categoría de costo desconocida.", code="invalid_cost_category")
-        cantidad, unitario = Decimal(str(l.get("quantity") or "1")), to_money(l["unit_cost"])
+        cantidad, unitario = to_quantity(l.get("quantity") or "1"), to_money(l["unit_cost"])
         if cantidad <= 0 or unitario < ZERO:
             raise InvalidInputError("Cantidad y costo deben ser positivos.", code="invalid_line")
         filas.append(SupplierInvoiceLine(sort_order=n, description=(l.get("description") or "").strip()[:255] or "Línea",

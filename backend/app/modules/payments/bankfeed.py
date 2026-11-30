@@ -404,12 +404,16 @@ async def match(db: AsyncSession, *, organization_id, user, tx_id, matched_type:
     if matched_type == "expense":
         gasto = await db.get(Expense, uuid.UUID(str(matched_id)))
         t.expense_id, t.category, t.project_id = gasto.id, gasto.category, gasto.project_id
-        # El gasto lo pagó la tarjeta de la empresa: ya no se reembolsa.
+        # El gasto lo pagó la tarjeta de la empresa: ya no se reembolsa. La forma
+        # de pago anterior queda en la auditoría para que «Deshacer» la devuelva.
+        antes_pago = {"payment_method": gasto.payment_method}
         gasto.payment_method = "company_card"
+    else:
+        antes_pago = None
     t.matched_type, t.matched_id = matched_type, uuid.UUID(str(matched_id))
     t.review_status, t.reviewed_by_user_id, t.reviewed_at = "categorized", user.id, _now()
     await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id, action="bankfeeds.matched",
-                             entity_type="BankTransaction", entity_id=str(t.id),
+                             entity_type="BankTransaction", entity_id=str(t.id), before_data=antes_pago,
                              after_data={"type": matched_type, "id": str(matched_id)})
     await db.commit()
     return await tx_out(db, t)
@@ -426,6 +430,21 @@ async def exclude(db: AsyncSession, *, organization_id, user, tx_id, memo: str |
     return await tx_out(db, t)
 
 
+async def _restore_payment_method(db, organization_id, t: BankTransaction) -> None:
+    """Al soltar una coincidencia con un gasto, el gasto vuelve a la forma de pago
+    que tenía (si era dinero propio, otra vez se puede reembolsar)."""
+    from app.shared.audit_models import AuditEvent
+
+    ultimo = (await db.execute(select(AuditEvent).where(
+        AuditEvent.organization_id == organization_id, AuditEvent.action == "bankfeeds.matched",
+        AuditEvent.entity_type == "BankTransaction", AuditEvent.entity_id == str(t.id))
+        .order_by(AuditEvent.created_at.desc()).limit(1))).scalar_one_or_none()
+    previo = ((ultimo.before_data or {}) if ultimo else {}).get("payment_method")
+    gasto = await db.get(Expense, t.matched_id)
+    if gasto is not None and previo and gasto.organization_id == organization_id:
+        gasto.payment_method = previo
+
+
 async def undo(db: AsyncSession, *, organization_id, user, tx_id) -> dict:
     """Deshacer (como «Undo» en QuickBooks): vuelve a «Por revisar». Si el
     movimiento creó un gasto, ese gasto se borra; si coincidió, solo se suelta."""
@@ -436,6 +455,8 @@ async def undo(db: AsyncSession, *, organization_id, user, tx_id) -> dict:
         gasto = await db.get(Expense, t.expense_id)
         if gasto is not None:
             await db.delete(gasto)
+    if t.matched_type == "expense" and t.matched_id:
+        await _restore_payment_method(db, organization_id, t)
     antes = {"status": t.review_status, "expense_id": str(t.expense_id) if t.expense_id else None,
              "matched": f"{t.matched_type}:{t.matched_id}" if t.matched_type else None}
     t.review_status, t.expense_id, t.matched_type, t.matched_id = "review", None, None, None

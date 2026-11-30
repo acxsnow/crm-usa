@@ -152,6 +152,10 @@ async def accept_core(db, *, quote: Quote, user, option: str | None, decided_by:
     enlace público (que antes guarda la firma); cada uno confirma y llama a
     `emit_accepted`."""
     organization_id = quote.organization_id
+    # Dos «Aceptar» a la vez (doble toque con mala señal, o la oficina y el
+    # cliente al tiempo) crearían dos facturas y dos obras: se bloquea la fila y
+    # se vuelve a leer el estado; el segundo ve «aceptada» y responde 409.
+    await db.refresh(quote, with_for_update=True)
     hoy = await org_today(db, organization_id)
     estado = quote.status_on(hoy)
     if estado == "expired":
