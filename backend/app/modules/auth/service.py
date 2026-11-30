@@ -29,15 +29,17 @@ logger = structlog.get_logger(__name__)
 
 async def authenticate_user(db: AsyncSession, email: str, password: str) -> User | None:
     normalized_email = email.strip().lower()
-    result = await db.execute(select(User).where(User.email == normalized_email))
-    user = result.scalar_one_or_none()
-    if not user or not user.password_hash:
-        return None
-    if not verify_password(password, user.password_hash):
-        return None
-    if user.status != UserStatus.active:
-        return None
-    return user
+    # El correo es único por organización, no en toda la plataforma: si está en
+    # dos (p. ej. un usuario de CompanyCam), entra a la cuenta activa cuya
+    # contraseña coincide. Antes, dos filas con el mismo correo daban 500.
+    for user in (await db.execute(select(User).where(User.email == normalized_email))).scalars().all():
+        if user.status == UserStatus.active and user.password_hash and verify_password(password, user.password_hash):
+            from app.modules.organizations.models import Organization
+
+            org = await db.get(Organization, user.organization_id)
+            if org is not None and org.is_active:
+                return user
+    return None
 
 
 async def record_failed_login(db: AsyncSession, email: str, *, reason: str, ip: str) -> None:
@@ -47,7 +49,7 @@ async def record_failed_login(db: AsyncSession, email: str, *, reason: str, ip: 
     por organización, y un correo que no existe no tiene a cuál ir. Ese caso
     queda en el log del servidor. La respuesta al cliente es la misma en los
     dos casos, así que esto no revela si el correo existe."""
-    user = (await db.execute(select(User).where(User.email == email))).scalar_one_or_none()
+    user = (await db.execute(select(User).where(User.email == email))).scalars().first()
     if user is None:
         logger.warning("auth.login_failed_unknown_email", reason=reason, ip=ip)
         return
@@ -135,8 +137,9 @@ async def request_password_reset(db: AsyncSession, email: str, ip_address: str |
     normalized_email = email.strip().lower()
     result = await db.execute(
         select(User).where(User.email == normalized_email, User.status == UserStatus.active)
+        .order_by(User.created_at)
     )
-    user = result.scalar_one_or_none()
+    user = result.scalars().first()
     # Always behave the same regardless of whether the account exists (spec 6.3 step 3).
     if not user:
         return
@@ -181,12 +184,17 @@ async def confirm_password_reset(db: AsyncSession, raw_token: str, new_password:
 
     result = await db.execute(select(User).where(User.id == reset_token.user_id))
     user = result.scalar_one_or_none()
-    if not user:
+    if not user or user.status != UserStatus.active:
         raise invalid
 
     user.password_hash = hash_password(new_password)
     user.token_version += 1  # spec 6.3.7: revoke every outstanding session at once
-    reset_token.used_at = datetime.now(timezone.utc)
+    ahora = datetime.now(timezone.utc)
+    # Los otros enlaces pendientes del mismo usuario dejan de servir: si no, uno
+    # viejo volvía a cambiar la contraseña dentro de su hora de vigencia.
+    for pendiente in (await db.execute(select(PasswordResetToken).where(
+            PasswordResetToken.user_id == user.id, PasswordResetToken.used_at.is_(None)))).scalars():
+        pendiente.used_at = ahora
 
     await record_audit_event(
         db,
@@ -219,8 +227,15 @@ async def accept_invitation(db: AsyncSession, raw_token: str, password: str) -> 
         select(User).where(User.organization_id == invitation.organization_id, User.email == invitation.email)
     )
     user = result.scalar_one_or_none()
-    if not user:
+    # Solo un usuario que sigue invitado acepta: a uno desactivado por el
+    # Administrador, su invitación vieja ya no lo reactiva.
+    if not user or user.status != UserStatus.invited:
         raise invalid
+    from app.modules.users.service import get_active_user_count, get_max_active_users
+
+    if await get_active_user_count(db, user.organization_id) >= await get_max_active_users(db, user.organization_id):
+        raise InvalidInputError("La organización llegó al límite de usuarios activos de su plan.",
+                                code="plan_user_limit_reached")
 
     user.password_hash = hash_password(password)
     user.status = UserStatus.active

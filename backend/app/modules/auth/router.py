@@ -3,22 +3,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_effective_permissions, require_permission
 from app.core.config import get_settings
-from app.core.rate_limit import is_rate_limited
+from app.core.rate_limit import is_over_limit, is_rate_limited, record_attempt, reset_bucket
 from app.db.session import get_db
 from app.modules.auth import service as auth_service
 from app.modules.auth.schemas import (
+    AccessToken,
     CurrentUserResponse,
     InvitationAcceptSchema,
-    AccessToken,
     LoginRequest,
     MessageResponse,
     PasswordResetConfirmSchema,
     PasswordResetRequestSchema,
 )
-from app.shared.i18n import t
 from app.modules.users.models import User
 from app.modules.users.schemas import UserUpdate
 from app.modules.users.selectors import modules_for_organization
+from app.shared.i18n import t
 from app.shared.permissions import modules_for_permissions
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -55,17 +55,15 @@ async def login(payload: LoginRequest, request: Request, response: Response, db:
     client_ip = request.client.host if request.client else "unknown"
     normalized_email = payload.email.strip().lower()
 
-    # Rate limit by IP and by normalized email (spec 6.1).
-    ip_limited = await is_rate_limited(
-        f"login:ip:{client_ip}",
-        max_attempts=settings.LOGIN_MAX_ATTEMPTS,
-        window_seconds=settings.LOGIN_WINDOW_MINUTES * 60,
-    )
-    email_limited = await is_rate_limited(
-        f"login:email:{normalized_email}",
-        max_attempts=settings.LOGIN_MAX_ATTEMPTS,
-        window_seconds=settings.LOGIN_WINDOW_MINUTES * 60,
-    )
+    # Límite por IP y por correo (spec 6.1). Cuenta solo los intentos FALLIDOS:
+    # antes contaba también los correctos y, detrás del proxy de Render (todos
+    # con la misma IP si no se leen las cabeceras del proxy), cinco ingresos
+    # buenos en 15 minutos dejaban a todos por fuera.
+    ventana = settings.LOGIN_WINDOW_MINUTES * 60
+    clave_ip, clave_correo = f"login:ip:{client_ip}", f"login:email:{normalized_email}"
+    ip_limited = await is_over_limit(clave_ip, max_attempts=settings.LOGIN_IP_MAX_ATTEMPTS, window_seconds=ventana)
+    email_limited = await is_over_limit(clave_correo, max_attempts=settings.LOGIN_MAX_ATTEMPTS,
+                                        window_seconds=ventana)
     if ip_limited or email_limited:
         # D-006: el bloqueo queda en la auditoría una vez por ventana, no en
         # cada intento bloqueado (si no, un ataque llenaría la tabla).
@@ -79,8 +77,11 @@ async def login(payload: LoginRequest, request: Request, response: Response, db:
 
     user = await auth_service.authenticate_user(db, payload.email, payload.password)
     if not user:
+        await record_attempt(clave_ip, window_seconds=ventana)
+        await record_attempt(clave_correo, window_seconds=ventana)
         await auth_service.record_failed_login(db, normalized_email, reason="invalid_credentials", ip=client_ip)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=t(GENERIC_LOGIN_ERROR))
+    await reset_bucket(clave_correo)
 
     access_token, refresh_token = await auth_service.issue_token_pair(db, user)
     _set_refresh_cookie(response, refresh_token)

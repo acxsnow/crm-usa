@@ -57,7 +57,7 @@ async def update_organization_settings(
         raise ForbiddenError("No tienes permiso para cambiar la zona horaria ni la moneda.",
                              code="settings_manage_required")
     org = (await db.execute(select(Organization).where(Organization.id == organization_id))).scalar_one()
-    before = {"name": org.name, "timezone": org.timezone, "currency": org.currency}
+    before = {campo: getattr(org, campo) for campo in cambios}
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(org, field, value)
 

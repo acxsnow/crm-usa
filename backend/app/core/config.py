@@ -39,6 +39,8 @@ class Settings(BaseSettings):
 
     # Rate limiting (per spec section 6.1 / 6.3)
     LOGIN_MAX_ATTEMPTS: int = 5
+    # Por IP es más alto: una oficina o un parque comparten IP y cada uno puede equivocarse.
+    LOGIN_IP_MAX_ATTEMPTS: int = 30
     LOGIN_WINDOW_MINUTES: int = 15
     PASSWORD_RESET_MAX_PER_EMAIL_PER_HOUR: int = 3
     PASSWORD_RESET_MAX_PER_IP_PER_HOUR: int = 10

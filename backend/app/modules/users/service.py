@@ -11,7 +11,7 @@ from app.core.config import get_settings
 from app.core.security import generate_secure_token
 from app.modules.notifications.email import send_email
 from app.modules.organizations.models import PlanLimit
-from app.modules.users.models import Invitation, Permission, Role, User, UserRole, UserStatus
+from app.modules.users.models import Invitation, Permission, Role, User, UserRole, UserStatus, role_permissions
 from app.modules.users.selectors import LOCKED_ROLE_CODES, get_org_role_or_404
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
@@ -84,6 +84,8 @@ async def invite_user(
     roles = list(por_codigo.values())
     if not roles:
         raise InvalidInputError("No se indicó ningún rol válido.", code="no_valid_roles")
+    if inviter is not None:
+        await _require_within_actor(db, actor=inviter, permission_codes={p.code for r in roles for p in r.permissions})
 
     user = User(
         organization_id=organization_id,
@@ -196,9 +198,15 @@ async def set_user_active_state(
             raise ConflictError(
                 "Es el único administrador activo. Asigna el rol de Administrador a otra persona "
                 "antes de desactivarlo.", code="last_admin")
+        await _require_admin_for_admins(db, actor=actor, target=user)
         before = user.status
         user.status = UserStatus.inactive
         action = "users.deactivated"
+        # La invitación pendiente deja de servir: si no, reactivaba la cuenta.
+        for inv in (await db.execute(select(Invitation).where(
+                Invitation.organization_id == organization_id, Invitation.email == user.email,
+                Invitation.accepted_at.is_(None)))).scalars():
+            inv.expires_at = datetime.now(timezone.utc)
 
     await record_audit_event(
         db,
@@ -252,11 +260,12 @@ async def create_role(
                 (Role.organization_id == organization_id) | (Role.organization_id.is_(None)),
             )
         )
-    ).scalar_one_or_none()
+    ).scalars().first()
     if existing is not None:
         raise ConflictError(
             "Ya existe un rol con el código '{code}'.", code="role_code_taken", params={"code": code}
         )
+    await _require_within_actor(db, actor=actor, permission_codes=permission_codes)
 
     role = Role(organization_id=organization_id, code=code, name=name, is_system=False)
     role.permissions = await _permissions_by_code(db, permission_codes)
@@ -296,6 +305,12 @@ async def update_role(
 
     role = await get_org_role_or_404(db, organization_id, code)
     before = {"name": role.name, "permissions": sorted(p.code for p in role.permissions)}
+    if permission_codes is not None and not await _actor_is_admin(db, actor):
+        propios = set((await db.execute(select(Role.code).join(UserRole, UserRole.role_id == Role.id)
+                                        .where(UserRole.user_id == actor.id))).scalars())
+        if code in propios:
+            raise ForbiddenError("No puedes cambiar los permisos de tu propio rol.", code="cannot_edit_own_role")
+        await _require_within_actor(db, actor=actor, permission_codes=permission_codes)
 
     if name is not None:
         role.name = name
@@ -384,6 +399,43 @@ async def _require_admin_to_grant_admin(db: AsyncSession, *, actor: User, codes:
         )
 
 
+async def _actor_is_admin(db: AsyncSession, actor: User) -> bool:
+    if actor.is_platform_super_admin:
+        return True
+    return bool((await db.execute(
+        select(func.count(UserRole.id)).join(Role, Role.id == UserRole.role_id)
+        .where(UserRole.user_id == actor.id, Role.code == "organization_admin"))).scalar_one())
+
+
+async def _actor_permissions(db: AsyncSession, actor: User) -> set[str]:
+    return set((await db.execute(
+        select(Permission.code).join(role_permissions, role_permissions.c.permission_id == Permission.id)
+        .join(UserRole, UserRole.role_id == role_permissions.c.role_id)
+        .where(UserRole.user_id == actor.id))).scalars())
+
+
+async def _require_within_actor(db: AsyncSession, *, actor: User, permission_codes) -> None:
+    """Quien no es Administrador no reparte permisos que él mismo no tiene, ni
+    al dar un rol ni al editarlo. Sin esto, alguien con `users.manage` se daba un
+    rol propio con `roles.manage` y luego le ponía todos los permisos."""
+    if await _actor_is_admin(db, actor):
+        return
+    de_mas = set(permission_codes) - await _actor_permissions(db, actor)
+    if de_mas:
+        raise ForbiddenError("No puedes dar permisos que tú no tienes.", code="cannot_grant_more_than_own")
+
+
+async def _require_admin_for_admins(db: AsyncSession, *, actor: User, target: User) -> None:
+    """Solo un Administrador cambia el rol de otro Administrador o lo desactiva."""
+    if await _actor_is_admin(db, actor):
+        return
+    es_admin = (await db.execute(
+        select(func.count(UserRole.id)).join(Role, Role.id == UserRole.role_id)
+        .where(UserRole.user_id == target.id, Role.code == "organization_admin"))).scalar_one()
+    if es_admin:
+        raise ForbiddenError("Solo un administrador puede cambiar a otro administrador.", code="cannot_change_admin")
+
+
 def _require_exactly_one_role(codes: list[str]) -> None:
     """Una persona tiene un rol y solo uno.
 
@@ -436,7 +488,9 @@ async def set_user_roles(
     codes = list(dict.fromkeys(role_codes))
     _require_exactly_one_role(codes)
     await _require_admin_to_grant_admin(db, actor=actor, codes=codes)
+    await _require_admin_for_admins(db, actor=actor, target=user)
     roles = [await get_org_role_or_404(db, organization_id, code) for code in codes]
+    await _require_within_actor(db, actor=actor, permission_codes={p.code for r in roles for p in r.permissions})
     before = sorted(ur.role.code for ur in user.roles)
 
     if "organization_admin" in before and "organization_admin" not in {r.code for r in roles}:

@@ -50,6 +50,37 @@ async def is_rate_limited(key: str, *, max_attempts: int, window_seconds: int) -
         return _is_rate_limited_in_memory(key, max_attempts=max_attempts, window_seconds=window_seconds)
 
 
+async def is_over_limit(key: str, *, max_attempts: int, window_seconds: int) -> bool:
+    """¿Ya se llegó al tope? Solo mira, no suma un intento (para el ingreso, que
+    cuenta únicamente los fallidos: ver `record_attempt`)."""
+    redis = await get_redis_if_available()
+    if redis is not None:
+        try:
+            valor = await redis.get(f"ratelimit:{key}")
+            return int(valor or 0) >= max_attempts
+        except Exception as exc:
+            logger.warning("rate_limit.redis_failed", key=key, error=str(exc))
+    attempts = _buckets[key]
+    cutoff = time.time() - window_seconds
+    while attempts and attempts[0] < cutoff:
+        attempts.pop(0)
+    return len(attempts) >= max_attempts
+
+
+async def record_attempt(key: str, *, window_seconds: int) -> None:
+    """Suma un intento a la ventana (en el ingreso, solo los fallidos)."""
+    redis = await get_redis_if_available()
+    if redis is not None:
+        try:
+            count = await redis.incr(f"ratelimit:{key}")
+            if count == 1:
+                await redis.expire(f"ratelimit:{key}", window_seconds)
+            return
+        except Exception as exc:
+            logger.warning("rate_limit.redis_failed", key=key, error=str(exc))
+    _buckets[key].append(time.time())
+
+
 async def reset_bucket(key: str) -> None:
     _buckets.pop(key, None)
     redis = await get_redis_if_available()

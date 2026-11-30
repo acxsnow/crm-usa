@@ -34,13 +34,19 @@ async def record_audit_event(
         entity_id=entity_id,
         before_data=_sanitize(before_data),
         after_data=_sanitize(after_data),
-        request_id=request_id or context.request_id,
-        ip_address=ip_address or context.ip_address,
-        user_agent=user_agent or context.user_agent,
+        # Recortados al tamaño de la columna: vienen de cabeceras que manda el
+        # cliente, y uno largo hacía fallar con 500 cualquier acción auditada.
+        request_id=_cut(request_id or context.request_id, 100),
+        ip_address=_cut(ip_address or context.ip_address, 64),
+        user_agent=_cut(user_agent or context.user_agent, 500),
     )
     db.add(event)
     await db.flush()
     return event
+
+
+def _cut(valor: str | None, largo: int) -> str | None:
+    return valor[:largo] if valor else valor
 
 
 _SENSITIVE_KEYS = {"password", "password_hash", "token", "token_hash", "refresh_token", "access_token"}

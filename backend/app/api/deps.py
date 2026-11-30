@@ -52,7 +52,11 @@ async def get_current_user(
     if payload.get("ver") != user.token_version:
         raise credentials_error
 
-    if user.status != UserStatus.active:
+    from app.modules.organizations.models import Organization
+
+    org_activa = (await db.execute(select(Organization.is_active).where(
+        Organization.id == user.organization_id))).scalar_one_or_none()
+    if user.status != UserStatus.active or not org_activa:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Tu cuenta no está activa. Contacta al administrador.",

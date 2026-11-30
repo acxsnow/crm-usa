@@ -31,8 +31,17 @@ def _sanitize_filename(filename: str | None) -> str:
     Path's "/" operator happily follows a "/"-containing string right out
     of the intended directory, so this must run before the name ever
     touches a Path."""
-    name = PurePosixPath(Path(filename or "file").name).name
-    return name.lstrip(".") or "file"
+    name = PurePosixPath(Path(filename or "file").name).name.lstrip(".") or "file"
+    # El disco acepta nombres de hasta 255 bytes y se le antepone un prefijo de
+    # 33: un nombre largo (o con muchas tildes o emojis) daba 500. Se recorta
+    # conservando la extensión.
+    if len(name.encode("utf-8")) > 150:
+        base, punto, ext = name.rpartition(".")
+        ext = ext if punto and len(ext) <= 10 else ""
+        base = base if ext else name
+        cuerpo = base.encode("utf-8")[:150 - len(ext) - 1].decode("utf-8", "ignore")
+        name = f"{cuerpo}.{ext}" if ext else cuerpo
+    return name or "file"
 
 
 def save_bytes(*, organization_id: uuid.UUID, subfolder: str, filename: str, data: bytes) -> str:
