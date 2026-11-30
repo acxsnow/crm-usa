@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from app.modules.cases import service as case_service
 from app.modules.cases import stages
-from app.modules.cases.models import Case, CaseFile, CaseStageEvent
+from app.modules.cases.models import Case, CaseFile, CaseStageEvent, ProgramVersion
 from app.modules.crm.models import Customer
 from app.modules.imports.companycam import downloads
 from app.modules.imports.companycam.loader import Loader
@@ -68,11 +68,24 @@ async def test_administracion_puede_agregar_datos_manuales_al_importado(app_clie
     cid = casos["1001"].id
     assert (await app_client.put(f"/api/v1/cases/{cid}/imported-program",
                                  json={"program_id": str(prog.id)}, headers=h)).status_code == 200
+    version_anterior = await programs.published_version(db, organization_id=seeded_org["org"].id, program_id=prog.id)
+    version_anterior.status = "archived"
+    version_v2 = ProgramVersion(organization_id=seeded_org["org"].id, program_id=prog.id,
+                                version="2", status="published", terms_id=version_anterior.terms_id)
+    db.add(version_v2)
+    await db.flush()
+    await programs._copy_structure(db, version_anterior.id, version_v2)
+    await db.commit()
 
     form = await app_client.get(f"/api/v1/cases/{cid}/form", headers=h)
     assert form.status_code == 200
     data = form.json()
     assert data["editable"] is False and data["manual_editable"] is True
+    version_vigente = await programs.published_version(db, organization_id=seeded_org["org"].id, program_id=prog.id)
+    caso_actual = (await db.execute(select(Case).where(Case.id == cid))).scalar_one()
+    await db.refresh(caso_actual)
+    assert version_anterior.version == "1" and version_vigente.version == "2"
+    assert caso_actual.program_version_id == version_vigente.id
     campo = next(
         f for step in data["definition"]["steps"] for f in step["fields"]
         if f["type"] in {"text", "textarea"} and not f.get("sensitive")

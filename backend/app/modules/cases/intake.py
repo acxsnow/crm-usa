@@ -321,6 +321,43 @@ async def _version(db, case: Case) -> ProgramVersion:
     return await db.get(ProgramVersion, case.program_version_id)
 
 
+async def migrate_imported_to_published_version(db: AsyncSession, *, user, case: Case) -> bool:
+    """Pasa un importado sin respuestas a la versión publicada vigente.
+
+    CompanyCam trae la puerta, fotos y notas, pero no respuestas del formulario.
+    Si después se publica una versión nueva del programa, el importado debe usar
+    esa versión para no heredar obligatorios o campos que ya cambiaron. Los
+    expedientes que ya tienen respuestas manuales se conservan en su versión
+    original para no reinterpretar lo que el usuario ya guardó.
+    """
+    if case.source != "companycam" or case.program_id is None:
+        return False
+    version = await _version(db, case)
+    from app.modules.programs import service as programs
+
+    vigente = await programs.published_version(db, organization_id=case.organization_id,
+                                               program_id=case.program_id)
+    if vigente is None or (version is not None and version.id == vigente.id):
+        return False
+    tiene_respuestas = (await db.execute(select(CaseStepSubmission.id).where(
+        CaseStepSubmission.case_id == case.id,
+        CaseStepSubmission.step_code != VISIT_STEP,
+    ).limit(1))).first()
+    if tiene_respuestas:
+        return False
+    anterior = str(version.id) if version else None
+    case.program_version_id = vigente.id
+    await record_audit_event(
+        db, organization_id=case.organization_id, actor_user_id=user.id,
+        action="cases.imported_version_migrated", entity_type="case", entity_id=str(case.id),
+        before_data={"program_version_id": anterior},
+        after_data={"program_version_id": str(vigente.id), "version": vigente.version},
+    )
+    await db.commit()
+    await db.refresh(case)
+    return True
+
+
 async def _definition(db, case: Case) -> dict:
     from app.modules.programs.service import version_definition
 
@@ -379,6 +416,7 @@ async def current_answers(db, case: Case) -> tuple[dict, dict]:
 
 
 async def form_state(db, *, user, case: Case) -> dict:
+    await migrate_imported_to_published_version(db, user=user, case=case)
     definicion = await _definition(db, case)
     respuestas, guardados = await current_answers(db, case)
     archivos = (await db.execute(select(CaseFile).where(
