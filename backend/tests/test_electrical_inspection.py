@@ -74,10 +74,14 @@ async def test_rules_of_who_and_when(app_client, db, seeded_org, active_admin_st
     # El vendedor no agenda ni ve la lista.
     assert (await _agendar(app_client, vendedor, case.id, active_technician_user.id)).status_code == 403
     assert (await app_client.get("/api/v1/electrical-inspections", headers=vendedor)).status_code == 403
-    # Fecha pasada y técnico que no instala.
+    # Las inspecciones también pueden registrarse con fecha histórica.
     r = await _agendar(app_client, adm, case.id, active_technician_user.id,
                        scheduled_date=(date.today() - timedelta(days=1)).isoformat())
-    assert r.status_code == 400
+    assert r.status_code == 201, r.text
+    ins_pasada = r.json()
+    assert ins_pasada["scheduled_date"] == (date.today() - timedelta(days=1)).isoformat()
+    assert (await app_client.post(f"/api/v1/electrical-inspections/{ins_pasada['id']}/cancel",
+                                  headers=adm, json={"reason": "Prueba de fecha histórica"})).status_code == 200
     r = await _agendar(app_client, adm, case.id, active_salesperson_user.id)
     assert r.status_code == 400 and r.json()["code"] == "user_cannot_install"
     ins = (await _agendar(app_client, adm, case.id, active_technician_user.id)).json()

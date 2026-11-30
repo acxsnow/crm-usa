@@ -128,7 +128,7 @@ export function CaseElectricalInspection({ caseId, canSchedule }: { caseId: stri
           </div>
           <div className="form-field">
             <label className="form-label" htmlFor="ei-fecha">{t("electrical.date")}</label>
-            <input id="ei-fecha" type="date" required min={localISODate()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
+            <input id="ei-fecha" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </div>
           <div className="form-field">
             <label className="form-label" htmlFor="ei-notas">{t("electrical.technicianNotes")} <span className="optional">{t("electrical.optional")}</span></label>

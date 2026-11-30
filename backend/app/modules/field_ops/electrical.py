@@ -22,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_effective_permissions
 from app.modules.cases.models import Case
-from app.modules.field_ops.clock import org_today
 from app.modules.field_ops.models import ElectricalInspection
 from app.modules.users.models import User
 from app.shared.audit import record_audit_event
@@ -92,8 +91,6 @@ async def schedule(db: AsyncSession, *, organization_id, user, case_id, technici
     if case.stage_code not in OPEN_STAGES:
         raise ConflictError("La inspección eléctrica va antes de la instalación; este expediente ya pasó esa etapa.",
                             code="electrical_inspection_too_late")
-    if scheduled_date < await org_today(db, organization_id):
-        raise InvalidInputError("No se puede agendar en una fecha pasada.", code="schedule_in_past")
     await _require_installer(db, organization_id=organization_id, technician_id=technician_id)
     abierta = (await db.execute(select(ElectricalInspection.id).where(
         ElectricalInspection.case_id == case.id, ElectricalInspection.status == "scheduled"))).first()
