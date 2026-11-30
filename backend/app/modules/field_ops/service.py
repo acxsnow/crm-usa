@@ -84,10 +84,33 @@ async def apply_checklist_template(
     return items
 
 
+async def _check_project_refs(db: AsyncSession, organization_id: uuid.UUID, data: dict) -> None:
+    """Lo que llega del cliente para una obra nueva es de la misma organización
+    del token, y un expediente tiene una sola obra (varias consultas lo dan por
+    hecho: con dos, aprobar el expediente daba 500)."""
+    from app.modules.cases.models import Case
+    from app.modules.users.models import User
+
+    if data.get("customer_id") is not None and (await db.execute(select(Customer.id).where(
+            Customer.id == data["customer_id"], Customer.organization_id == organization_id))).first() is None:
+        raise NotFoundError("El cliente no existe.", code="customer_not_found")
+    if data.get("case_id") is not None:
+        if (await db.execute(select(Case.id).where(Case.id == data["case_id"],
+                                                   Case.organization_id == organization_id))).first() is None:
+            raise NotFoundError("El expediente no existe.", code="case_not_found")
+        if (await db.execute(select(Project.id).where(Project.case_id == data["case_id"]))).first() is not None:
+            raise ConflictError("Ese expediente ya tiene su obra.", code="case_has_project")
+    tecnico = data.get("primary_technician_user_id")
+    if tecnico is not None and (await db.execute(select(User.id).where(
+            User.id == tecnico, User.organization_id == organization_id))).first() is None:
+        raise NotFoundError("El técnico no existe.", code="technician_not_found")
+
+
 async def create_project(
     db: AsyncSession, *, organization_id: uuid.UUID, actor_id: uuid.UUID, data: dict,
 ) -> Project:
     apply_template_id = data.pop("apply_checklist_template_id", None)
+    await _check_project_refs(db, organization_id, data)
     project = Project(organization_id=organization_id, **data)
     db.add(project)
     await db.flush()
@@ -561,7 +584,6 @@ async def public_customer_sign(db: AsyncSession, *, raw_token: str, customer_nam
     # Firmar el acta es también autorizar el tratamiento de los datos: el
     # cliente que abre el enlace ve el aviso antes de firmar.
     from app.modules.crm import privacy
-    from app.modules.crm.models import Customer
 
     cliente = await db.get(Customer, project.customer_id) if project.customer_id else None
     await privacy.record_consent(

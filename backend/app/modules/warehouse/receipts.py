@@ -197,6 +197,7 @@ async def _receive(db, *, organization_id, user, receipt: WarehouseReceipt, line
             raise InvalidInputError("Un renglón aparece dos veces.", code="receipt_duplicate_line")
         vistos.add(renglon.id)
     referencia = " · ".join(x for x in (receipt.number, receipt.document_number) if x)
+    await wh.lock_items(db, organization_id, [por_id[l["line_id"]].item_id for l in lines])
     for l in lines:
         renglon = por_id[l["line_id"]]
         cantidad = to_quantity(l["quantity"])

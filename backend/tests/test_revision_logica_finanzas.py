@@ -159,3 +159,49 @@ async def test_la_factura_en_borrador_no_cuenta_como_facturado(app_client, db, s
     facturado = (await project_revenue(db, org, {obra}))[obra]["invoiced"]
     estado = (await db.get(Invoice, inv["id"])).document_status
     assert facturado == (Decimal("4000.00") if estado == "issued" else Decimal("0.00"))
+
+
+async def test_rechazar_el_adicional_que_faltaba_deja_el_expediente_pagado(
+        app_client, db, seeded_org, active_admin_staff_user, active_admin_user, active_accounting_user):
+    org = seeded_org["org"].id
+    progs, case, project = await _con_adicional(db, org)
+    project_id, ladwp_id, case_id = project.id, progs["LADWP"].id, case.id
+    ha = await headers_for(app_client, active_admin_user.email)
+    url = f"{API}/cases/{case_id}/programs/{ladwp_id}/decision"
+    assert (await app_client.post(url, json={"decision": "approved", "approval_code": "LA-1"},
+                                  headers=ha)).status_code == 200
+    h = await headers_for(app_client, active_admin_staff_user.email)
+    conta = await headers_for(app_client, active_accounting_user.email)
+    tech = await _radicar(app_client, h, (await _crear(app_client, h, project_id, progs["TECH"].id)).json())
+    await app_client.post(f"{API}/claims/{tech['id']}/payment", json={"amount": 4000, "paid_on": HOY.isoformat()},
+                          headers=conta)
+    assert (await refreshed_case(db, case)).stage_code == "billing_in_progress"
+    # LADWP al final no paga: al rechazarlo, lo cobrable ya está pagado.
+    r = await app_client.post(url, json={"decision": "rejected", "reason": "El programa no aplica"}, headers=ha)
+    assert r.status_code == 200, r.text
+    assert (await refreshed_case(db, case)).stage_code == "paid"
+    # Con el expediente terminado, sus programas ya no se deciden.
+    r = await app_client.post(url, json={"decision": "approved", "approval_code": "LA-2"}, headers=ha)
+    assert (r.status_code, r.json()["code"]) == (409, "case_finished")
+
+
+async def test_obra_a_mano_no_toma_datos_ajenos_ni_un_expediente_con_obra(
+        app_client, db, seeded_org, second_org, active_admin_user):
+    from app.modules.crm.models import Customer
+    from tests.field_helpers import approved_case_with_project
+
+    org = seeded_org["org"].id
+    case, _ = await approved_case_with_project(db, org)
+    ajeno = Customer(organization_id=second_org["org"].id, legal_name="De otra empresa")
+    propio = Customer(organization_id=org, legal_name="Propio")
+    db.add_all([ajeno, propio])
+    await db.commit()
+    h = await headers_for(app_client, active_admin_user.email)
+    r = await app_client.post(f"{API}/projects", json={"customer_id": str(ajeno.id), "title": "X"}, headers=h)
+    assert (r.status_code, r.json()["code"]) == (404, "customer_not_found")
+    r = await app_client.post(f"{API}/projects", json={"customer_id": str(propio.id), "case_id": str(case.id),
+                                                       "title": "Otra obra"}, headers=h)
+    assert (r.status_code, r.json()["code"]) == (409, "case_has_project")
+    r = await app_client.post(f"{API}/projects", json={"customer_id": str(propio.id), "title": "Obra suelta"},
+                              headers=h)
+    assert r.status_code == 201, r.text

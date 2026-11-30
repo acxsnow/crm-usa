@@ -119,7 +119,25 @@ async def set_additional(db, *, user, case: Case, program_ids: list[uuid.UUID]) 
                              action="cases.programs_changed", entity_type="case", entity_id=str(case.id),
                              before_data={"additional": antes},
                              after_data={"additional": sorted(str(p) for p in pedidos)})
+    await _resync_billing(db, case, user)
     await db.commit()
+
+
+async def _resync_billing(db, case: Case, user) -> None:
+    """Si el expediente está en cobro, vuelve a mirar sus cobros: al rechazar o
+    quitar el adicional que faltaba, los que quedan pueden estar ya pagados y el
+    expediente debe pasar a «Pagado» (`billing.claims._sync_case`)."""
+    if case.stage_code != "billing_in_progress":
+        return
+    from app.modules.billing.claims import _sync_case
+    from app.modules.field_ops.models import Project
+
+    await db.flush()
+    project = (await db.execute(select(Project).where(Project.case_id == case.id,
+                                                      Project.organization_id == case.organization_id))
+               ).scalars().first()
+    if project is not None:
+        await _sync_case(db, project=project, user=user)
 
 
 async def decide(db, *, user, case: Case, program_id: uuid.UUID, decision: str, approval_code: str | None = None,
@@ -130,6 +148,8 @@ async def decide(db, *, user, case: Case, program_id: uuid.UUID, decision: str, 
         raise InvalidInputError("La decisión es aprobado, rechazado o pendiente.", code="invalid_decision")
     if case.stage_code in _SIN_DECISION:
         raise ConflictError("El expediente todavía no se ha enviado a revisión.", code="case_not_submitted")
+    if case.stage_code in _CERRADAS:
+        raise ConflictError("El expediente ya terminó: sus programas no cambian.", code="case_finished")
     cp = (await db.execute(select(CaseProgram).where(CaseProgram.case_id == case.id,
                                                      CaseProgram.program_id == program_id))).scalar_one_or_none()
     if cp is None:
@@ -161,6 +181,7 @@ async def decide(db, *, user, case: Case, program_id: uuid.UUID, decision: str, 
                              before_data=antes, after_data={"program_id": str(program_id), "status": decision,
                                                             "approval_code": cp.approval_code,
                                                             "reason": cp.decision_reason})
+    await _resync_billing(db, case, user)
     await db.commit()
 
 

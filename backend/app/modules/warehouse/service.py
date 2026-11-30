@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from sqlalchemy import and_, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.modules.billing.money import ZERO, to_money
 from app.modules.warehouse.catalogs import lbl
@@ -417,6 +418,18 @@ async def project_outstanding(db: AsyncSession, organization_id, *, project_id, 
     return max(_q(-(total or ZERO)), ZERO)
 
 
+async def lock_items(db: AsyncSession, organization_id, item_ids) -> None:
+    """Bloquea varios artículos de una vez y siempre en el mismo orden (por id):
+    dos recepciones o conteos con los mismos artículos en distinto orden no se
+    traban entre sí (Postgres mataría una con «deadlock»), y el conteo lee la
+    existencia ya con el artículo bloqueado."""
+    ids = sorted({i for i in item_ids if i is not None}, key=str)
+    if ids:
+        await db.execute(select(WarehouseItem.id).where(WarehouseItem.organization_id == organization_id,
+                                                        WarehouseItem.id.in_(ids))
+                         .order_by(WarehouseItem.id).with_for_update())
+
+
 async def apply_average_cost(db: AsyncSession, organization_id, *, item: WarehouseItem, quantity, unit_cost) -> Decimal:
     """Costo promedio ponderado (26 nov 2026): lo que entra a otro precio mueve
     el costo del artículo según cuánto había y cuánto llega. Se llama ANTES de
@@ -428,14 +441,19 @@ async def apply_average_cost(db: AsyncSession, organization_id, *, item: Warehou
     if cantidad <= ZERO:
         return to_money(item.unit_cost)
     # Dos entradas a la vez del mismo artículo leerían la misma existencia y el
-    # mismo costo: se bloquea el artículo y se relee antes de promediar (el mismo
-    # candado que toma `record_movement` después, en la misma transacción).
-    await db.refresh(item, with_for_update=True)
+    # mismo costo: se bloquea el artículo y se relee su costo antes de promediar
+    # (el mismo candado que toma `record_movement` después, en la misma
+    # transacción). Solo se relee el costo: otros cambios en `item` se conservan.
+    vigente = (await db.execute(select(WarehouseItem.unit_cost).where(WarehouseItem.id == item.id)
+                                .with_for_update())).scalar_one()
+    # Lo que está en memoria puede ser viejo: si queda igual al valor nuevo, la
+    # sesión no vería cambio y no lo guardaría. Se le da el valor real primero.
+    set_committed_value(item, "unit_cost", vigente)
     hay = await _total_quantity(db, organization_id, item.id)
     if hay <= ZERO:
         nuevo = costo
     else:
-        nuevo = to_money((hay * to_money(item.unit_cost) + cantidad * costo) / (hay + cantidad))
+        nuevo = to_money((hay * to_money(vigente) + cantidad * costo) / (hay + cantidad))
     item.unit_cost = nuevo
     await db.flush()
     return nuevo
@@ -727,6 +745,7 @@ async def register_count(db: AsyncSession, *, organization_id, user, location_id
         if _q(linea["counted_quantity"]) < ZERO:
             raise InvalidInputError("La cantidad contada no puede ser negativa.", code="invalid_quantity")
     referencia = "Conteo inicial" if initial else "Conteo físico"
+    await lock_items(db, organization_id, [linea["item_id"] for linea in lines])
     ajustes, sin_cambio = [], 0
     for linea in lines:
         item = await get_item(db, organization_id, linea["item_id"])
