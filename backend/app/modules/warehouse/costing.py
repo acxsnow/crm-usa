@@ -26,6 +26,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.billing.money import ZERO, to_money
 from app.modules.finance.models import SupplierInvoice, SupplierInvoiceLine
 from app.modules.finance.profitability import project_costs
+from app.modules.quickbooks.models import QuickBooksLink, QuickBooksRemoteRecord
 from app.modules.field_ops.models import Project, ProjectStatus
 from app.modules.warehouse.budgets import budget_lines_of, budget_totals, current_budget
 from app.modules.warehouse.catalogs import BUDGET_CATEGORIES, BudgetCategory, MovementType
@@ -147,7 +148,55 @@ async def project_actual_costs(db: AsyncSession, organization_id, project_ids: s
 
     for project_id, valor in (await costs_by_project(db, organization_id, project_ids)).items():
         costos[project_id]["labor"] = costos[project_id].get("labor", ZERO) + to_money(valor)
+    for project_id, valor in (await quickbooks_costs(db, organization_id, project_ids)).items():
+        costos[project_id]["other"] = costos[project_id].get("other", ZERO) + to_money(valor)
     return costos
+
+
+def _customer_ref_in_lines(payload: dict) -> str | None:
+    """Find the QBO customer/project reference on Bill/Purchase line details."""
+    for line in payload.get("Line", []) if isinstance(payload, dict) else []:
+        if not isinstance(line, dict):
+            continue
+        for detail in (line.get("AccountBasedExpenseLineDetail"), line.get("ItemBasedExpenseLineDetail")):
+            if isinstance(detail, dict) and detail.get("CustomerRef", {}).get("value"):
+                return str(detail["CustomerRef"]["value"])
+        if line.get("CustomerRef", {}).get("value"):
+            return str(line["CustomerRef"]["value"])
+    return None
+
+
+async def quickbooks_costs(db: AsyncSession, organization_id, project_ids: set) -> dict:
+    """Costs from QBO-owned Bills/Purchases assigned to linked projects."""
+    result = {pid: ZERO for pid in project_ids}
+    if not project_ids:
+        return result
+    links = (await db.execute(select(QuickBooksLink).where(
+        QuickBooksLink.organization_id == organization_id,
+        QuickBooksLink.local_entity_type == "project",
+        QuickBooksLink.qbo_entity_type == "Customer",
+        QuickBooksLink.local_id.in_([str(pid) for pid in project_ids]),
+    ))).scalars().all()
+    by_remote_customer = {link.qbo_id: link.local_id for link in links}
+    if not by_remote_customer:
+        return result
+    records = (await db.execute(select(QuickBooksRemoteRecord).where(
+        QuickBooksRemoteRecord.organization_id == organization_id,
+        QuickBooksRemoteRecord.entity_type.in_(("Bill", "Purchase")),
+        QuickBooksRemoteRecord.deleted_at.is_(None),
+    ))).scalars().all()
+    for record in records:
+        payload = record.payload or {}
+        qbo_customer = payload.get("CustomerRef", {}).get("value") or _customer_ref_in_lines(payload)
+        local_project = by_remote_customer.get(str(qbo_customer))
+        if local_project is None:
+            continue
+        amount = payload.get("TotalAmt")
+        if amount is None:
+            amount = sum((line.get("Amount", 0) for line in payload.get("Line", [])
+                          if isinstance(line, dict)), 0)
+        result[local_project] += to_money(amount)
+    return result
 
 
 # ---------------------------------------------------------------------------

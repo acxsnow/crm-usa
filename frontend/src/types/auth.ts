@@ -22,4 +22,6 @@ export interface CurrentUser {
    * poder ascender a nadie a Administrador, ni a sí mismo.
    */
   can_grant_admin: boolean;
+  /** Runtime gates for legacy modules retired after the QuickBooks cutover. */
+  features: Record<string, boolean>;
 }

@@ -46,6 +46,9 @@ class CurrentUserResponse(BaseModel):
     # esa opción con esto; la regla la impone el servicio (`_require_admin_to_
     # grant_admin`), no la pantalla.
     can_grant_admin: bool = False
+    # Runtime module gates used to hide retired legacy surfaces during the
+    # QuickBooks cutover. The legacy code/data remain recoverable when re-enabled.
+    features: dict[str, bool] = {}
 
     model_config = {"from_attributes": True}
 

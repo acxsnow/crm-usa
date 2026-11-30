@@ -41,6 +41,8 @@ export interface NavItem {
   permission?: string | string[];
   /** El módulo todavía no está construido. */
   disabled?: boolean;
+  /** Gate de configuración que debe seguir activo para mostrar el ítem. */
+  feature?: string;
 }
 
 export interface NavGroup {
@@ -239,8 +241,8 @@ const NAV_GROUPS: NavGroup[] = [
         permission: ["payables.manage", "suppliers.manage", "payables.approve"],
       },
       // Banca conectada (como QuickBooks): movimientos de las cuentas y tarjetas de la empresa.
-      { labelKey: "items.banking", to: "/banking", icon: "▥", permission: "bankfeeds.manage" },
-      { labelKey: "items.accounting", to: "/accounting", icon: "▧", permission: "accounting.read" },
+      { labelKey: "items.banking", to: "/banking", icon: "▥", permission: "bankfeeds.manage", feature: "bankfeeds" },
+      { labelKey: "items.accounting", to: "/accounting", icon: "▧", permission: "accounting.read", feature: "accounting" },
       {
         labelKey: "items.financeClose",
         to: "/finance-close",
@@ -261,6 +263,7 @@ const NAV_GROUPS: NavGroup[] = [
       },
       { labelKey: "items.users", to: "/users", icon: "♧", permission: "users.manage" },
       { labelKey: "items.roles", to: "/roles", icon: "⚿", permission: "roles.manage" },
+      { labelKey: "items.quickbooks", to: "/quickbooks", icon: "◈", permission: "quickbooks.manage" },
       { labelKey: "items.audit", to: "/audit-log", icon: "◷", permission: "audit.read" },
       {
         labelKey: "items.notifications",
@@ -284,7 +287,7 @@ export function hasAnyPermission(
 }
 
 export function canSee(item: NavItem, user: CurrentUser | null): boolean {
-  return hasAnyPermission(item.permission, user);
+  return hasAnyPermission(item.permission, user) && (!item.feature || user?.features?.[item.feature] !== false);
 }
 
 /** Grupos e ítems visibles para este usuario; los grupos vacíos se descartan. */

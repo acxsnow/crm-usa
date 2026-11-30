@@ -1,0 +1,57 @@
+{
+  "title": "QuickBooks Online",
+  "lead": "Connect the company's QuickBooks Online account. Accounting and banking remain unchanged until synchronization is complete.",
+  "loading": "Loading…",
+  "connection": {
+    "title": "Connection",
+    "connected": "Connected",
+    "disconnected": "Not connected",
+    "environment": "Environment",
+    "company": "Company ID",
+    "tokenExpiry": "Access token expires",
+    "notConfigured": "Intuit credentials are not configured on the server yet.",
+    "connect": "Connect QuickBooks",
+    "disconnect": "Disconnect"
+  },
+  "mapping": {
+    "title": "QuickBooks mapping",
+    "lead": "Enter the IDs selected in QuickBooks Sandbox or Production. They are applied to future synchronizations.",
+    "income_account_id": "Income account ID",
+    "expense_account_id": "Expense account ID",
+    "tax_code_id": "Tax code ID",
+    "deposit_account_id": "Deposit account ID",
+    "default_item_id": "Default sales item ID",
+    "save": "Save mapping"
+  },
+  "log": {
+    "title": "Synchronization log",
+    "date": "Date",
+    "direction": "Direction",
+    "entity": "Entity",
+    "status": "Status",
+    "error": "Error",
+    "empty": "No synchronization attempts yet."
+  },
+  "remote": {
+    "title": "Data received from QuickBooks",
+    "entity": "Entity",
+    "updated": "Updated",
+    "data": "Data",
+    "status": "Status",
+    "active": "Active",
+    "deleted": "Deleted",
+    "empty": "No QuickBooks records received yet."
+  },
+  "payables": {
+    "title": "Vendors and accounts payable",
+    "entity": "Type",
+    "vendor": "Vendor",
+    "number": "Number",
+    "date": "Date",
+    "due": "Due",
+    "total": "Total",
+    "balance": "Balance",
+    "status": "Status",
+    "empty": "No vendor or payable records received yet."
+  }
+}

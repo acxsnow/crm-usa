@@ -127,6 +127,8 @@ async def create_customer(
     )
     await db.commit()
     await db.refresh(customer)
+    from app.modules.quickbooks.service import enqueue_customer_sync
+    await enqueue_customer_sync(db, organization_id=organization_id, customer_id=customer.id)
     return customer
 
 
@@ -184,6 +186,8 @@ async def update_customer(
     await db.commit()
     await db.refresh(customer)
     await _attach_consent(db, [customer])
+    from app.modules.quickbooks.service import enqueue_customer_sync
+    await enqueue_customer_sync(db, organization_id=organization_id, customer_id=customer.id)
     return customer
 
 

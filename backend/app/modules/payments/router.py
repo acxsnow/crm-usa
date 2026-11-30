@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_effective_permissions, get_organization_id, require_any_permission, require_permission
+from app.core.feature_flags import require_bankfeeds_enabled
 from app.core.rate_limit import is_rate_limited
 from app.db.session import get_db
 from app.modules.payments import bankfeed, collect, providers
@@ -18,6 +19,7 @@ from app.shared.errors import DomainError, InvalidInputError
 from app.shared.pagination import paginate_list, pagination_params
 
 router = APIRouter(tags=["payments"])
+bank_router = APIRouter(tags=["payments"], dependencies=[Depends(require_bankfeeds_enabled)])
 
 _collect = require_permission("payments.collect")
 _bank = require_permission("bankfeeds.manage")
@@ -246,7 +248,7 @@ async def stripe_webhook(request: Request, db: AsyncSession = Depends(get_db)) -
     return {"result": await collect.handle_stripe_event(db, evento)}
 
 
-@router.post("/webhooks/plaid")
+@bank_router.post("/webhooks/plaid")
 async def plaid_webhook(request: Request, db: AsyncSession = Depends(get_db)) -> dict:
     cuerpo = await request.body()
     await providers.verify_plaid_webhook(cuerpo, request.headers.get("Plaid-Verification"))
@@ -267,13 +269,13 @@ async def plaid_webhook(request: Request, db: AsyncSession = Depends(get_db)) ->
 # Banca conectada
 # ---------------------------------------------------------------------------
 
-@router.post("/bank-feeds/link-token")
+@bank_router.post("/bank-feeds/link-token")
 async def bank_link_token(organization_id: uuid.UUID = Depends(get_organization_id),
                           current_user: User = Depends(_bank)) -> dict:
     return {"link_token": await bankfeed.link_token(organization_id, current_user)}
 
 
-@router.get("/bank-feeds/connections")
+@bank_router.get("/bank-feeds/connections")
 async def bank_connections(response: Response, db: AsyncSession = Depends(get_db),
                            organization_id: uuid.UUID = Depends(get_organization_id),
                            pag: tuple[int, int] = Depends(pagination_params),
@@ -282,7 +284,7 @@ async def bank_connections(response: Response, db: AsyncSession = Depends(get_db
                          response=response)
 
 
-@router.post("/bank-feeds/connections", status_code=201)
+@bank_router.post("/bank-feeds/connections", status_code=201)
 async def bank_connect(payload: ConnectIn, db: AsyncSession = Depends(get_db),
                        organization_id: uuid.UUID = Depends(get_organization_id),
                        current_user: User = Depends(_bank)) -> dict:
@@ -291,21 +293,21 @@ async def bank_connect(payload: ConnectIn, db: AsyncSession = Depends(get_db),
                                   institution_id=payload.institution_id)
 
 
-@router.post("/bank-feeds/connections/{connection_id}/sync")
+@bank_router.post("/bank-feeds/connections/{connection_id}/sync")
 async def bank_sync(connection_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                     organization_id: uuid.UUID = Depends(get_organization_id),
                     current_user: User = Depends(_bank)) -> dict:
     return await bankfeed.sync(db, organization_id=organization_id, connection_id=connection_id)
 
 
-@router.delete("/bank-feeds/connections/{connection_id}", status_code=204)
+@bank_router.delete("/bank-feeds/connections/{connection_id}", status_code=204)
 async def bank_disconnect(connection_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                           organization_id: uuid.UUID = Depends(get_organization_id),
                           current_user: User = Depends(_bank)) -> None:
     await bankfeed.disconnect(db, organization_id=organization_id, user=current_user, connection_id=connection_id)
 
 
-@router.patch("/bank-feeds/accounts/{account_id}")
+@bank_router.patch("/bank-feeds/accounts/{account_id}")
 async def bank_account_visible(account_id: uuid.UUID, payload: VisibleIn, db: AsyncSession = Depends(get_db),
                                organization_id: uuid.UUID = Depends(get_organization_id),
                                current_user: User = Depends(_bank)) -> dict:
@@ -313,13 +315,13 @@ async def bank_account_visible(account_id: uuid.UUID, payload: VisibleIn, db: As
                                               account_id=account_id, visible=payload.visible)
 
 
-@router.get("/bank-feeds/counts")
+@bank_router.get("/bank-feeds/counts")
 async def bank_counts(db: AsyncSession = Depends(get_db), organization_id: uuid.UUID = Depends(get_organization_id),
                       current_user: User = Depends(_bank)) -> dict:
     return await bankfeed.counts(db, organization_id)
 
 
-@router.get("/bank-feeds/transactions")
+@bank_router.get("/bank-feeds/transactions")
 async def bank_transactions(response: Response, status: str = Query("review", pattern="^(review|categorized|excluded)$"),
                             account_id: uuid.UUID | None = None, q: str | None = Query(default=None, max_length=80),
                             db: AsyncSession = Depends(get_db),
@@ -332,7 +334,7 @@ async def bank_transactions(response: Response, status: str = Query("review", pa
     return filas
 
 
-@router.get("/bank-feeds/transactions/{tx_id}/candidates")
+@bank_router.get("/bank-feeds/transactions/{tx_id}/candidates")
 async def bank_candidates(tx_id: uuid.UUID, response: Response, db: AsyncSession = Depends(get_db),
                           organization_id: uuid.UUID = Depends(get_organization_id),
                           pag: tuple[int, int] = Depends(pagination_params),
@@ -342,7 +344,7 @@ async def bank_candidates(tx_id: uuid.UUID, response: Response, db: AsyncSession
                          response=response)
 
 
-@router.post("/bank-feeds/transactions/{tx_id}/add")
+@bank_router.post("/bank-feeds/transactions/{tx_id}/add")
 async def bank_add(tx_id: uuid.UUID, payload: AddIn, db: AsyncSession = Depends(get_db),
                    organization_id: uuid.UUID = Depends(get_organization_id),
                    current_user: User = Depends(_bank)) -> dict:
@@ -351,7 +353,7 @@ async def bank_add(tx_id: uuid.UUID, payload: AddIn, db: AsyncSession = Depends(
                               memo=payload.memo)
 
 
-@router.post("/bank-feeds/transactions/{tx_id}/match")
+@bank_router.post("/bank-feeds/transactions/{tx_id}/match")
 async def bank_match(tx_id: uuid.UUID, payload: MatchIn, db: AsyncSession = Depends(get_db),
                      organization_id: uuid.UUID = Depends(get_organization_id),
                      current_user: User = Depends(_bank)) -> dict:
@@ -359,7 +361,7 @@ async def bank_match(tx_id: uuid.UUID, payload: MatchIn, db: AsyncSession = Depe
                                 matched_type=payload.matched_type, matched_id=payload.matched_id)
 
 
-@router.post("/bank-feeds/transactions/{tx_id}/exclude")
+@bank_router.post("/bank-feeds/transactions/{tx_id}/exclude")
 async def bank_exclude(tx_id: uuid.UUID, payload: MemoIn, db: AsyncSession = Depends(get_db),
                        organization_id: uuid.UUID = Depends(get_organization_id),
                        current_user: User = Depends(_bank)) -> dict:
@@ -367,21 +369,21 @@ async def bank_exclude(tx_id: uuid.UUID, payload: MemoIn, db: AsyncSession = Dep
                                   memo=payload.memo)
 
 
-@router.post("/bank-feeds/transactions/{tx_id}/undo")
+@bank_router.post("/bank-feeds/transactions/{tx_id}/undo")
 async def bank_undo(tx_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                     organization_id: uuid.UUID = Depends(get_organization_id),
                     current_user: User = Depends(_bank)) -> dict:
     return await bankfeed.undo(db, organization_id=organization_id, user=current_user, tx_id=tx_id)
 
 
-@router.post("/bank-feeds/transactions/accept")
+@bank_router.post("/bank-feeds/transactions/accept")
 async def bank_accept(payload: AcceptIn, db: AsyncSession = Depends(get_db),
                       organization_id: uuid.UUID = Depends(get_organization_id),
                       current_user: User = Depends(_bank)) -> dict:
     return await bankfeed.accept_suggested(db, organization_id=organization_id, user=current_user, tx_ids=payload.ids)
 
 
-@router.get("/bank-feeds/rules")
+@bank_router.get("/bank-feeds/rules")
 async def bank_rules(response: Response, db: AsyncSession = Depends(get_db),
                      organization_id: uuid.UUID = Depends(get_organization_id),
                      pag: tuple[int, int] = Depends(pagination_params),
@@ -390,14 +392,14 @@ async def bank_rules(response: Response, db: AsyncSession = Depends(get_db),
                          response=response)
 
 
-@router.post("/bank-feeds/rules", status_code=201)
+@bank_router.post("/bank-feeds/rules", status_code=201)
 async def bank_rule_create(payload: RuleIn, db: AsyncSession = Depends(get_db),
                            organization_id: uuid.UUID = Depends(get_organization_id),
                            current_user: User = Depends(_bank)) -> dict:
     return await bankfeed.save_rule(db, organization_id=organization_id, user=current_user, data=payload.model_dump())
 
 
-@router.put("/bank-feeds/rules/{rule_id}")
+@bank_router.put("/bank-feeds/rules/{rule_id}")
 async def bank_rule_update(rule_id: uuid.UUID, payload: RuleIn, db: AsyncSession = Depends(get_db),
                            organization_id: uuid.UUID = Depends(get_organization_id),
                            current_user: User = Depends(_bank)) -> dict:
@@ -405,8 +407,13 @@ async def bank_rule_update(rule_id: uuid.UUID, payload: RuleIn, db: AsyncSession
                                     data=payload.model_dump(), rule_id=rule_id)
 
 
-@router.delete("/bank-feeds/rules/{rule_id}", status_code=204)
+@bank_router.delete("/bank-feeds/rules/{rule_id}", status_code=204)
 async def bank_rule_delete(rule_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                            organization_id: uuid.UUID = Depends(get_organization_id),
                            current_user: User = Depends(_bank)) -> None:
     await bankfeed.delete_rule(db, organization_id=organization_id, user=current_user, rule_id=rule_id)
+
+
+# Keep the payment-link/Stripe routes available while the Plaid bank-feed
+# surface can be retired independently during the QuickBooks cutover.
+router.include_router(bank_router)

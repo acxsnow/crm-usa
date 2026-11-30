@@ -152,6 +152,7 @@ PERMISSION_CATALOG: list[tuple[str, str]] = [
     # Pagos en línea y banca conectada (spec 2026-10-25-pagos-tarjeta)
     ("payments.collect", "Cobrar facturas en línea: enlace de pago, QR y anticipos"),
     ("bankfeeds.manage", "Conectar bancos y tarjetas, revisar y clasificar sus movimientos"),
+    ("quickbooks.manage", "Conectar y sincronizar QuickBooks Online"),
     # Usuarios y roles
     ("users.manage", "Administrar usuarios"),
     # Solo listar: lo necesitan pantallas que eligen o muestran personas
@@ -340,6 +341,10 @@ DEFAULT_MODULES: dict[str, Module] = {
             "organization.manage",
         ],
     ),
+    "quickbooks": Module(
+        "QuickBooks",
+        ["quickbooks.manage"],
+    ),
     "team": Module(
         "Usuarios y roles",
         ["users.manage", "users.read", "roles.manage"],
@@ -474,6 +479,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str]] = {
         "notifications.read_own",
         "payroll.close",
         "bankfeeds.manage",
+        "quickbooks.manage",
         "profile.manage",
     ],
     "field_technician": [
@@ -518,6 +524,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str]] = {
         # Ve existencias y movimientos para cruzar compras con lo que hay.
         "warehouse.read",
         "reconciliation.manage",
+        "quickbooks.manage",
         "profitability.read",
         "accounting.export",
         "reports.view",

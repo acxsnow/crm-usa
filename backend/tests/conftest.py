@@ -7,6 +7,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
+from app.core.config import get_settings
 from app.core.rate_limit import clear_all_buckets
 from app.core.token_denylist import clear_denylist
 from app.core.security import hash_password
@@ -30,6 +31,7 @@ from app.modules.warehouse import models as warehouse_models  # noqa: F401
 from app.modules.attendance import models as attendance_models  # noqa: F401
 from app.modules.payments import models as payments_models  # noqa: F401
 from app.modules.accounting import models as accounting_models  # noqa: F401
+from app.modules.quickbooks import models as quickbooks_models  # noqa: F401
 from app.modules.imports import models as imports_models  # noqa: F401
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
@@ -42,6 +44,20 @@ def _isolate_storage_dir(tmp_path, monkeypatch):
     from app.shared.files import storage as storage_module
 
     monkeypatch.setattr(storage_module.settings, "STORAGE_DIR", str(tmp_path / "storage"))
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _enable_legacy_modules_for_tests(monkeypatch):
+    """Keep unit tests independent from the local/production Q4 cutover flags.
+
+    The accounting and Plaid test suites exercise the retained code paths; the
+    cutover behavior itself is covered explicitly by QuickBooks tests, which
+    overrides these values to false.
+    """
+    settings = get_settings()
+    monkeypatch.setattr(settings, "ACCOUNTING_MODULE_ENABLED", True)
+    monkeypatch.setattr(settings, "BANKFEEDS_MODULE_ENABLED", True)
     yield
 
 

@@ -63,6 +63,14 @@ celery_app.conf.beat_schedule = {
         "task": "payments.sync_bank_feeds",
         "schedule": crontab(hour=12, minute=0),
     },
+    "quickbooks-process-queue": {
+        "task": "quickbooks.process_queue",
+        "schedule": 60.0,
+    },
+    "quickbooks-poll-cdc": {
+        "task": "quickbooks.poll_cdc",
+        "schedule": 900.0,
+    },
     "attendance-purge-old-locations": {
         "task": "attendance.purge_old_locations",
         "schedule": crontab(hour=9, minute=30),
@@ -74,6 +82,7 @@ celery_app.conf.beat_schedule = {
 # running, not for anything used directly here.
 from app.workers import tasks as _tasks  # noqa: E402,F401
 from app.workers import notification_tasks as _notification_tasks  # noqa: E402,F401
+from app.workers import quickbooks_tasks as _quickbooks_tasks  # noqa: E402,F401
 
 
 @celery_app.task(name="workers.health_check")

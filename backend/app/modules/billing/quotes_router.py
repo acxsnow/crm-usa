@@ -204,6 +204,9 @@ async def create_quote(payload: QuoteCreate, db: AsyncSession = Depends(get_db),
                        current_user: User = Depends(_manage)):
     datos = payload.model_dump()
     q = await quotes_service.create_quote(db, organization_id=organization_id, user=current_user, data=datos)
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Quote",
+                              local_id=q.id, updated_at=q.updated_at)
     return await _detail(db, q)
 
 
@@ -220,6 +223,9 @@ async def update_quote(quote_id: uuid.UUID, payload: QuoteUpdate, db: AsyncSessi
                        current_user: User = Depends(_manage)):
     q = await quotes_service.update_quote(db, organization_id=organization_id, user=current_user, quote_id=quote_id,
                                           changes=payload.model_dump(exclude_unset=True))
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Quote",
+                              local_id=q.id, updated_at=q.updated_at)
     return await _detail(db, q)
 
 
@@ -256,6 +262,11 @@ async def accept_quote(quote_id: uuid.UUID, payload: QuoteAccept | None = None, 
 
     q, factura = await quotes_service.accept_quote(db, organization_id=organization_id, user=current_user,
                                                    quote_id=quote_id, option=payload.option if payload else None)
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Quote",
+                              local_id=q.id, updated_at=q.updated_at)
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Invoice",
+                              local_id=factura.id, updated_at=factura.updated_at)
     hoy = await org_today(db, organization_id)
     return {"quote": QuoteResponse.model_validate(_quote(q, hoy)), "invoice": invoice_response(factura, hoy)}
 

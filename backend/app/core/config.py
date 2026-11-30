@@ -109,6 +109,21 @@ class Settings(BaseSettings):
     # desarrollo es obligatoria; en desarrollo se deriva de JWT_SECRET_KEY.
     PAYMENTS_ENCRYPTION_KEY: str = ""
 
+    # Q4 cutover gates. Leave both true until the QuickBooks sandbox/pilot and
+    # reconciliation are approved; changing them hides the UI and blocks the
+    # legacy routes without deleting historical data.
+    ACCOUNTING_MODULE_ENABLED: bool = True
+    BANKFEEDS_MODULE_ENABLED: bool = True
+
+    # QuickBooks Online / Intuit OAuth 2.0 (Q1). Credentials are server-only;
+    # never expose the client secret or either token to the frontend.
+    QBO_CLIENT_ID: str = ""
+    QBO_CLIENT_SECRET: str = ""
+    QBO_REDIRECT_URI: str = ""
+    QBO_ENVIRONMENT: str = "sandbox"  # sandbox | production
+    QBO_ENCRYPTION_KEY: str = ""
+    QBO_WEBHOOK_VERIFIER_TOKEN: str = ""
+
     # S3 (evidence/report storage). When S3_BUCKET is empty, the evidence
     # module falls back to local disk storage under STORAGE_DIR — fine for
     # dev/demo, must be swapped for S3 (signed URLs) before production.

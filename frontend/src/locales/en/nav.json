@@ -49,6 +49,7 @@
     "users": "Team",
     "roles": "Roles & permissions",
     "audit": "Audit log",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "quickbooks": "QuickBooks"
   }
 }

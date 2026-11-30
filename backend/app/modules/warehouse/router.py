@@ -255,6 +255,9 @@ async def create_item(payload: ItemIn, db: AsyncSession = Depends(get_db),
                       organization_id: uuid.UUID = Depends(get_organization_id),
                       current_user: User = Depends(_manage)) -> dict:
     item = await wh.save_item(db, organization_id=organization_id, user=current_user, data=payload.model_dump())
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Item",
+                              local_id=item.id, updated_at=item.updated_at)
     return wh.item_out(item, labels=await cat_svc.category_labels(db, organization_id))
 
 
@@ -264,6 +267,9 @@ async def update_item(item_id: uuid.UUID, payload: ItemIn, db: AsyncSession = De
                       current_user: User = Depends(_manage)) -> dict:
     item = await wh.save_item(db, organization_id=organization_id, user=current_user, data=payload.model_dump(),
                               item_id=item_id)
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Item",
+                              local_id=item.id, updated_at=item.updated_at)
     totales = await wh.totals_by_item(db, organization_id, [item.id])
     return wh.item_out(item, totales.get(item.id), await cat_svc.category_labels(db, organization_id))
 

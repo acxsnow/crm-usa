@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user, get_effective_permissions, require_permission
 from app.core.config import get_settings
 from app.core.rate_limit import is_rate_limited
+from app.core.feature_flags import accounting_enabled, bankfeeds_enabled
 from app.db.session import get_db
 from app.modules.auth import service as auth_service
 from app.modules.auth.schemas import (
@@ -164,6 +165,7 @@ async def _current_user_response(db: AsyncSession, user: User) -> CurrentUserRes
         modules=sorted(open_modules),
         can_grant_admin=user.is_platform_super_admin
         or any(ur.role.code == "organization_admin" for ur in user.roles),
+        features={"accounting": accounting_enabled(), "bankfeeds": bankfeeds_enabled()},
     )
 
 

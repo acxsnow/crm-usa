@@ -68,6 +68,24 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      # QuickBooks Online / Intuit OAuth y webhooks.
+      - key: QBO_CLIENT_ID
+        sync: false
+      - key: QBO_CLIENT_SECRET
+        sync: false
+      - key: QBO_REDIRECT_URI
+        value: https://crm-usa-frontend-acxsnow.onrender.com/api/v1/quickbooks/callback
+      - key: QBO_ENVIRONMENT
+        value: production
+      - key: QBO_ENCRYPTION_KEY
+        sync: false
+      - key: QBO_WEBHOOK_VERIFIER_TOKEN
+        sync: false
+      # QuickBooks sustituye la contabilidad interna; Plaid sigue activo por ahora.
+      - key: ACCOUNTING_MODULE_ENABLED
+        value: "false"
+      - key: BANKFEEDS_MODULE_ENABLED
+        value: "true"
 
   # Frontend (React + Vite) como sitio estático.
   - type: web

@@ -129,7 +129,7 @@ PLAID_HOSTS = {"sandbox": "https://sandbox.plaid.com", "production": "https://pr
 
 def plaid_enabled() -> bool:
     s = get_settings()
-    return bool(s.PLAID_CLIENT_ID and s.PLAID_SECRET)
+    return s.BANKFEEDS_MODULE_ENABLED and bool(s.PLAID_CLIENT_ID and s.PLAID_SECRET)
 
 
 async def plaid_request(path: str, body: dict) -> dict:

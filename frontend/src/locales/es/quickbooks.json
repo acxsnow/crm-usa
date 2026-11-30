@@ -1,0 +1,57 @@
+{
+  "title": "QuickBooks Online",
+  "lead": "Conecta la cuenta de QuickBooks Online de la empresa. La contabilidad y la banca no cambian hasta terminar la sincronización.",
+  "loading": "Cargando…",
+  "connection": {
+    "title": "Conexión",
+    "connected": "Conectado",
+    "disconnected": "Sin conexión",
+    "environment": "Entorno",
+    "company": "ID de empresa",
+    "tokenExpiry": "Vence el token de acceso",
+    "notConfigured": "Todavía no están configuradas en el servidor las credenciales de Intuit.",
+    "connect": "Conectar QuickBooks",
+    "disconnect": "Desconectar"
+  },
+  "mapping": {
+    "title": "Mapeo de QuickBooks",
+    "lead": "Escribe los ID seleccionados en QuickBooks Sandbox o Producción. Se aplican a las próximas sincronizaciones.",
+    "income_account_id": "ID de cuenta de ingreso",
+    "expense_account_id": "ID de cuenta de gasto",
+    "tax_code_id": "ID de impuesto",
+    "deposit_account_id": "ID de cuenta de depósito",
+    "default_item_id": "ID de artículo de venta predeterminado",
+    "save": "Guardar mapeo"
+  },
+  "log": {
+    "title": "Registro de sincronización",
+    "date": "Fecha",
+    "direction": "Dirección",
+    "entity": "Entidad",
+    "status": "Estado",
+    "error": "Error",
+    "empty": "Todavía no hay intentos de sincronización."
+  },
+  "remote": {
+    "title": "Datos recibidos de QuickBooks",
+    "entity": "Entidad",
+    "updated": "Actualizado",
+    "data": "Datos",
+    "status": "Estado",
+    "active": "Activo",
+    "deleted": "Eliminado",
+    "empty": "Todavía no se han recibido registros de QuickBooks."
+  },
+  "payables": {
+    "title": "Proveedores y cuentas por pagar",
+    "entity": "Tipo",
+    "vendor": "Proveedor",
+    "number": "Número",
+    "date": "Fecha",
+    "due": "Vence",
+    "total": "Total",
+    "balance": "Saldo",
+    "status": "Estado",
+    "empty": "Todavía no se han recibido proveedores ni cuentas por pagar."
+  }
+}

@@ -64,6 +64,9 @@ async def create_invoice(
     invoice = await billing_service.create_invoice(
         db, organization_id=organization_id, actor_id=current_user.id, data=payload.model_dump(),
     )
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Invoice",
+                              local_id=invoice.id, updated_at=invoice.updated_at)
     return invoice_response(invoice, await org_today(db, organization_id))
 
 
@@ -124,6 +127,9 @@ async def update_invoice(
         setattr(invoice, field, value)
     await db.commit()
     invoice = await billing_service.get_invoice_or_404(db, organization_id=organization_id, invoice_id=invoice_id)
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Invoice",
+                              local_id=invoice.id, updated_at=invoice.updated_at)
     return invoice_response(invoice, await org_today(db, organization_id))
 
 
@@ -138,6 +144,9 @@ async def replace_invoice_lines(
         db, organization_id=organization_id, actor_id=current_user.id, invoice_id=invoice_id,
         lines=[l.model_dump() for l in payload.lines],
     )
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Invoice",
+                              local_id=invoice.id, updated_at=invoice.updated_at)
     return invoice_response(invoice, await org_today(db, organization_id))
 
 
@@ -187,6 +196,10 @@ async def record_invoice_payment(
     invoice = await billing_service.record_payment(
         db, organization_id=organization_id, actor_id=current_user.id, invoice_id=invoice_id, data=payload.model_dump(),
     )
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    payment = invoice.payments[-1]
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Payment",
+                              local_id=payment.id, updated_at=payment.created_at)
     return invoice_response(invoice, await org_today(db, organization_id))
 
 

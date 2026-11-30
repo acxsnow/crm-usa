@@ -19,6 +19,7 @@ from app.modules.organizations.audit_router import router as audit_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.payments.router import router as payments_router
 from app.modules.programs.router import router as programs_router
+from app.modules.quickbooks.router import router as quickbooks_router
 from app.modules.search.router import router as search_router
 from app.modules.users.roles_router import router as roles_router
 from app.modules.users.router import router as users_router
@@ -50,3 +51,4 @@ api_router.include_router(jobcost_router)
 api_router.include_router(search_router)
 api_router.include_router(attendance_router)
 api_router.include_router(payments_router)
+api_router.include_router(quickbooks_router)

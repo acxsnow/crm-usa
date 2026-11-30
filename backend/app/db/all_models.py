@@ -15,6 +15,7 @@ from app.modules.notifications import models as _notifications  # noqa: F401
 from app.modules.organizations import models as _organizations  # noqa: F401
 from app.modules.payments import models as _payments  # noqa: F401
 from app.modules.programs import models as _programs  # noqa: F401
+from app.modules.quickbooks import models as _quickbooks  # noqa: F401
 from app.modules.users import models as _users  # noqa: F401
 from app.modules.warehouse import models as _warehouse  # noqa: F401
 from app.shared import audit_models as _audit  # noqa: F401

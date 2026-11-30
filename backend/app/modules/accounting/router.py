@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_effective_permissions, get_organization_id, require_permission
+from app.core.feature_flags import require_accounting_enabled
 from app.db.session import get_db
 from app.modules.accounting import ledger, posting
 from app.modules.accounting.chart import ensure_chart, settings_of
@@ -17,7 +18,8 @@ from app.modules.users.models import User
 from app.shared.pagination import paginate, pagination_params
 from app.shared.i18n import t
 
-router = APIRouter(prefix="/accounting", tags=["accounting"])
+router = APIRouter(prefix="/accounting", tags=["accounting"],
+                   dependencies=[Depends(require_accounting_enabled)])
 _read = require_permission("accounting.read")
 _manage = require_permission("accounting.manage")
 _export = require_permission("accounting.export")

@@ -42,6 +42,8 @@ import enWarehouse from "./locales/en/warehouse.json";
 import esWarehouse from "./locales/es/warehouse.json";
 import enNotifications from "./locales/en/notifications.json";
 import esNotifications from "./locales/es/notifications.json";
+import enQuickbooks from "./locales/en/quickbooks.json";
+import esQuickbooks from "./locales/es/quickbooks.json";
 
 /**
  * i18n de la app (plan docs/plan-ingles-espanol.md). Las traducciones van
@@ -81,6 +83,7 @@ export const resources = {
     programs: enPrograms,
     warehouse: enWarehouse,
     notifications: enNotifications,
+    quickbooks: enQuickbooks,
   },
   es: { common: esCommon, nav: esNav, auth: esAuth, dashboard: esDashboard, fieldOps: esFieldOps, attendance: esAttendance, billing: esBilling, payments: esPayments, finance: esFinance, accounting: esAccounting,
     sales: esSales,
@@ -94,6 +97,7 @@ export const resources = {
     programs: esPrograms,
     warehouse: esWarehouse,
     notifications: esNotifications,
+    quickbooks: esQuickbooks,
   },
 } as const;
 
@@ -114,7 +118,7 @@ void i18n.use(initReactI18next).init({
     "map",
     "programs",
     "warehouse",
-    "notifications",
+    "notifications", "quickbooks",
   ],
   interpolation: { escapeValue: false },
   returnNull: false,

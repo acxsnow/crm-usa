@@ -69,12 +69,16 @@ async def create_project(
         from app.modules.field_ops.installation import require_assign_permission
 
         require_assign_permission(current_user)
-    return await field_ops_service.create_project(
+    project = await field_ops_service.create_project(
         db,
         organization_id=organization_id,
         actor_id=current_user.id,
         data=payload.model_dump(),
     )
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Project",
+                              local_id=project.id, updated_at=project.updated_at)
+    return project
 
 
 @router.get("/projects/{project_id}", response_model=ProjectResponse)
@@ -126,6 +130,9 @@ async def update_project(
         setattr(project, field, value)
     await db.commit()
     await db.refresh(project)
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Project",
+                              local_id=project.id, updated_at=project.updated_at)
     return project
 
 
