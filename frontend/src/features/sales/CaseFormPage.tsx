@@ -269,7 +269,7 @@ export function CaseFormPage() {
           <>
             {esAutorizacion && form.terms && (
               <TermsAndSignature caseId={caseId!} terms={form.terms} consent={form.consent} acceptance={form.acceptance}
-                editable={form.editable} defaultName={(answers["customer.full_name"] as string) ?? ""} coords={geo.coords}
+                editable={puedeCompletarManual} defaultName={(answers["customer.full_name"] as string) ?? ""} coords={geo.coords}
                 onSigned={refrescar} onError={setError} registerPending={registrarFirma} />
             )}
             {direccionLista && (

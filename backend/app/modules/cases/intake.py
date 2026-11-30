@@ -118,6 +118,17 @@ def _require_workflow_editable(case: Case) -> None:
     _require_editable(case)
 
 
+def _require_signature_editable(case: Case, user) -> None:
+    """La Administración sí puede recoger una firma nueva en un importado.
+
+    La firma completa el formulario nuevo, pero no autoriza por sí sola el
+    envío del expediente a revisión.
+    """
+    if is_editable(case) or manual_editable_import(user, case):
+        return
+    _require_workflow_editable(case)
+
+
 async def _get_case(db, organization_id, case_id) -> Case:
     return await case_service.get_case_or_404(db, organization_id=organization_id, case_id=case_id)
 
@@ -661,7 +672,7 @@ async def accept_terms(db, *, organization_id, user, case_id, customer_name: str
 
     case = await _get_case(db, organization_id, case_id)
     _require_owner(user, case)
-    _require_workflow_editable(case)
+    _require_signature_editable(case, user)
     version = await _version(db, case)
     terminos = await _terms_for(db, case, version)
     if terminos is None:

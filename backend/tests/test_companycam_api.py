@@ -2,7 +2,10 @@
 cola de revisión, clientes y reportes."""
 import httpx
 import pytest
+from PIL import Image, ImageDraw
 from sqlalchemy import select
+import base64
+import io
 
 from app.modules.cases import service as case_service
 from app.modules.cases import stages
@@ -13,6 +16,14 @@ from app.modules.imports.companycam.loader import Loader
 from app.modules.programs import service as programs
 from tests.companycam_helpers import make_cache
 from tests.field_helpers import headers_for, jpeg_bytes
+
+
+def _firma_png() -> str:
+    imagen = Image.new("RGB", (300, 100), "white")
+    ImageDraw.Draw(imagen).line([(10, 80), (90, 20), (180, 70), (290, 15)], fill="black", width=4)
+    buf = io.BytesIO()
+    imagen.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 @pytest.fixture(autouse=True)
@@ -93,6 +104,9 @@ async def test_administracion_puede_agregar_datos_manuales_al_importado(app_clie
                                     json={"field_key": "customer.id_photo"}, headers=h)
     assert adjunto.status_code == 201, adjunto.text
     assert (await app_client.get(f"/api/v1/cases/{cid}/form", headers=h)).json()["answers"]["customer.id_photo"] == adjunto.json()["id"]
+    firmado = await app_client.post(f"/api/v1/cases/{cid}/terms-acceptance",
+                                    json={"customer_name": "Mauricio Echavarria", "signature": _firma_png()}, headers=h)
+    assert firmado.status_code == 201, firmado.text
     campo = next(
         f for step in data["definition"]["steps"] for f in step["fields"]
         if f["type"] in {"text", "textarea"} and not f.get("sensitive")

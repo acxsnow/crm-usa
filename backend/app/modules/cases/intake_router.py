@@ -288,7 +288,7 @@ async def file_thumbnail(file_id: uuid.UUID, db: AsyncSession = Depends(get_db),
 @router.post("/cases/{case_id}/terms-acceptance", response_model=CaseResponse, status_code=201)
 async def accept_terms(case_id: uuid.UUID, payload: TermsIn, request: Request, db: AsyncSession = Depends(get_db),
                        organization_id: uuid.UUID = Depends(get_organization_id),
-                       current_user: User = Depends(_create)):
+                       current_user: User = Depends(_edit_form)):
     return _to_response(await intake.accept_terms(
         db, organization_id=organization_id, user=current_user, case_id=case_id,
         customer_name=payload.customer_name, signature=payload.signature, latitude=payload.latitude,
