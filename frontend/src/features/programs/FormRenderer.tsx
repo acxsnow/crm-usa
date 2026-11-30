@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "@/lib/format";
 
@@ -22,6 +22,9 @@ export interface MediaSupport {
   fileName: (fileId: string) => string | undefined;
   /** Abre el archivo (para revisarlo antes de enviar). */
   open?: (fileId: string) => void;
+  /** Archivos ya importados desde CompanyCam que se pueden reutilizar. */
+  importedFiles?: { id: string; kind: "photo" | "document"; original_filename: string | null; label: string | null; mime_type: string | null }[];
+  attachImported?: (fileId: string, fieldKey: string) => Promise<string>;
 }
 
 export function FormRenderer({ evaluation, answers, onChange, stepCode, mediaPlaceholder = false, media,
@@ -217,6 +220,7 @@ function MediaInput({ id, type, value, media, fieldKey, disabled, onChange }: {
   const { t } = useTranslation("programs");
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [arrastrando, setArrastrando] = useState(false);
   const nombre = value ? media.fileName(value) : undefined;
   const elegir = async (file: File | undefined) => {
     if (!file) return;
@@ -231,15 +235,44 @@ function MediaInput({ id, type, value, media, fieldKey, disabled, onChange }: {
       setSubiendo(false);
     }
   };
+  const soltar = async (e: DragEvent) => {
+    e.preventDefault();
+    setArrastrando(false);
+    if (disabled || subiendo) return;
+    const file = e.dataTransfer.files?.[0];
+    if (file) return elegir(file);
+    setError(t("renderer.dropOnlyFile"));
+  };
+  const importados = (media.importedFiles ?? []).filter((f) =>
+    type === "photo" ? f.kind === "photo" && (f.mime_type ?? "").startsWith("image/")
+      : type === "document" && (f.kind === "document" || (f.mime_type ?? "").startsWith("image/")));
+  const usarImportado = async (fileId: string) => {
+    if (!fileId || !media.attachImported) return;
+    setSubiendo(true);
+    setError(null);
+    try { onChange(await media.attachImported(fileId, fieldKey)); }
+    catch (e) { setError((e as { response?: { data?: { detail?: string } } })?.response?.data?.detail ?? t("renderer.importFailed")); }
+    finally { setSubiendo(false); }
+  };
   return (
     <div className="form-media-wrap">
-      <label className={`form-media${value ? " is-on" : ""}${disabled ? " is-disabled" : ""}`}>
+      <label className={`form-media${value ? " is-on" : ""}${disabled ? " is-disabled" : ""}${arrastrando ? " is-dragging" : ""}`}
+        onDragOver={(e) => { e.preventDefault(); if (!disabled) setArrastrando(true); }}
+        onDragLeave={() => setArrastrando(false)} onDrop={soltar}>
         <input id={id} type="file" className="visually-hidden" accept={ACCEPT[type]} disabled={disabled || subiendo}
           {...(type === "photo" ? { capture: "environment" as const } : {})}
           onChange={(e) => { elegir(e.target.files?.[0]); e.target.value = ""; }} />
         {subiendo ? t("renderer.uploading") : value ? `✓ ${nombre ?? t("renderer.fileReady")}` : t(`renderer.media.${type}`)}
-        <small>{value ? t("renderer.tapToReplace") : type === "photo" ? t("renderer.gpsStamp") : t("renderer.imageOrPdf")}</small>
+        <small>{value ? t("renderer.tapToReplace") : t("renderer.dropHere")}</small>
       </label>
+      {!value && importados.length > 0 && media.attachImported && (
+        <select className="form-imported-file" disabled={disabled || subiendo}
+          aria-label={t("renderer.importFromCompanycam")} defaultValue=""
+          onChange={(e) => { usarImportado(e.target.value); e.target.value = ""; }}>
+          <option value="">{t("renderer.importFromCompanycam")}</option>
+          {importados.map((f) => <option key={f.id} value={f.id}>{f.label ?? f.original_filename ?? t("renderer.fileReady")}</option>)}
+        </select>
+      )}
       {value && media.open && <button type="button" className="acta-btn is-quiet" onClick={() => media.open!(value)}>{t("renderer.view")}</button>}
       {error && <small className="form-error-text" role="alert">{error}</small>}
     </div>

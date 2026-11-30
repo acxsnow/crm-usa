@@ -23,6 +23,8 @@ import {
   getCaseForm,
   getCase,
   getCasePrograms,
+  getImportedFiles,
+  attachImportedFile,
   programOptions,
   openCaseFile,
   saveStep,
@@ -55,6 +57,10 @@ export function CaseFormPage() {
   const { data: form, isLoading, error: errCarga } = useQuery({
     queryKey: salesKeys.form(caseId!), queryFn: () => getCaseForm(caseId!), retry: false,
     refetchOnWindowFocus: false,
+  });
+  const { data: importedFiles = [] } = useQuery({
+    queryKey: ["imported-files-form", caseId], queryFn: () => getImportedFiles(caseId!),
+    enabled: Boolean(form?.case.source === "companycam" && form.manual_editable), staleTime: 60_000,
   });
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [paso, setPaso] = useState<string | null>(null);
@@ -187,6 +193,8 @@ export function CaseFormPage() {
     },
     fileName: (id) => subidos[id] ?? form.files.find((f) => f.id === id)?.original_filename ?? undefined,
     open: openCaseFile,
+    importedFiles,
+    attachImported: (fileId, fieldKey) => attachImportedFile(caseId!, fileId, fieldKey),
   };
   const idx = pasos.findIndex((s) => s.code === actual);
   const siguiente = actual === REVIEW ? null : idx >= 0 && idx < pasos.length - 1 ? pasos[idx + 1].code : REVIEW;

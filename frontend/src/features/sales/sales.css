@@ -67,6 +67,8 @@
 .sales-submit { margin-top: 1rem; width: 100%; min-height: 3.1rem; font-size: 1rem; }
 .form-media-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .form-media.is-disabled { opacity: 0.6; cursor: default; }
+.form-media.is-dragging { border-color: var(--red); background: var(--red-wash); }
+.form-imported-file { min-width: 14rem; max-width: 100%; }
 .form-field.is-missing .form-label::after { content: " · falta"; color: var(--red-dark); font-weight: 600; }
 
 /* --- Kanban ---------------------------------------------------------------- */

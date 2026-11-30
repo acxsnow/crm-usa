@@ -87,6 +87,12 @@ export async function uploadCaseFile(caseId: string, fieldKey: string, file: Fil
   return r.data.id;
 }
 
+export const getImportedFiles = async (caseId: string) =>
+  (await apiClient.get<ImportedFile[]>(`/cases/${caseId}/imported-files`, { params: { limit: 200 } })).data;
+
+export const attachImportedFile = async (caseId: string, fileId: string, fieldKey: string) =>
+  (await apiClient.post<{ id: string }>(`/cases/${caseId}/imported-files/${fileId}/attach`, { field_key: fieldKey })).data.id;
+
 /** Muestra el archivo encima de la pantalla (ver `lib/fileViewer`). */
 export async function openCaseFile(fileId: string, name?: string) {
   const r = await apiClient.get(`/case-files/${fileId}`, { responseType: "blob" });

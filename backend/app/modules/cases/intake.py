@@ -601,6 +601,45 @@ async def upload_file(db, *, organization_id, user, case_id, field_key, filename
     return f
 
 
+async def attach_imported_file(db: AsyncSession, *, organization_id, user, case_id, file_id, field_key) -> CaseFile:
+    """Usa un archivo local de CompanyCam como respuesta de un campo.
+
+    No copia el binario: crea una referencia de formulario al mismo archivo
+    protegido que ya descargó la importación.
+    """
+    case = await _get_case(db, organization_id, case_id)
+    _require_owner(user, case)
+    _require_editable(case, user)
+    original = await db.get(CaseFile, file_id)
+    if original is None or original.case_id != case.id or not original.field_key.startswith("companycam_"):
+        raise NotFoundError("El archivo importado no existe en este expediente.", code="imported_file_not_found")
+    definicion = await _definition(db, case)
+    paso = next((s for s in definicion["steps"] if any(f["key"] == field_key for f in s["fields"])), None)
+    campo = next((f for f in (paso["fields"] if paso else []) if f["key"] == field_key), None)
+    if campo is None or campo["type"] not in MEDIA_TYPES:
+        raise InvalidInputError("Ese campo no recibe archivos.", code="field_not_media")
+    mime = (original.mime_type or "").lower()
+    if campo["type"] == "photo" and not mime.startswith("image/"):
+        raise InvalidInputError("Ese archivo no es una foto compatible.", code="imported_file_type_mismatch")
+    if campo["type"] == "video" and not mime.startswith("video/"):
+        raise InvalidInputError("Ese archivo no es un video compatible.", code="imported_file_type_mismatch")
+    referencia = CaseFile(
+        organization_id=organization_id, case_id=case.id, field_key=field_key,
+        file_path=original.file_path, original_filename=original.original_filename,
+        mime_type=original.mime_type, size_bytes=original.size_bytes,
+        latitude=original.latitude, longitude=original.longitude, captured_at=original.captured_at,
+        watermarked=original.watermarked, uploaded_by_user_id=user.id,
+        review_status="pending", external_ref=None, author_name=original.author_name,
+        tags=original.tags,
+    )
+    db.add(referencia)
+    await db.flush()
+    await save_step(db, organization_id=organization_id, user=user, case_id=case.id,
+                    step_code=paso["code"], answers={field_key: str(referencia.id)})
+    await db.refresh(referencia)
+    return referencia
+
+
 async def get_file(db, *, organization_id, user, file_id) -> CaseFile:
     f = await db.get(CaseFile, file_id)
     if f is None or f.organization_id != organization_id:

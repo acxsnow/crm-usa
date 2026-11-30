@@ -27,7 +27,11 @@
     "tapToReplace": "Toca para reemplazar",
     "gpsStamp": "Se marca con GPS, fecha y hora",
     "imageOrPdf": "Imagen o PDF",
-    "view": "Ver"
+    "view": "Ver",
+    "dropHere": "Arrastra un archivo aquí o tócalo para elegirlo",
+    "dropOnlyFile": "Arrastra un archivo, no un enlace de una página",
+    "importFromCompanycam": "Usar archivo de CompanyCam…",
+    "importFailed": "No se pudo usar el archivo importado."
   },
   "fields": {
     "noSection": "Sin sección",

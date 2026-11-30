@@ -62,6 +62,10 @@ class StepIn(BaseModel):
     longitude: float | None = None
 
 
+class ImportedFileAttachIn(BaseModel):
+    field_key: str = Field(min_length=1, max_length=100)
+
+
 class TermsIn(BaseModel):
     customer_name: str = Field(min_length=1, max_length=255)
     signature: str = Field(min_length=10)
@@ -245,6 +249,17 @@ async def upload_file(case_id: uuid.UUID, field_key: str = Form(...), file: Uplo
     f = await intake.upload_file(db, organization_id=organization_id, user=current_user, case_id=case_id,
                                  field_key=field_key, filename=file.filename, content_type=file.content_type,
                                  data=data, latitude=latitude, longitude=longitude, captured_at=captured_at)
+    return {"id": str(f.id), "field_key": f.field_key, "original_filename": f.original_filename,
+            "mime_type": f.mime_type, "watermarked": f.watermarked}
+
+
+@router.post("/cases/{case_id}/imported-files/{file_id}/attach", status_code=201)
+async def attach_imported_file(case_id: uuid.UUID, file_id: uuid.UUID, payload: ImportedFileAttachIn,
+                               db: AsyncSession = Depends(get_db),
+                               organization_id: uuid.UUID = Depends(get_organization_id),
+                               current_user: User = Depends(_edit_form)) -> dict:
+    f = await intake.attach_imported_file(db, organization_id=organization_id, user=current_user,
+                                          case_id=case_id, file_id=file_id, field_key=payload.field_key)
     return {"id": str(f.id), "field_key": f.field_key, "original_filename": f.original_filename,
             "mime_type": f.mime_type, "watermarked": f.watermarked}
 

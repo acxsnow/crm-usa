@@ -86,6 +86,13 @@ async def test_administracion_puede_agregar_datos_manuales_al_importado(app_clie
     await db.refresh(caso_actual)
     assert version_anterior.version == "1" and version_vigente.version == "2"
     assert caso_actual.program_version_id == version_vigente.id
+    await _descargar(db, seeded_org["org"].id)
+    importados = (await app_client.get(f"/api/v1/cases/{cid}/imported-files?limit=50", headers=h)).json()
+    foto = next(f for f in importados if f["kind"] == "photo")
+    adjunto = await app_client.post(f"/api/v1/cases/{cid}/imported-files/{foto['id']}/attach",
+                                    json={"field_key": "customer.id_photo"}, headers=h)
+    assert adjunto.status_code == 201, adjunto.text
+    assert (await app_client.get(f"/api/v1/cases/{cid}/form", headers=h)).json()["answers"]["customer.id_photo"] == adjunto.json()["id"]
     campo = next(
         f for step in data["definition"]["steps"] for f in step["fields"]
         if f["type"] in {"text", "textarea"} and not f.get("sensitive")
