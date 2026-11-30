@@ -374,6 +374,18 @@ async def opt_out(db: AsyncSession, *, phone: str, reason: str, organization_id=
     if organization_id is not None and not filas:
         filas = [MarketingConsent(organization_id=organization_id, phone=tel)]
         db.add(filas[0])
+    elif organization_id is None:
+        # STOP desde el webhook de un número que aún no tenía permiso: se deja la
+        # baja en cada organización que no la tenga. Si no, una importación
+        # posterior lo marcaba con permiso y volvía a recibir campañas (TCPA).
+        from app.modules.organizations.models import Organization
+
+        con_fila = {c.organization_id for c in filas}
+        for (org_id,) in (await db.execute(select(Organization.id))).all():
+            if org_id not in con_fila:
+                nueva = MarketingConsent(organization_id=org_id, phone=tel)
+                db.add(nueva)
+                filas.append(nueva)
     for c in filas:
         c.status, c.revoked_at, c.revoked_reason = "revoked", _now(), reason[:255]
     await _skip_pending(db, channel="sms", address=tel, organization_id=organization_id)
@@ -472,6 +484,9 @@ async def preview_subject(db, campaign: Campaign, nombre: str = "María") -> str
 async def launch(db: AsyncSession, *, organization_id, user, campaign_id, scheduled_at: datetime | None = None) -> dict:
     """Arma la lista de envío con quienes tienen permiso, por canal, y la pone en cola."""
     c = await get_campaign(db, organization_id, campaign_id)
+    # Con candado y releída: lanzar dos veces a la vez (doble clic, dos
+    # pestañas) ponía a cada destinatario dos veces en la cola.
+    await db.refresh(c, with_for_update=True)
     if c.status != "draft":
         raise ConflictError("La campaña ya se lanzó.", code="campaign_not_draft")
     canales = channels_of(c.channel)

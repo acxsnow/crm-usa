@@ -18,6 +18,7 @@ Dos reglas sostienen el archivo:
 from datetime import datetime, timezone
 from decimal import Decimal
 
+from sqlalchemy import delete as sa_delete
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -302,6 +303,9 @@ async def delete_budget(db: AsyncSession, *, organization_id, user, budget_id) -
     """Solo se borra un borrador: el aprobado o el reemplazado son historial."""
     budget = await get_budget(db, organization_id, budget_id)
     _editable(budget)
+    # Los renglones primero: la relación no borra en cascada y dejar
+    # `budget_id` en nulo choca con la columna obligatoria (500).
+    await db.execute(sa_delete(ProjectBudgetLine).where(ProjectBudgetLine.budget_id == budget.id))
     await db.delete(budget)
     await db.flush()
     await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,

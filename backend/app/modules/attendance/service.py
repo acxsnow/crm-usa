@@ -266,7 +266,7 @@ async def record_event(db: AsyncSession, *, organization_id: uuid.UUID, user: Us
             if any(p.ended_at is None for p in entry.pauses):
                 raise ConflictError("Ya estás en pausa.", code="already_paused")
             entry.pauses.append(TimeEntryPause(organization_id=organization_id, started_at=ocurrio,
-                                               reason=(data.get("note") or None)))
+                                               reason=(str(data.get("note") or "")[:120] or None)))
         elif tipo == "pause_end":
             abierta = next((p for p in entry.pauses if p.ended_at is None), None)
             if abierta is None:
@@ -564,6 +564,16 @@ def local_window(dia: date, inicio: str, fin: str, zona) -> tuple[datetime, date
     return as_utc(desde), as_utc(hasta)
 
 
+def moved_window(starts_at: datetime, ends_at: datetime, delta: timedelta, zona) -> tuple[datetime, datetime]:
+    """El mismo turno corrido `delta` días, con la misma hora LOCAL. Sumar los
+    días a la hora UTC corría el turno una hora cuando la semana cruzaba el
+    cambio de horario (p. ej. de PDT a PST)."""
+    def mover(momento: datetime) -> datetime:
+        local = as_utc(momento).astimezone(zona)
+        return as_utc(datetime.combine(local.date() + delta, local.time().replace(tzinfo=None), tzinfo=zona))
+    return mover(starts_at), mover(ends_at)
+
+
 def _validate_window(desde: datetime, hasta: datetime, break_minutes: int) -> None:
     duracion = (hasta - desde).total_seconds() / 60
     if duracion > 24 * 60:
@@ -645,8 +655,7 @@ async def update_shift(db: AsyncSession, *, organization_id: uuid.UUID, actor: U
     if data.get("start_time") and data.get("end_time"):
         a, b = local_window(dia, data["start_time"], data["end_time"], zona)
     elif data.get("shift_date"):
-        delta = datetime.combine(dia, time()) - datetime.combine(t.shift_date, time())
-        a, b = as_utc(t.starts_at) + delta, as_utc(t.ends_at) + delta
+        a, b = moved_window(t.starts_at, t.ends_at, dia - t.shift_date, zona)
     else:
         a, b = as_utc(t.starts_at), as_utc(t.ends_at)
     descanso = data["break_minutes"] if data.get("break_minutes") is not None else t.break_minutes
@@ -698,8 +707,9 @@ async def copy_week(db: AsyncSession, *, organization_id: uuid.UUID, actor: User
     delta = target_monday - source_monday
     await ensure_period_open(db, organization_id, *[t.shift_date + delta for t in origen])
     creados, saltados = 0, 0
+    zona = await clock.org_zone(db, organization_id)
     for t in origen:
-        a, b = as_utc(t.starts_at) + delta, as_utc(t.ends_at) + delta
+        a, b = moved_window(t.starts_at, t.ends_at, delta, zona)
         if await _overlaps(db, organization_id, t.user_id, a, b):
             saltados += 1
             continue

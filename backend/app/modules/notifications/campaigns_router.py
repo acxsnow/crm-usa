@@ -388,6 +388,8 @@ async def masiv_inbound(request: Request, token: str = "", db: AsyncSession = De
         datos = await request.json()
     except Exception:
         datos = dict(await request.form())
+    if not isinstance(datos, dict):
+        datos = {}  # un cuerpo que es lista o null no trae número ni texto (antes 500)
     tel = next((str(datos[k]) for k in ("from", "msisdn", "phone", "sender") if datos.get(k)), "")
     texto = next((str(datos[k]) for k in ("message", "text", "body") if datos.get(k)), "")
     baja = await svc.handle_inbound(db, phone=tel, text=texto)

@@ -13,6 +13,7 @@ from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -103,17 +104,32 @@ async def declare(db: AsyncSession, *, organization_id, user, work_date: date, h
     if work_date > await clock.org_today(db, organization_id):
         raise InvalidInputError("No se declaran horas de un día que no ha pasado.", code="overtime_future_date")
     await ensure_period_open(db, organization_id, work_date)
-    ya = (await db.execute(select(OvertimeDeclaration.id).where(
+    ya = (await db.execute(select(OvertimeDeclaration).where(
         OvertimeDeclaration.organization_id == organization_id, OvertimeDeclaration.user_id == user.id,
-        OvertimeDeclaration.work_date == work_date))).first()
-    if ya:
-        raise ConflictError("Ya declaraste horas extras de ese día. Bórrala si sigue pendiente y decláralas de nuevo.",
-                            code="overtime_already_declared")
+        OvertimeDeclaration.work_date == work_date))).scalar_one_or_none()
+    duplicada = ConflictError("Ya declaraste horas extras de ese día. Bórrala si sigue pendiente y decláralas de nuevo.",
+                              code="overtime_already_declared")
+    if ya is not None and ya.status != "rejected":
+        raise duplicada
+    if ya is not None:
+        # La rechazada no bloquea el día para siempre: se reemplaza por la
+        # nueva (el rechazo queda en la auditoría).
+        await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
+                                 action="attendance.overtime_replaced", entity_type="overtime_declaration",
+                                 entity_id=str(ya.id), before_data={"hours": str(ya.hours), "status": ya.status,
+                                                                    "review_notes": ya.review_notes})
+        await db.delete(ya)
+        await db.flush()
     f = OvertimeDeclaration(organization_id=organization_id, user_id=user.id, work_date=work_date,
                             hours=to_money(hours), notes=(notes or "").strip() or None, status="pending",
                             created_by_user_id=user.id)
     db.add(f)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError:
+        # Doble toque: la otra petición ya la registró.
+        await db.rollback()
+        raise duplicada from None
     await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
                              action="attendance.overtime_declared", entity_type="overtime_declaration",
                              entity_id=str(f.id), after_data={"work_date": work_date.isoformat(), "hours": str(f.hours)})

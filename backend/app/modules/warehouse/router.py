@@ -398,7 +398,17 @@ async def create_movement(payload: MovementIn, db: AsyncSession = Depends(get_db
             raise InvalidInputError("Elige el motivo del ajuste.", code="adjustment_reason_required")
         if payload.reason == "other" and not (payload.note or "").strip():
             raise InvalidInputError("Explica el motivo en la nota.", code="adjustment_note_required")
-    location_id = payload.location_id or (await wh.default_location(db, organization_id)).id
+    # Ubicaciones y obra de la organización del token: antes se aceptaba la
+    # camioneta de otra empresa (o un id inventado, 500).
+    location_id = (await wh.get_location(db, organization_id, payload.location_id)).id if payload.location_id         else (await wh.default_location(db, organization_id)).id
+    if payload.to_location_id is not None:
+        await wh.get_location(db, organization_id, payload.to_location_id)
+    if payload.project_id is not None:
+        from app.modules.field_ops.models import Project
+        from app.shared.ownership import require_in_org
+
+        await require_in_org(db, Project, payload.project_id, organization_id, "El proyecto no existe.",
+                             "project_not_found")
     if payload.movement_type == "entrada" and payload.unit_cost is not None:
         await wh.apply_average_cost(db, organization_id, item=item, quantity=payload.quantity,
                                     unit_cost=payload.unit_cost)
@@ -481,7 +491,11 @@ async def import_catalog_rows(payload: ImportRowsIn, db: AsyncSession = Depends(
                               current_user: User = Depends(_manage)) -> dict:
     """Lo mismo, con las filas ya leídas: sirve cuando el catálogo viene en CSV
     o pegado, y es lo que usan las pruebas."""
-    return await wh.import_catalog(db, organization_id=organization_id, user=current_user, rows=payload.rows,
+    # Un número JSON (3.25) se pasa a texto como haría el Excel; si no, cada
+    # fila con el costo como número fallaba.
+    filas = [{k: (str(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
+              for k, v in fila.items()} if isinstance(fila, dict) else fila for fila in payload.rows]
+    return await wh.import_catalog(db, organization_id=organization_id, user=current_user, rows=filas,
                                   filename=payload.filename, replace_stock=payload.replace_stock)
 
 

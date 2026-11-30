@@ -98,6 +98,12 @@ async def save_location(db: AsyncSession, *, organization_id, user, data: dict, 
     if location_id is None:
         db.add(fila)
     fila.name, fila.kind = data["name"].strip(), data["kind"]
+    if data.get("technician_user_id") is not None:
+        from app.modules.users.models import User
+        from app.shared.ownership import require_in_org
+
+        await require_in_org(db, User, data["technician_user_id"], organization_id, "El usuario no existe.",
+                             "user_not_found")
     fila.technician_user_id = data.get("technician_user_id")
     if "active" in data:
         fila.active = bool(data["active"])

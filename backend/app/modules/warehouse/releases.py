@@ -451,6 +451,9 @@ async def deliver_order(db: AsyncSession, *, organization_id, user, order_id, no
         WarehouseItem.id.in_({l.item_id for l in lineas})))).scalars().all()} if lineas else {}
     ubicacion = await wh.get_location(db, organization_id, order.location_id)
     hoy = await org_today(db, organization_id)
+    # Dos entregas a la vez leían la misma existencia y la dejaban en negativo:
+    # se bloquean los artículos (en orden) antes de mirar cuánto hay.
+    await wh.lock_items(db, organization_id, [l.item_id for l in lineas])
 
     faltantes: list[dict] = []
     entregado_alguna = False

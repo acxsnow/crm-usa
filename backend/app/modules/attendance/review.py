@@ -227,6 +227,9 @@ async def list_novelties(db: AsyncSession, *, organization_id: uuid.UUID, user: 
 async def _get_novelty(db, organization_id, novelty_id) -> AttendanceNovelty:
     n = (await db.execute(select(AttendanceNovelty).where(
         AttendanceNovelty.id == novelty_id, AttendanceNovelty.organization_id == organization_id)
+        # Con candado: dos revisores aprobando a la vez creaban dos turnos y la
+        # nómina contaba las horas dos veces.
+        .with_for_update().execution_options(populate_existing=True)
     )).scalar_one_or_none()
     if n is None:
         raise NotFoundError("La novedad no existe.", code="novelty_not_found")

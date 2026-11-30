@@ -254,7 +254,13 @@ async def receive(db: AsyncSession, *, organization_id, user, receipt_id, lines:
 async def close(db: AsyncSession, *, organization_id, user, receipt_id, reason: str) -> WarehouseReceipt:
     """El proveedor no va a mandar lo que falta: se cierra con el motivo. Si no
     llegó nada, la recepción queda anulada."""
-    receipt = await get_receipt(db, organization_id, receipt_id)
+    # Con candado y releída, como `receive`: si alguien está registrando una
+    # llegada en ese momento, esto espera y ve lo que llegó (antes la anulaba).
+    receipt = (await db.execute(select(WarehouseReceipt).where(
+        WarehouseReceipt.id == receipt_id, WarehouseReceipt.organization_id == organization_id
+    ).with_for_update().execution_options(populate_existing=True))).scalar_one_or_none()
+    if receipt is None:
+        raise NotFoundError("La recepción no existe.", code="warehouse_receipt_not_found")
     if receipt.status != ReceiptStatus.ABIERTA:
         raise ConflictError("Esta recepción ya no está abierta.", code="receipt_not_open")
     motivo = (reason or "").strip()
