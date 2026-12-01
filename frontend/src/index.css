@@ -4485,3 +4485,12 @@ a.ui-person:hover .ui-person-name { color: var(--red); }
 .works-job-team { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .works-job-team small { color: var(--ink-soft); }
 .works-job-card > .acta-btn { justify-self: start; }
+
+/* --- Varios técnicos por obra (como Housecall Pro, 1 dic 2026) -------------- */
+.release-crew { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0; }
+.release-crew legend { font-weight: 600; font-size: 0.85rem; padding: 0 4px; }
+.release-crew-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.release-crew-option { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.85rem; cursor: pointer; }
+.release-crew-option.is-on { border-color: var(--red); background: #fdecee; }
+.dispatch-job.is-helper { border-style: dashed; opacity: 0.85; cursor: pointer; }
+.dispatch-crew { color: var(--ink-soft); }

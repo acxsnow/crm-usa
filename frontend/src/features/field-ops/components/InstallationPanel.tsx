@@ -33,12 +33,18 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
   // se elija una nueva, en vez de seguir mostrando la vieja (QA del 31 oct).
   useEffect(() => { setFecha(project.scheduled_date ?? ""); }, [project.scheduled_date]);
   useEffect(() => { setTecnico(actual); }, [actual]);
+  // Los que van con el responsable (como en Housecall Pro, 1 dic 2026).
+  const equipoActual = (project.helper_user_ids ?? []).join(",");
+  const [equipo, setEquipo] = useState<string[]>(project.helper_user_ids ?? []);
+  useEffect(() => { setEquipo(equipoActual ? equipoActual.split(",") : []); }, [equipoActual]);
+  const alternar = (id: string) => setEquipo((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
   // Con la orden ya liberada solo se ve el resumen: el formulario se abre con
   // «Cambiar técnico o fecha» (QA del 31 oct: parecía que faltaba liberarla).
   const [editando, setEditando] = useState(false);
   const liberada = Boolean(actual && project.scheduled_date);
   function cancelarCambio() {
     setEditando(false); setTecnico(actual); setFecha(project.scheduled_date ?? ""); setError(null);
+    setEquipo(project.helper_user_ids ?? []);
   }
   // Cambiar el responsable de una obra ya iniciada (el personal rota): el nuevo
   // sigue desde hoy, y la fecha programada original ya pasó y no se acepta.
@@ -49,7 +55,9 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
   }
 
   const schedule = useMutation({
-    mutationFn: () => scheduleInstallation(project.id, { technician_user_id: tecnico, scheduled_date: fecha }),
+    mutationFn: () => scheduleInstallation(project.id, {
+      technician_user_id: tecnico, scheduled_date: fecha, helper_user_ids: equipo.filter((x) => x !== tecnico),
+    }),
     onSuccess: () => {
       setError(null);
       setEditando(false);
@@ -90,7 +98,9 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
       </div>
       <div className="field">
         <label htmlFor="orden-fecha">{cambiaTecnico ? t("release.continuesFrom") : t("release.installDate")}</label>
-        <input id="orden-fecha" type="date" required min={localISODate()} value={fecha}
+        <input id="orden-fecha" type="date" required
+          min={!cambiaTecnico && project.scheduled_date && project.scheduled_date < localISODate() ? project.scheduled_date : localISODate()}
+          value={fecha}
           onChange={(e) => setFecha(e.target.value)} />
       </div>
       {cambiaTecnico && (
@@ -98,6 +108,18 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
           {t("release.handoverNote")}
         </p>
       )}
+      <fieldset className="release-crew" style={{ gridColumn: "1 / -1" }}>
+        <legend>{t("release.crew")}</legend>
+        <p className="acta-item-note">{t("release.crewHint")}</p>
+        <div className="release-crew-list">
+          {(tecnicos ?? []).filter((x) => x.id !== tecnico).map((x) => (
+            <label key={x.id} className={`release-crew-option${equipo.includes(x.id) ? " is-on" : ""}`}>
+              <input type="checkbox" checked={equipo.includes(x.id)} onChange={() => alternar(x.id)} />
+              {x.full_name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className="acta-actions" style={{ gridColumn: "1 / -1", justifyContent: "flex-start" }}>
         <button type="submit" className="acta-btn is-primary" disabled={schedule.isPending}>
           {schedule.isPending ? t("release.saving") : cambiaTecnico ? t("release.changeTech") : liberada ? t("release.saveChanges") : t("release.releaseOrder")}
@@ -144,6 +166,9 @@ function ReleaseSummary({ project, technicianName }: { project: Project; technic
         {t("release.installsOn", { name: technicianName ?? t("release.theTechnician"), date: fechaLarga(project.scheduled_date) })}
         {liberada?.after_failed_visit ? t("release.afterFailed") : ""}.
       </strong>
+      {(project.crew_members ?? []).length > 0 && (
+        <span>{t("release.withCrew", { names: project.crew_members!.map((m) => m.name ?? "—").join(", ") })}</span>
+      )}
       {liberada && <span>{liberada.by_name ? t("release.releasedAtBy", { when: momento(liberada.at), who: liberada.by_name }) : t("release.releasedAt", { when: momento(liberada.at) })}</span>}
       {salidas && (
         vigentes.length === 0 ? (

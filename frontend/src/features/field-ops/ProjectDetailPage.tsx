@@ -146,7 +146,9 @@ export function ProjectDetailPage() {
       )}
       <InstallationRecord
         project={project}
-        technicianName={technicianName}
+        technicianName={technicianName && (project.crew_members ?? []).length > 0
+          ? `${technicianName} + ${project.crew_members!.map((m) => m.name ?? "—").join(", ")}`
+          : technicianName}
         steps={[
           {
             key: "permit", title: t("detail.step.permit"), ...estados.permit,
@@ -250,7 +252,8 @@ export function ProjectDetailPage() {
           </section>
         )}
 
-        {puedeVerDiario && <ProjectDayLogPanel projectId={project.id} soloLectura={!trabaja} />}
+        {puedeVerDiario && <ProjectDayLogPanel projectId={project.id} soloLectura={!trabaja}
+          equipo={[project.primary_technician_user_id, ...(project.helper_user_ids ?? [])].filter((x): x is string => Boolean(x))} />}
       </section>
     </div>
   );

@@ -46,7 +46,11 @@ function diaLargo(iso: string | null): string {
  * es donde ya están cargados. El material que sale de una camioneta descuenta la
  * existencia y cuenta como costo de la obra.
  */
-export function ProjectDayLogPanel({ projectId, soloLectura = false }: { projectId: string; soloLectura?: boolean }) {
+export function ProjectDayLogPanel({ projectId, soloLectura = false, equipo = [] }: {
+  projectId: string; soloLectura?: boolean;
+  /** El equipo asignado a la obra: la jornada nueva los trae marcados como ayudantes. */
+  equipo?: string[];
+}) {
   const { t } = useTranslation("warehouse");
   const { hasPermission, user } = useAuth();
   const qc = useQueryClient();
@@ -93,6 +97,7 @@ export function ProjectDayLogPanel({ projectId, soloLectura = false }: { project
         <DayLogForm
           projectId={projectId}
           initial={editando === "nuevo" ? null : editando}
+          ayudantesSugeridos={equipo}
           puedeElegirTecnico={puedeElegirTecnico}
           usuarioId={user?.id ?? ""}
           usuarioNombre={user?.full_name ?? null}
@@ -224,9 +229,10 @@ const FILA_VACIA: FilaMaterial = {
  * movimientos no se toca, y para corregirlo se registra la devolución a bodega.
  * Lo que no movió existencia (la anotación del día) sí se edita.
  */
-function DayLogForm({ projectId, initial, puedeElegirTecnico, usuarioId, usuarioNombre, onClose, onSaved }: {
+function DayLogForm({ projectId, initial, ayudantesSugeridos = [], puedeElegirTecnico, usuarioId, usuarioNombre, onClose, onSaved }: {
   projectId: string;
   initial: DayLog | null;
+  ayudantesSugeridos?: string[];
   puedeElegirTecnico: boolean;
   usuarioId: string;
   usuarioNombre: string | null;
@@ -245,7 +251,8 @@ function DayLogForm({ projectId, initial, puedeElegirTecnico, usuarioId, usuario
   const [siguiente, setSiguiente] = useState(initial?.next_day_plan ?? "");
   const [novedades, setNovedades] = useState(initial?.incidents ?? "");
   // Los técnicos que fueron con el responsable ese día: ven la obra, no la llenan.
-  const [ayudantes, setAyudantes] = useState<string[]>(initial?.helpers.map((h) => h.user_id) ?? []);
+  const [ayudantes, setAyudantes] = useState<string[]>(
+    initial?.helpers.map((h) => h.user_id) ?? ayudantesSugeridos.filter((id) => id !== usuarioId));
   const { data: posiblesAyudantes } = useQuery({ queryKey: ["day-log-helpers"], queryFn: listDayLogHelpers,
     staleTime: 5 * 60_000 });
   const [filas, setFilas] = useState<FilaMaterial[]>(

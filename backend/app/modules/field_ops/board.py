@@ -22,10 +22,14 @@ MAX_DAYS = 31
 MAX_UNSCHEDULED = 200
 
 
-def _job(p: Project, case, hoy: date) -> dict:
+def _job(p: Project, case, hoy: date, *, role: str = "lead") -> dict:
     return {"project_id": str(p.id), "title": p.title, "status": p.status.value if hasattr(p.status, "value")
             else str(p.status), "scheduled_date": p.scheduled_date.isoformat() if p.scheduled_date else None,
             "technician_id": str(p.primary_technician_user_id) if p.primary_technician_user_id else None,
+            "helper_ids": [str(u) for u in p.helper_user_ids],
+            "crew": [{"user_id": str(m["user_id"]), "name": m["name"]} for m in p.crew_members],
+            # «lead» en la fila del responsable; «helper» en la de cada técnico del equipo.
+            "role": role,
             "address": ", ".join(x for x in (p.address_street, p.address_unit, p.address_city) if x) or None,
             "case_number": case.case_number if case else None, "days_late": days_late(p, hoy)}
 
@@ -51,6 +55,9 @@ async def board(db: AsyncSession, *, organization_id, date_from: date, date_to: 
     for p, case in agendadas:
         clave = str(p.primary_technician_user_id) if p.primary_technician_user_id else "none"
         por_tecnico[clave][p.scheduled_date.isoformat()].append(_job(p, case, hoy))
+        # Como en Housecall Pro: la obra sale también en la fila de cada técnico del equipo.
+        for ayudante in p.helper_user_ids:
+            por_tecnico[str(ayudante)][p.scheduled_date.isoformat()].append(_job(p, case, hoy, role="helper"))
 
     turnos: dict = defaultdict(lambda: defaultdict(list))
     for t in (await db.execute(select(WorkShift).where(

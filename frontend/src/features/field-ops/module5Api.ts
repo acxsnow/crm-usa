@@ -154,7 +154,7 @@ export async function returnToTechnician(projectId: string, reason: string): Pro
 // --- Agenda y cierre --------------------------------------------------------------
 
 export async function scheduleInstallation(
-  projectId: string, input: { technician_user_id: string; scheduled_date: string }
+  projectId: string, input: { technician_user_id: string; scheduled_date: string; helper_user_ids?: string[] }
 ): Promise<Project> {
   return (await apiClient.patch<Project>(`/projects/${projectId}/schedule`, input)).data;
 }

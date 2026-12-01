@@ -20,6 +20,9 @@ export interface Project extends Address {
   scheduled_date?: string | null;
   completed_date?: string | null;
   primary_technician_user_id?: string | null;
+  /** Técnicos asignados además del responsable (como en Housecall Pro). */
+  helper_user_ids?: string[];
+  crew_members?: { user_id: string; name: string | null }[];
   /** Para quien pide: «read_only» si fue el responsable antes o va de ayudante. */
   my_access?: "full" | "read_only";
   notes?: string | null;
@@ -267,6 +270,7 @@ export interface AgendaRow {
   status: ProjectStatus;
   scheduled_date: string | null;
   primary_technician_user_id: string | null;
+  helper_user_ids?: string[];
   address_street: string | null;
   address_unit: string | null;
   address_city: string | null;

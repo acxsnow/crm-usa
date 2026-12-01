@@ -90,6 +90,22 @@ class Project(UUIDPKMixin, TimestampMixin, OrgScopedMixin, PropertyAddressMixin,
         "ProjectReview", lazy="selectin", order_by="ProjectReview.created_at", viewonly=True
     )
 
+    # Los técnicos que van con el responsable, asignados al liberar la orden
+    # (como en Housecall Pro, 1 dic 2026). `selectin`: `can_work` los consulta
+    # sin ir a la base.
+    crew: Mapped[list["ProjectCrewMember"]] = relationship(
+        "ProjectCrewMember", lazy="selectin", viewonly=True
+    )
+
+    @property
+    def helper_user_ids(self) -> list[uuid.UUID]:
+        return [m.user_id for m in self.crew]
+
+    @property
+    def crew_members(self) -> list[dict]:
+        return sorted(({"user_id": m.user_id, "name": m.user.full_name if m.user else None} for m in self.crew),
+                      key=lambda x: x["name"] or "")
+
     @property
     def technician_info_confirmed(self) -> bool:
         """Confirmada si lo último que pasó con el acta fue una confirmación.
@@ -136,6 +152,23 @@ class ProjectTechnicianAssignment(UUIDPKMixin, TimestampMixin, OrgScopedMixin, B
     started_on: Mapped[date] = mapped_column(Date, nullable=False)
     ended_on: Mapped[date | None] = mapped_column(Date)
     assigned_by_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("users.id"))
+
+
+class ProjectCrewMember(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
+    """Un técnico más asignado a la obra, además del responsable (cliente,
+    1 dic 2026, «como Housecall Pro»). Se elige al liberar la orden: la obra le
+    sale en su agenda, su calendario y su fila del despacho, y la trabaja igual
+    que el responsable. Lo que pasó cada día sigue en el diario (ayudantes de
+    la jornada)."""
+
+    __tablename__ = "project_crew_members"
+    __table_args__ = (UniqueConstraint("project_id", "user_id", name="uq_project_crew_member"),)
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(GUID(), ForeignKey("users.id"), nullable=False, index=True)
+    assigned_by_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("users.id"))
+    user: Mapped["User"] = relationship("User", lazy="selectin", viewonly=True, foreign_keys=[user_id])
 
 
 # ---------------------------------------------------------------------------

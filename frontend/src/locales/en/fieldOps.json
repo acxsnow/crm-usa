@@ -174,7 +174,10 @@
     "saving": "Saving…",
     "noUnscheduled": "There are no unscheduled jobs. A job is created when a project is approved or an estimate is accepted; then it shows up here and in “Unscheduled”.",
     "pickJob": "Choose the job that goes on this day with this technician.",
-    "close": "Close"
+    "close": "Close",
+    "crew": "Technicians going with the lead",
+    "asHelper": "Helping",
+    "withCrew": "With {{names}}"
   },
   "electrical": {
     "amperageOther": "Other / unknown",
@@ -398,7 +401,10 @@
     "materialDelivered_other": "{{count}} delivered",
     "materialPending": "{{numbers}} not delivered",
     "draft": "draft",
-    "material": "Warehouse material: {{detail}}."
+    "material": "Warehouse material: {{detail}}.",
+    "crew": "Technicians going with the lead",
+    "crewHint": "Like Housecall Pro: the job shows on their schedule, calendar and dispatch board, and they can work it just like the lead.",
+    "withCrew": "With {{names}}."
   },
   "close": {
     "progress": "{{done}} of {{total}} requirements met",

@@ -169,8 +169,11 @@ async def _resolve(db, event: str, payload: dict) -> tuple[str | None, list, dic
         if p is None:
             return None, [], {}, None, (None, None)
         ctx["fecha"] = payload.get("scheduled_date", "")
-        return ("installation.scheduled", await _user(db, payload.get("technician_user_id")), ctx,
-                f"/projects/{p.id}", ("project", str(p.id)))
+        # El responsable y el equipo asignado (1 dic 2026, como Housecall Pro).
+        destinatarios = await _user(db, payload.get("technician_user_id"))
+        for ayudante in payload.get("helper_user_ids") or []:
+            destinatarios += await _user(db, ayudante)
+        return ("installation.scheduled", destinatarios, ctx, f"/projects/{p.id}", ("project", str(p.id)))
     if event == "installation.closed":
         # A Administración, para que confirme el acta (spec 2026-10-19-actas-por-confirmar).
         p, ctx = await _project_context(db, payload["project_id"])

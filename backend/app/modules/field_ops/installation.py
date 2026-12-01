@@ -240,8 +240,44 @@ def require_assign_permission(user) -> None:
         raise ForbiddenError("No tienes permiso para asignar técnicos a las obras.", code="assign_not_allowed")
 
 
+MAX_CREW = 10
+
+
+async def _set_crew(db, *, project: Project, organization_id, user, technician_id, helper_ids) -> dict | None:
+    """Deja el equipo asignado de la obra igual a `helper_ids` (sin el
+    responsable ni repetidos). Devuelve el antes y el después para la auditoría,
+    o `None` si no cambió nada."""
+    from app.modules.field_ops.models import ProjectCrewMember
+
+    actuales = {m.user_id: m for m in (await db.execute(select(ProjectCrewMember).where(
+        ProjectCrewMember.project_id == project.id))).scalars().all()}
+    if helper_ids is None:
+        # Sin lista, el equipo queda igual; solo sale el que pasó a responsable.
+        if technician_id in actuales:
+            await db.delete(actuales[technician_id])
+            return {"crew": [str(u) for u in actuales], "crew_after": [str(u) for u in actuales if u != technician_id]}
+        return None
+    nuevos = list(dict.fromkeys(u for u in helper_ids if u != technician_id))
+    if len(nuevos) > MAX_CREW:
+        raise InvalidInputError("Una obra lleva hasta {maximo} técnicos además del responsable.",
+                                code="too_many_crew_members", params={"maximo": MAX_CREW})
+    if set(nuevos) == set(actuales):
+        return None
+    require_assign_permission(user)
+    for u in nuevos:
+        if u not in actuales:
+            await _require_installer(db, organization_id=organization_id, technician_id=u)
+            db.add(ProjectCrewMember(organization_id=organization_id, project_id=project.id, user_id=u,
+                                     assigned_by_user_id=user.id))
+    for u, fila in actuales.items():
+        if u not in nuevos:
+            await db.delete(fila)
+    return {"crew": [str(u) for u in actuales], "crew_after": [str(u) for u in nuevos]}
+
+
 async def schedule_installation(
-    db, *, organization_id, user, project_id, technician_id: uuid.UUID, scheduled_date: date
+    db, *, organization_id, user, project_id, technician_id: uuid.UUID, scheduled_date: date,
+    helper_ids: list[uuid.UUID] | None = None,
 ) -> Project:
     project = await get_visible_project(db, organization_id=organization_id, user=user, project_id=project_id)
     ensure_installation_open(project)
@@ -249,7 +285,9 @@ async def schedule_installation(
     from app.modules.field_ops.visits import ensure_can_reschedule
 
     await ensure_can_reschedule(db, project)
-    if scheduled_date < await org_today(db, organization_id):
+    # La misma fecha de antes se deja aunque ya pasó: así se cambia el equipo de
+    # una obra en curso sin moverla (1 dic 2026).
+    if scheduled_date != project.scheduled_date and scheduled_date < await org_today(db, organization_id):
         raise InvalidInputError("No se puede agendar una instalación en una fecha pasada.", code="schedule_in_past")
     await _require_installer(db, organization_id=organization_id, technician_id=technician_id)
     if project.primary_technician_user_id != technician_id:
@@ -269,11 +307,15 @@ async def schedule_installation(
     project.scheduled_date = scheduled_date
     if project.status in (ProjectStatus.planning, ProjectStatus.scheduled):
         project.status = ProjectStatus.scheduled
+    equipo = await _set_crew(db, project=project, organization_id=organization_id, user=user,
+                             technician_id=technician_id, helper_ids=helper_ids)
+    despues = {"technician": str(technician_id), "scheduled_date": scheduled_date.isoformat()}
+    if equipo:
+        antes["crew"], despues["crew"] = equipo["crew"], equipo["crew_after"]
     await record_audit_event(
         db, organization_id=organization_id, actor_user_id=user.id,
         action="projects.installation_scheduled", entity_type="Project", entity_id=str(project.id),
-        before_data=antes,
-        after_data={"technician": str(technician_id), "scheduled_date": scheduled_date.isoformat()},
+        before_data=antes, after_data=despues,
     )
     project_id_, org_ = project.id, project.organization_id
     # Se puede instalar antes de tener el permiso (así se trabaja en la
@@ -284,11 +326,16 @@ async def schedule_installation(
                        reason="Orden liberada antes del permiso municipal")
     await mark_substatus(db, project=project, stage="ready_to_install", substatus="install_scheduled",
                          user=user, reason=f"Instalación agendada para el {scheduled_date.isoformat()}")
+    from app.modules.field_ops.models import ProjectCrewMember
+
+    equipo_ids = [str(u) for u in (await db.execute(select(ProjectCrewMember.user_id).where(
+        ProjectCrewMember.project_id == project_id_))).scalars().all()]
     await db.commit()
     domain_events.emit(
         "installation.scheduled",
         {"project_id": str(project_id_), "organization_id": str(org_),
-         "technician_user_id": str(technician_id), "scheduled_date": scheduled_date.isoformat()},
+         "technician_user_id": str(technician_id), "helper_user_ids": equipo_ids,
+         "scheduled_date": scheduled_date.isoformat()},
     )
     return await _reload(db, project_id_)
 
@@ -331,11 +378,20 @@ def agenda_query(*, organization_id, user, date_from: date | None, date_to: date
             .order_by(Project.scheduled_date, Project.created_at, Project.id)
     else:
         raise InvalidInputError("La vista de la agenda es «pending» o «history».", code="agenda_unknown_view")
+    from sqlalchemy import or_
+
+    from app.modules.field_ops.models import ProjectCrewMember
+
+    def de(persona):
+        # Responsable o en el equipo asignado (1 dic 2026, como Housecall Pro).
+        del_equipo = select(ProjectCrewMember.project_id).where(ProjectCrewMember.user_id == persona)
+        return or_(Project.primary_technician_user_id == persona, Project.id.in_(del_equipo))
+
     if "dispatch.manage" not in get_effective_permissions(user):
         # El técnico ve su agenda, y solo la suya, pida el filtro que pida.
-        stmt = stmt.where(Project.primary_technician_user_id == user.id)
+        stmt = stmt.where(de(user.id))
     elif technician_id is not None:
-        stmt = stmt.where(Project.primary_technician_user_id == technician_id)
+        stmt = stmt.where(de(technician_id))
     return stmt
 
 

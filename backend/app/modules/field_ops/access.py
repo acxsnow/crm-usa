@@ -22,7 +22,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_effective_permissions
-from app.modules.field_ops.models import Project, ProjectTechnicianAssignment
+from app.modules.field_ops.models import Project, ProjectCrewMember, ProjectTechnicianAssignment
 from app.shared.errors import ForbiddenError, NotFoundError
 
 
@@ -42,13 +42,16 @@ def scope_projects_stmt(stmt, user):
     de_ayudante = (select(ProjectDayLog.project_id)
                    .join(ProjectDayLogHelper, ProjectDayLogHelper.day_log_id == ProjectDayLog.id)
                    .where(ProjectDayLogHelper.user_id == user.id))
-    return stmt.where(or_(Project.primary_technician_user_id == user.id,
+    del_equipo = select(ProjectCrewMember.project_id).where(ProjectCrewMember.user_id == user.id)
+    return stmt.where(or_(Project.primary_technician_user_id == user.id, Project.id.in_(del_equipo),
                           Project.id.in_(anteriores), Project.id.in_(de_ayudante)))
 
 
 def can_work(project: Project, user) -> bool:
-    """¿Llena esta obra? La oficina siempre; el técnico, si es el responsable de hoy."""
-    return _sees_all(user) or project.primary_technician_user_id == user.id
+    """¿Llena esta obra? La oficina siempre; el técnico, si es el responsable de
+    hoy o va en el equipo asignado (como en Housecall Pro, 1 dic 2026)."""
+    return (_sees_all(user) or project.primary_technician_user_id == user.id
+            or user.id in project.helper_user_ids)
 
 
 def ensure_can_work(project: Project, user) -> None:

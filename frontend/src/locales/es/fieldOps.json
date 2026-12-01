@@ -174,7 +174,10 @@
     "saving": "Guardando…",
     "noUnscheduled": "No hay obras sin agendar. Una obra nace al aprobarse un expediente o al aceptarse una cotización; entonces aparece aquí y en «Sin agendar».",
     "pickJob": "Elige la obra que va este día con este técnico.",
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "crew": "Técnicos que van con el responsable",
+    "asHelper": "Va de ayudante",
+    "withCrew": "Con {{names}}"
   },
   "electrical": {
     "amperageOther": "Otro / no se sabe",
@@ -398,7 +401,10 @@
     "materialDelivered_other": "{{count}} entregadas",
     "materialPending": "{{numbers}} sin entregar",
     "draft": "borrador",
-    "material": "Material de bodega: {{detail}}."
+    "material": "Material de bodega: {{detail}}.",
+    "crew": "Técnicos que van con el responsable",
+    "crewHint": "Como en Housecall Pro: la obra les sale en su agenda, su calendario y el despacho, y la pueden trabajar igual que el responsable.",
+    "withCrew": "Con {{names}}."
   },
   "close": {
     "progress": "{{done}} de {{total}} requisitos cumplidos",

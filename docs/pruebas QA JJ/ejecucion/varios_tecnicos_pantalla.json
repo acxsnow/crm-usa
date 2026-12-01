@@ -1,0 +1,76 @@
+{
+ "VARIOS-TECNICOS-COMPUTADOR": [
+  {
+   "check": "[computador] El formulario ofrece elegir los técnicos que van con el responsable",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] El resumen dice quién va con el responsable",
+   "ok": true,
+   "dato": "Carlos Ramírez"
+  },
+  {
+   "check": "[computador] El encabezado de la obra muestra el equipo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] En el despacho la obra sale en la fila del ayudante",
+   "ok": true,
+   "dato": "Carlos Ramírez"
+  },
+  {
+   "check": "[computador] El ayudante ve la obra en su calendario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] El ayudante la abre para trabajarla, no en solo lectura",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sin desborde horizontal",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "VARIOS-TECNICOS-CELULAR": [
+  {
+   "check": "[celular] El formulario ofrece elegir los técnicos que van con el responsable",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] El resumen dice quién va con el responsable",
+   "ok": true,
+   "dato": "Carlos Ramírez"
+  },
+  {
+   "check": "[celular] El encabezado de la obra muestra el equipo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] En el despacho la obra sale en la fila del ayudante",
+   "ok": true,
+   "dato": "Carlos Ramírez"
+  },
+  {
+   "check": "[celular] El ayudante ve la obra en su calendario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] El ayudante la abre para trabajarla, no en solo lectura",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sin desborde horizontal",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

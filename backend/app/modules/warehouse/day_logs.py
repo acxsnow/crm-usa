@@ -473,7 +473,10 @@ async def _project_cards(db: AsyncSession, organization_id, project_ids: set) ->
         calle = " ".join(x for x in (p.address_street, p.address_unit) if x)
         estado = " ".join(x for x in (p.address_state, p.address_zip) if x)
         roles = [(p.primary_technician_user_id, "lead")] if p.primary_technician_user_id else []
-        roles += [(u, "helper") for u in ayudantes_por_obra.get(p.id, []) if u != p.primary_technician_user_id]
+        # El equipo asignado al liberar la orden y, después, los ayudantes del diario.
+        for u in [*p.helper_user_ids, *ayudantes_por_obra.get(p.id, [])]:
+            if u not in {r for r, _ in roles}:
+                roles.append((u, "helper"))
         fichas[p.id] = {
             "case_number": numero, "program_name": programa,
             "customer_name": cliente, "customer_phone": telefono,
@@ -532,7 +535,11 @@ async def calendar(db: AsyncSession, organization_id, user, *, date_from: date, 
         Project.organization_id == organization_id, Project.scheduled_date >= date_from,
         Project.scheduled_date <= date_to, Project.status != ProjectStatus.cancelled)
     if persona:
-        agendadas_stmt = agendadas_stmt.where(Project.primary_technician_user_id == persona)
+        from app.modules.field_ops.models import ProjectCrewMember
+
+        del_equipo = select(ProjectCrewMember.project_id).where(ProjectCrewMember.user_id == persona)
+        agendadas_stmt = agendadas_stmt.where(or_(Project.primary_technician_user_id == persona,
+                                                  Project.id.in_(del_equipo)))
     agendadas = (await db.execute(agendadas_stmt.order_by(Project.scheduled_date, Project.title))).scalars().all()
 
     ayudantes = await helpers_of(db, organization_id, [log.id for log, _ in jornadas])
@@ -554,6 +561,7 @@ async def calendar(db: AsyncSession, organization_id, user, *, date_from: date, 
             "project_id": str(p.id), "project_title": p.title, "scheduled_date": p.scheduled_date.isoformat(),
             "technician_user_id": str(p.primary_technician_user_id) if p.primary_technician_user_id else None,
             "technician_name": nombres.get(p.primary_technician_user_id),
+            "crew_count": len(p.helper_user_ids),
         } for p in agendadas],
         "assignments": [{
             "project_id": str(t.project_id), "project_title": titulo, "project_status": getattr(estado, "value", estado),

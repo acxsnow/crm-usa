@@ -165,8 +165,13 @@ async def route(db: AsyncSession, *, organization_id: uuid.UUID, user: User, use
     con_turno = select(WorkShift.project_id).where(
         WorkShift.organization_id == organization_id, WorkShift.user_id == user_id,
         WorkShift.shift_date == on_date, WorkShift.status == "scheduled", WorkShift.project_id.is_not(None))
+    from app.modules.field_ops.models import ProjectCrewMember
+
+    # También las obras del día donde va en el equipo asignado (1 dic 2026).
+    del_equipo = select(ProjectCrewMember.project_id).where(ProjectCrewMember.user_id == user_id)
     stmt = select(Project).where(Project.organization_id == organization_id, or_(
-        (Project.primary_technician_user_id == user_id) & (Project.scheduled_date == on_date),
+        ((Project.primary_technician_user_id == user_id) | Project.id.in_(del_equipo))
+        & (Project.scheduled_date == on_date),
         Project.id.in_(con_turno)))
     filas = (await db.execute(scope_projects_stmt(stmt, user).order_by(Project.title).limit(30))).scalars().all()
     paradas = [{"id": str(p.id), "title": p.title, "address": _address(p), "latitude": p.latitude,

@@ -143,6 +143,7 @@ async def schedule_project_installation(
         project_id=project_id,
         technician_id=payload.technician_user_id,
         scheduled_date=payload.scheduled_date,
+        helper_ids=payload.helper_user_ids,
     )
 
 
@@ -209,6 +210,7 @@ async def dispatch_agenda(
             status=project.status,
             scheduled_date=project.scheduled_date,
             primary_technician_user_id=project.primary_technician_user_id,
+            helper_user_ids=project.helper_user_ids,
             address_street=project.address_street,
             address_unit=project.address_unit,
             address_city=project.address_city,

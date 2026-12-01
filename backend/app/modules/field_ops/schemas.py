@@ -64,6 +64,9 @@ class ProjectResponse(AddressSchema):
     scheduled_date: date | None
     completed_date: date | None
     primary_technician_user_id: uuid.UUID | None
+    # El equipo asignado además del responsable (1 dic 2026).
+    helper_user_ids: list[uuid.UUID] = []
+    crew_members: list[dict] = []
     notes: str | None
     installation_conditions: list[str] = []
     equipment_confirmed_at: datetime | None = None
@@ -368,6 +371,9 @@ class MaterialResponse(MaterialCreate):
 class ScheduleInstallationRequest(BaseModel):
     technician_user_id: uuid.UUID
     scheduled_date: date
+    # Los técnicos que van con el responsable (como en Housecall Pro). Sin el
+    # campo, el equipo queda como estaba (mover la fecha en el despacho no lo toca).
+    helper_user_ids: list[uuid.UUID] | None = None
 
 
 class CloseInstallationRequest(BaseModel):
@@ -403,6 +409,8 @@ class AgendaRow(BaseModel):
     status: ProjectStatus
     scheduled_date: date | None
     primary_technician_user_id: uuid.UUID | None
+    # El equipo asignado además del responsable (1 dic 2026).
+    helper_user_ids: list[uuid.UUID] = []
     address_street: str | None
     address_unit: str | None
     address_city: str | None
