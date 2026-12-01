@@ -4494,3 +4494,11 @@ a.ui-person:hover .ui-person-name { color: var(--red); }
 .release-crew-option.is-on { border-color: var(--red); background: #fdecee; }
 .dispatch-job.is-helper { border-style: dashed; opacity: 0.85; cursor: pointer; }
 .dispatch-crew { color: var(--ink-soft); }
+
+/* Horario de la visita y choques de horario (1 dic 2026). */
+.schedule-time-hint { grid-column: 1 / -1; margin: 0; }
+.schedule-conflicts { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--red); border-radius: 8px; background: color-mix(in srgb, var(--red) 7%, var(--surface)); color: var(--ink); }
+.schedule-conflicts ul { margin: 0; padding-left: 18px; }
+.works-chip .works-chip-slot { display: block; font-weight: 600; }
+.works-chip.is-conflict { border-color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--surface)); }
+.works-chip .works-chip-conflict { display: block; color: var(--red); font-weight: 600; }

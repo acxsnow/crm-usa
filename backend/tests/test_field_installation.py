@@ -88,7 +88,8 @@ async def test_scheduling_a_user_of_another_organization_is_rejected(app_client,
     assert resp.status_code == 400
 
 
-async def test_scheduling_in_the_past_is_rejected(app_client, db, seeded_org, active_admin_staff_user, active_technician_user):
+async def test_scheduling_in_the_past_is_allowed(app_client, db, seeded_org, active_admin_staff_user, active_technician_user):
+    """A veces la obra se registra en la app después de hecha (cliente, 1 dic 2026)."""
     _, project = await ready_to_install_case(db, seeded_org["org"].id)
     headers = await headers_for(app_client, active_admin_staff_user.email)
     resp = await app_client.patch(
@@ -97,7 +98,8 @@ async def test_scheduling_in_the_past_is_rejected(app_client, db, seeded_org, ac
               "scheduled_date": str(date.today() - timedelta(days=1))},
         headers=headers,
     )
-    assert resp.status_code == 400
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["scheduled_date"] == str(date.today() - timedelta(days=1))
 
 
 async def test_the_technician_agenda_only_shows_their_own_orders(app_client, db, seeded_org, active_technician_user):

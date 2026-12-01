@@ -8,7 +8,7 @@
   inspecciona y lo que se cobra al programa.
 """
 import uuid
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -275,9 +275,67 @@ async def _set_crew(db, *, project: Project, organization_id, user, technician_i
     return {"crew": [str(u) for u in actuales], "crew_after": [str(u) for u in nuevos]}
 
 
+# Con hora de inicio y sin hora de fin, la visita dura esto (1 dic 2026).
+DEFAULT_VISIT_HOURS = 3
+_KEEP = object()  # «no vino el campo»: el horario queda como estaba
+
+
+def resolve_times(start: time | None, end: time | None) -> tuple[time | None, time | None]:
+    """El horario de la visita: sin inicio es «Todo el día»; sin fin, dura
+    `DEFAULT_VISIT_HOURS` (sin pasar de la medianoche)."""
+    if start is None:
+        if end is not None:
+            raise InvalidInputError("Indica la hora de inicio de la visita.", code="schedule_start_required")
+        return None, None
+    if end is None:
+        fin = datetime.combine(date(2000, 1, 1), start) + timedelta(hours=DEFAULT_VISIT_HOURS)
+        end = fin.time() if fin.date() == date(2000, 1, 1) else time(23, 59)
+    if end <= start:
+        raise InvalidInputError("La hora de fin debe ser después de la hora de inicio.",
+                                code="schedule_end_before_start")
+    return start, end
+
+
+async def schedule_conflicts(
+    db, *, organization_id, project_id, scheduled_date: date, start: time | None, end: time | None,
+    person_ids: list[uuid.UUID],
+) -> list[dict]:
+    """Otras obras del mismo día cuyo horario se cruza con éste, para el
+    responsable o alguien del equipo. Las obras sin hora («Todo el día») no
+    cuentan como choque, ni las canceladas."""
+    if start is None or end is None or not person_ids:
+        return []
+    personas = set(person_ids)
+    filas = (await db.execute(
+        select(Project, Case.case_number).outerjoin(Case, Case.id == Project.case_id).where(
+            Project.organization_id == organization_id, Project.id != project_id,
+            Project.scheduled_date == scheduled_date, Project.status != ProjectStatus.cancelled,
+            Project.scheduled_start_time.is_not(None), Project.scheduled_end_time.is_not(None),
+            Project.scheduled_start_time < end, Project.scheduled_end_time > start)
+        .order_by(Project.scheduled_start_time))).all()
+    choques = []
+    for obra, numero in filas:
+        for persona in [obra.primary_technician_user_id, *obra.helper_user_ids]:
+            if persona in personas:
+                choques.append({"user_id": persona, "project_id": obra.id, "title": obra.title,
+                                "case_number": numero, "start_time": obra.scheduled_start_time,
+                                "end_time": obra.scheduled_end_time})
+    if choques:
+        nombres = dict((await db.execute(select(User.id, User.full_name).where(
+            User.id.in_({c["user_id"] for c in choques})))).all())
+        for c in choques:
+            c["user_name"] = nombres.get(c["user_id"])
+    return choques
+
+
+def _hhmm(t: time) -> str:
+    return t.strftime("%H:%M")
+
+
 async def schedule_installation(
     db, *, organization_id, user, project_id, technician_id: uuid.UUID, scheduled_date: date,
-    helper_ids: list[uuid.UUID] | None = None,
+    helper_ids: list[uuid.UUID] | None = None, start_time=_KEEP, end_time=_KEEP,
+    allow_conflicts: bool = False,
 ) -> Project:
     project = await get_visible_project(db, organization_id=organization_id, user=user, project_id=project_id)
     ensure_installation_open(project)
@@ -285,16 +343,33 @@ async def schedule_installation(
     from app.modules.field_ops.visits import ensure_can_reschedule
 
     await ensure_can_reschedule(db, project)
-    # La misma fecha de antes se deja aunque ya pasó: así se cambia el equipo de
-    # una obra en curso sin moverla (1 dic 2026).
-    if scheduled_date != project.scheduled_date and scheduled_date < await org_today(db, organization_id):
-        raise InvalidInputError("No se puede agendar una instalación en una fecha pasada.", code="schedule_in_past")
+    # Se puede agendar en una fecha pasada: a veces la obra se registra en la app
+    # después de hecha (pedido del cliente, 1 dic 2026).
+    if start_time is _KEEP and end_time is _KEEP:
+        inicio, fin = project.scheduled_start_time, project.scheduled_end_time
+    else:
+        inicio, fin = resolve_times(None if start_time is _KEEP else start_time,
+                                    None if end_time is _KEEP else end_time)
+    if not allow_conflicts:
+        equipo_final = ([u for u in helper_ids if u != technician_id] if helper_ids is not None
+                        else [u for u in project.helper_user_ids if u != technician_id])
+        choques = await schedule_conflicts(
+            db, organization_id=organization_id, project_id=project.id, scheduled_date=scheduled_date,
+            start=inicio, end=fin, person_ids=[technician_id, *equipo_final])
+        if choques:
+            c = choques[0]
+            raise ConflictError(
+                "{nombre} ya tiene la obra {obra} de {inicio} a {fin}.", code="schedule_conflict",
+                params={"nombre": c["user_name"] or "", "obra": c["case_number"] or c["title"],
+                        "inicio": _hhmm(c["start_time"]), "fin": _hhmm(c["end_time"])})
     await _require_installer(db, organization_id=organization_id, technician_id=technician_id)
     if project.primary_technician_user_id != technician_id:
         require_assign_permission(user)
 
     antes = {"technician": str(project.primary_technician_user_id) if project.primary_technician_user_id else None,
-             "scheduled_date": project.scheduled_date.isoformat() if project.scheduled_date else None}
+             "scheduled_date": project.scheduled_date.isoformat() if project.scheduled_date else None,
+             "start_time": _hhmm(project.scheduled_start_time) if project.scheduled_start_time else None,
+             "end_time": _hhmm(project.scheduled_end_time) if project.scheduled_end_time else None}
     await _record_assignment(db, project=project, technician_id=technician_id, starts_on=scheduled_date, user=user)
     # Las salidas de bodega que no se han entregado siguen al técnico de la obra.
     # Corre también si el técnico no cambia: así se corrigen las que quedaron
@@ -305,11 +380,13 @@ async def schedule_installation(
                                     technician_id=technician_id)
     project.primary_technician_user_id = technician_id
     project.scheduled_date = scheduled_date
+    project.scheduled_start_time, project.scheduled_end_time = inicio, fin
     if project.status in (ProjectStatus.planning, ProjectStatus.scheduled):
         project.status = ProjectStatus.scheduled
     equipo = await _set_crew(db, project=project, organization_id=organization_id, user=user,
                              technician_id=technician_id, helper_ids=helper_ids)
-    despues = {"technician": str(technician_id), "scheduled_date": scheduled_date.isoformat()}
+    despues = {"technician": str(technician_id), "scheduled_date": scheduled_date.isoformat(),
+               "start_time": _hhmm(inicio) if inicio else None, "end_time": _hhmm(fin) if fin else None}
     if equipo:
         antes["crew"], despues["crew"] = equipo["crew"], equipo["crew_after"]
     await record_audit_event(
@@ -335,7 +412,8 @@ async def schedule_installation(
         "installation.scheduled",
         {"project_id": str(project_id_), "organization_id": str(org_),
          "technician_user_id": str(technician_id), "helper_user_ids": equipo_ids,
-         "scheduled_date": scheduled_date.isoformat()},
+         "scheduled_date": scheduled_date.isoformat(),
+         "start_time": _hhmm(inicio) if inicio else None},
     )
     return await _reload(db, project_id_)
 
@@ -366,7 +444,8 @@ def agenda_query(*, organization_id, user, date_from: date | None, date_to: date
         if date_to is None:
             raise InvalidInputError("Indica hasta qué fecha ver lo pendiente.", code="agenda_range_required")
         stmt = stmt.where(Project.status.not_in(CLOSED_STATUSES), Project.scheduled_date <= date_to) \
-            .order_by(Project.scheduled_date, Project.created_at, Project.id)
+            .order_by(Project.scheduled_date, Project.scheduled_start_time.is_(None).desc(),
+                      Project.scheduled_start_time, Project.created_at, Project.id)
     elif view == "history":
         _validar_rango(date_from, date_to, MAX_HISTORY_DAYS)
         stmt = stmt.where(Project.status.in_(CLOSED_STATUSES), Project.scheduled_date >= date_from,
@@ -375,7 +454,8 @@ def agenda_query(*, organization_id, user, date_from: date | None, date_to: date
     elif view is None:
         _validar_rango(date_from, date_to, MAX_AGENDA_DAYS)
         stmt = stmt.where(Project.scheduled_date >= date_from, Project.scheduled_date <= date_to) \
-            .order_by(Project.scheduled_date, Project.created_at, Project.id)
+            .order_by(Project.scheduled_date, Project.scheduled_start_time.is_(None).desc(),
+                      Project.scheduled_start_time, Project.created_at, Project.id)
     else:
         raise InvalidInputError("La vista de la agenda es «pending» o «history».", code="agenda_unknown_view")
     from sqlalchemy import or_

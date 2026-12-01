@@ -818,5 +818,17 @@
     "label": "Limit (all jobs)",
     "save": "Save",
     "cancel": "Cancel"
+  },
+  "schedule": {
+    "allDay": "All day",
+    "start": "Arrival time",
+    "end": "End time",
+    "timeHint": "Optional. Without a time the job is “All day” and does not overlap others. Without an end time, 3 hours are assumed.",
+    "conflictTitle": "This time overlaps another job",
+    "conflictLine": "{{name}} already has job {{job}} from {{start}} to {{end}}.",
+    "confirm": "Schedule anyway",
+    "change": "Change time",
+    "conflictTag": "Overlaps another job",
+    "at": "Time: {{slot}}"
   }
 }

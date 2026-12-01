@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -62,6 +62,8 @@ class ProjectResponse(AddressSchema):
     project_type: str | None
     status: ProjectStatus
     scheduled_date: date | None
+    scheduled_start_time: time | None = None
+    scheduled_end_time: time | None = None
     completed_date: date | None
     primary_technician_user_id: uuid.UUID | None
     # El equipo asignado además del responsable (1 dic 2026).
@@ -374,6 +376,24 @@ class ScheduleInstallationRequest(BaseModel):
     # Los técnicos que van con el responsable (como en Housecall Pro). Sin el
     # campo, el equipo queda como estaba (mover la fecha en el despacho no lo toca).
     helper_user_ids: list[uuid.UUID] | None = None
+    # Horario (1 dic 2026). Sin los campos, el horario queda como estaba (mover la
+    # obra de día en el despacho no lo toca); con `null`, la obra queda «Todo el
+    # día». Con inicio y sin fin, la visita dura `DEFAULT_VISIT_HOURS`.
+    start_time: time | None = None
+    end_time: time | None = None
+    # Si el horario choca con otra obra del responsable o del equipo, la oficina
+    # ve el aviso y confirma; sin esta marca el servidor responde 409.
+    allow_conflicts: bool = False
+
+
+class ScheduleConflict(BaseModel):
+    user_id: uuid.UUID
+    user_name: str | None
+    project_id: uuid.UUID
+    title: str
+    case_number: str | None
+    start_time: time
+    end_time: time
 
 
 class CloseInstallationRequest(BaseModel):
@@ -408,6 +428,8 @@ class AgendaRow(BaseModel):
     title: str
     status: ProjectStatus
     scheduled_date: date | None
+    scheduled_start_time: time | None = None
+    scheduled_end_time: time | None = None
     primary_technician_user_id: uuid.UUID | None
     # El equipo asignado además del responsable (1 dic 2026).
     helper_user_ids: list[uuid.UUID] = []

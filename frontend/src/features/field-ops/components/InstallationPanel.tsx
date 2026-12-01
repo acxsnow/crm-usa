@@ -4,16 +4,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   apiErrorMessage,
+  checkScheduleConflicts,
   closeInstallation,
   fieldKeys,
   getInstallationGaps,
   getVisitStatus,
+  hhmm,
+  isScheduleConflict,
   localISODate,
   scheduleInstallation,
   useInstallers,
   useRefreshProject,
   visitKeys,
+  type ScheduleConflict,
+  type ScheduleInput,
 } from "@/features/field-ops/module5Api";
+import { ConflictNotice, ScheduleTimeFields, useSlotLabel } from "./ScheduleConflicts";
 import { listProjectReleases } from "@/features/warehouse/api";
 import { formatDateTimeWith, formatDateWith } from "@/lib/format";
 import type { Project } from "@/types/fieldOps";
@@ -38,13 +44,21 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
   const [equipo, setEquipo] = useState<string[]>(project.helper_user_ids ?? []);
   useEffect(() => { setEquipo(equipoActual ? equipoActual.split(",") : []); }, [equipoActual]);
   const alternar = (id: string) => setEquipo((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
+  // Horario de la visita (1 dic 2026): sin hora es «Todo el día».
+  const [inicio, setInicio] = useState(hhmm(project.scheduled_start_time));
+  const [fin, setFin] = useState(hhmm(project.scheduled_end_time));
+  useEffect(() => { setInicio(hhmm(project.scheduled_start_time)); }, [project.scheduled_start_time]);
+  useEffect(() => { setFin(hhmm(project.scheduled_end_time)); }, [project.scheduled_end_time]);
+  // El horario se cruza con otra obra: se muestra con cuál y la oficina decide.
+  const [choques, setChoques] = useState<ScheduleConflict[] | null>(null);
   // Con la orden ya liberada solo se ve el resumen: el formulario se abre con
   // «Cambiar técnico o fecha» (QA del 31 oct: parecía que faltaba liberarla).
   const [editando, setEditando] = useState(false);
   const liberada = Boolean(actual && project.scheduled_date);
   function cancelarCambio() {
     setEditando(false); setTecnico(actual); setFecha(project.scheduled_date ?? ""); setError(null);
-    setEquipo(project.helper_user_ids ?? []);
+    setEquipo(project.helper_user_ids ?? []); setChoques(null);
+    setInicio(hhmm(project.scheduled_start_time)); setFin(hhmm(project.scheduled_end_time));
   }
   // Cambiar el responsable de una obra ya iniciada (el personal rota): el nuevo
   // sigue desde hoy, y la fecha programada original ya pasó y no se acepta.
@@ -54,18 +68,30 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
     if (actual && id !== actual && (!fecha || fecha < localISODate())) setFecha(localISODate());
   }
 
+  const datos = (): ScheduleInput => ({
+    technician_user_id: tecnico, scheduled_date: fecha, helper_user_ids: equipo.filter((x) => x !== tecnico),
+    start_time: inicio || null, end_time: inicio ? fin || null : null,
+  });
   const schedule = useMutation({
-    mutationFn: () => scheduleInstallation(project.id, {
-      technician_user_id: tecnico, scheduled_date: fecha, helper_user_ids: equipo.filter((x) => x !== tecnico),
-    }),
+    mutationFn: (confirmado: boolean) => scheduleInstallation(project.id, { ...datos(), allow_conflicts: confirmado }),
     onSuccess: () => {
       setError(null);
+      setChoques(null);
       setEditando(false);
       // El historial de responsables cambia cuando cambia el técnico.
       queryClient.invalidateQueries({ queryKey: ["project-assignments", project.id] });
       return refresh();
     },
-    onError: (err) => setError(apiErrorMessage(err)),
+    onError: async (err) => {
+      if (isScheduleConflict(err)) {
+        setError(null);
+        try {
+          setChoques(await checkScheduleConflicts(project.id, datos()));
+          return;
+        } catch { /* sin la lista, se muestra el mensaje del servidor */ }
+      }
+      setError(apiErrorMessage(err));
+    },
   });
 
   if (project.status === "cancelled") return null;
@@ -80,7 +106,7 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
         <button type="button" className="acta-btn is-small" onClick={() => setEditando(true)}>{t("release.changeTechOrDate")}</button>
       </div>
     ) : (
-    <form className="panel-form" onSubmit={(e) => { e.preventDefault(); schedule.mutate(); }}>
+    <form className="panel-form" onSubmit={(e) => { e.preventDefault(); setChoques(null); schedule.mutate(false); }}>
       {liberada && (
         <p className="acta-lead" style={{ gridColumn: "1 / -1", margin: 0 }}>
           {t("release.rescheduleNote")}
@@ -98,11 +124,13 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
       </div>
       <div className="field">
         <label htmlFor="orden-fecha">{cambiaTecnico ? t("release.continuesFrom") : t("release.installDate")}</label>
-        <input id="orden-fecha" type="date" required
-          min={!cambiaTecnico && project.scheduled_date && project.scheduled_date < localISODate() ? project.scheduled_date : localISODate()}
-          value={fecha}
-          onChange={(e) => setFecha(e.target.value)} />
+        {/* Sin mínimo: a veces la obra se registra después de hecha (cliente, 1 dic 2026). */}
+        <input id="orden-fecha" type="date" required value={fecha}
+          onChange={(e) => { setFecha(e.target.value); setChoques(null); }} />
       </div>
+      <ScheduleTimeFields idPrefix="orden" start={inicio} end={fin}
+        onStart={(v) => { setInicio(v); setChoques(null); if (!v) setFin(""); }}
+        onEnd={(v) => { setFin(v); setChoques(null); }} />
       {cambiaTecnico && (
         <p className="acta-lead" style={{ gridColumn: "1 / -1" }}>
           {t("release.handoverNote")}
@@ -120,6 +148,12 @@ export function ReleaseOrderStep({ project, canSchedule }: { project: Project; c
           ))}
         </div>
       </fieldset>
+      {choques && choques.length > 0 && (
+        <div style={{ gridColumn: "1 / -1" }}>
+          <ConflictNotice conflicts={choques} saving={schedule.isPending}
+            onCancel={() => setChoques(null)} onConfirm={() => schedule.mutate(true)} />
+        </div>
+      )}
       <div className="acta-actions" style={{ gridColumn: "1 / -1", justifyContent: "flex-start" }}>
         <button type="submit" className="acta-btn is-primary" disabled={schedule.isPending}>
           {schedule.isPending ? t("release.saving") : cambiaTecnico ? t("release.changeTech") : liberada ? t("release.saveChanges") : t("release.releaseOrder")}
@@ -142,6 +176,7 @@ const momento = (iso: string) => formatDateTimeWith(iso, { day: "numeric", month
  */
 function ReleaseSummary({ project, technicianName }: { project: Project; technicianName?: string }) {
   const { t } = useTranslation("fieldOps");
+  const horario = useSlotLabel();
   const { data: estado } = useQuery({ queryKey: visitKeys.status(project.id), queryFn: () => getVisitStatus(project.id) });
   const { data: salidas } = useQuery({
     queryKey: ["warehouse-releases", "obra", project.id], queryFn: () => listProjectReleases(project.id), retry: false,
@@ -166,6 +201,7 @@ function ReleaseSummary({ project, technicianName }: { project: Project; technic
         {t("release.installsOn", { name: technicianName ?? t("release.theTechnician"), date: fechaLarga(project.scheduled_date) })}
         {liberada?.after_failed_visit ? t("release.afterFailed") : ""}.
       </strong>
+      <span>{t("schedule.at", { slot: horario(project.scheduled_start_time, project.scheduled_end_time) })}</span>
       {(project.crew_members ?? []).length > 0 && (
         <span>{t("release.withCrew", { names: project.crew_members!.map((m) => m.name ?? "—").join(", ") })}</span>
       )}

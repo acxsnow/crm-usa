@@ -153,11 +153,44 @@ export async function returnToTechnician(projectId: string, reason: string): Pro
 
 // --- Agenda y cierre --------------------------------------------------------------
 
-export async function scheduleInstallation(
-  projectId: string, input: { technician_user_id: string; scheduled_date: string; helper_user_ids?: string[] }
-): Promise<Project> {
+export interface ScheduleInput {
+  technician_user_id: string;
+  scheduled_date: string;
+  helper_user_ids?: string[];
+  /** «HH:MM». Sin los campos el horario queda igual; con null, «Todo el día». */
+  start_time?: string | null;
+  end_time?: string | null;
+  /** La oficina vio el choque de horario y agenda de todos modos. */
+  allow_conflicts?: boolean;
+}
+
+export interface ScheduleConflict {
+  user_id: string;
+  user_name: string | null;
+  project_id: string;
+  title: string;
+  case_number: string | null;
+  start_time: string;
+  end_time: string;
+}
+
+export async function scheduleInstallation(projectId: string, input: ScheduleInput): Promise<Project> {
   return (await apiClient.patch<Project>(`/projects/${projectId}/schedule`, input)).data;
 }
+
+/** Con qué otras obras del mismo día se cruza el horario (responsable y equipo). */
+export async function checkScheduleConflicts(projectId: string, input: ScheduleInput): Promise<ScheduleConflict[]> {
+  return (await apiClient.post<ScheduleConflict[]>(`/projects/${projectId}/schedule/conflicts`, input)).data;
+}
+
+/** El servidor frenó el agendamiento porque el horario choca con otra obra (409). */
+export function isScheduleConflict(err: unknown): boolean {
+  const r = (err as { response?: { status?: number; data?: { code?: string } } })?.response;
+  return r?.status === 409 && r.data?.code === "schedule_conflict";
+}
+
+/** «08:00:00» del servidor a «08:00» para un campo de hora. */
+export const hhmm = (v?: string | null) => (v ? v.slice(0, 5) : "");
 
 export async function listAgenda(params: { date_from: string; date_to: string; technician_id?: string }): Promise<AgendaRow[]> {
   return (await apiClient.get<AgendaRow[]>("/dispatch/agenda", { params })).data;

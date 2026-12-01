@@ -1,6 +1,6 @@
 import enum
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 
 from sqlalchemy import (
     JSON,
@@ -14,6 +14,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    Time,
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -59,6 +60,10 @@ class Project(UUIDPKMixin, TimestampMixin, OrgScopedMixin, PropertyAddressMixin,
         Enum(ProjectStatus, name="project_status"), default=ProjectStatus.planning, nullable=False
     )
     scheduled_date: Mapped[date | None] = mapped_column(Date)
+    # Horario de la visita (1 dic 2026, como en Housecall Pro). Sin hora la obra
+    # es «Todo el día» y no se cuenta como choque con otra (`schedule_conflicts`).
+    scheduled_start_time: Mapped[time | None] = mapped_column(Time)
+    scheduled_end_time: Mapped[time | None] = mapped_column(Time)
     completed_date: Mapped[date | None] = mapped_column(Date)
     primary_technician_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), index=True)
     notes: Mapped[str | None] = mapped_column(Text)

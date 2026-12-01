@@ -3,8 +3,9 @@ técnico y una columna por día, con sus obras y su turno de la malla, más la
 bandeja de obras sin agendar.
 
 Solo lee. Mover o asignar una obra usa la ruta de siempre
-(`PATCH /projects/{id}/schedule`), con sus reglas: no se agenda en el pasado,
-el técnico debe poder instalar y las salidas de bodega siguen al técnico.
+(`PATCH /projects/{id}/schedule`), con sus reglas: el técnico debe poder
+instalar, las salidas de bodega siguen al técnico y un horario que se cruza con
+otra obra pide confirmación. Las obras que chocan salen con `conflict`.
 """
 from collections import defaultdict
 from datetime import date, timedelta
@@ -30,8 +31,21 @@ def _job(p: Project, case, hoy: date, *, role: str = "lead") -> dict:
             "crew": [{"user_id": str(m["user_id"]), "name": m["name"]} for m in p.crew_members],
             # «lead» en la fila del responsable; «helper» en la de cada técnico del equipo.
             "role": role,
+            "start_time": p.scheduled_start_time.strftime("%H:%M") if p.scheduled_start_time else None,
+            "end_time": p.scheduled_end_time.strftime("%H:%M") if p.scheduled_end_time else None,
+            "conflict": False,
             "address": ", ".join(x for x in (p.address_street, p.address_unit, p.address_city) if x) or None,
             "case_number": case.case_number if case else None, "days_late": days_late(p, hoy)}
+
+
+def mark_conflicts(obras: list[dict]) -> None:
+    """Marca `conflict` en las obras de una misma persona y día cuyo horario se
+    cruza. Las de «Todo el día» (sin hora) no chocan con nada."""
+    con_hora = [j for j in obras if j.get("start_time") and j.get("end_time")]
+    for i, a in enumerate(con_hora):
+        for b in con_hora[i + 1:]:
+            if a["start_time"] < b["end_time"] and b["start_time"] < a["end_time"]:
+                a["conflict"] = b["conflict"] = True
 
 
 async def board(db: AsyncSession, *, organization_id, date_from: date, date_to: date) -> dict:
@@ -58,6 +72,11 @@ async def board(db: AsyncSession, *, organization_id, date_from: date, date_to: 
         # Como en Housecall Pro: la obra sale también en la fila de cada técnico del equipo.
         for ayudante in p.helper_user_ids:
             por_tecnico[str(ayudante)][p.scheduled_date.isoformat()].append(_job(p, case, hoy, role="helper"))
+
+    for dias_tecnico in por_tecnico.values():
+        for obras in dias_tecnico.values():
+            mark_conflicts(obras)
+            obras.sort(key=lambda j: (j["start_time"] is not None, j["start_time"] or ""))
 
     turnos: dict = defaultdict(lambda: defaultdict(list))
     for t in (await db.execute(select(WorkShift).where(

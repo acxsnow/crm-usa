@@ -818,5 +818,17 @@
     "label": "Límite (todas las obras)",
     "save": "Guardar",
     "cancel": "Cancelar"
+  },
+  "schedule": {
+    "allDay": "Todo el día",
+    "start": "Hora de llegada",
+    "end": "Hora de fin",
+    "timeHint": "Opcional. Sin hora la obra queda «Todo el día» y no se cruza con otras. Sin hora de fin se calculan 3 horas.",
+    "conflictTitle": "Este horario se cruza con otra obra",
+    "conflictLine": "{{name}} ya tiene la obra {{job}} de {{start}} a {{end}}.",
+    "confirm": "Agendar de todos modos",
+    "change": "Cambiar horario",
+    "conflictTag": "Se cruza con otra obra",
+    "at": "Horario: {{slot}}"
   }
 }

@@ -133,6 +133,5 @@ async def test_el_equipo_de_una_obra_en_curso_se_cambia_sin_mover_la_fecha_pasad
     cuerpo = await _liberar(app_client, admin, project.id, active_technician_user.id, ayudantes=[ayudante.id],
                             fecha=date.today() - timedelta(days=2))
     assert cuerpo["helper_user_ids"] == [str(ayudante.id)]
-    # Otra fecha pasada sí se rechaza.
-    await _liberar(app_client, admin, project.id, active_technician_user.id, fecha=date.today() - timedelta(days=5),
-                   esperado=400)
+    # Otra fecha pasada también se acepta: la obra se registra tarde (1 dic 2026).
+    await _liberar(app_client, admin, project.id, active_technician_user.id, fecha=date.today() - timedelta(days=5))

@@ -160,6 +160,7 @@ async def record_failed_visit(db: AsyncSession, *, organization_id, user, projec
         scheduled_date=fecha, reason_code=reason_code, notes=nota, latitude=latitude, longitude=longitude))
     project.failed_visits_count += 1
     project.scheduled_date = None
+    project.scheduled_start_time = project.scheduled_end_time = None
     if project.status == ProjectStatus.scheduled:
         project.status = ProjectStatus.planning
     estado = await visit_status(db, project)

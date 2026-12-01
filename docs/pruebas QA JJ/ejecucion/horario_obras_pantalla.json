@@ -1,0 +1,106 @@
+{
+ "HORARIO-OBRAS-COMPUTADOR": [
+  {
+   "check": "[computador] La fecha ya no tiene mínimo (se agenda en el pasado)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] El formulario pide hora de llegada y de fin",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sale el aviso del choque con la otra obra y su horario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sin confirmar, la obra no cambió de horario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] «Agendar de todos modos» la agenda con ese horario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] El resumen de la orden dice el horario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] En el despacho las dos obras salen en rojo con su hora",
+   "ok": true,
+   "dato": "4"
+  },
+  {
+   "check": "[computador] La ventana del despacho trae las horas y la fecha sin mínimo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] En el calendario las dos obras salen en rojo con su hora",
+   "ok": true,
+   "dato": "4"
+  },
+  {
+   "check": "[computador] Sin desborde horizontal",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "HORARIO-OBRAS-CELULAR": [
+  {
+   "check": "[celular] La fecha ya no tiene mínimo (se agenda en el pasado)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] El formulario pide hora de llegada y de fin",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sale el aviso del choque con la otra obra y su horario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sin confirmar, la obra no cambió de horario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] «Agendar de todos modos» la agenda con ese horario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] El resumen de la orden dice el horario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] En el despacho las dos obras salen en rojo con su hora",
+   "ok": true,
+   "dato": "4"
+  },
+  {
+   "check": "[celular] La ventana del despacho trae las horas y la fecha sin mínimo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] En el calendario las dos obras salen en rojo con su hora",
+   "ok": true,
+   "dato": "4"
+  },
+  {
+   "check": "[celular] Sin desborde horizontal",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

@@ -18,6 +18,9 @@ export interface Project extends Address {
   project_type?: string | null;
   status: ProjectStatus;
   scheduled_date?: string | null;
+  /** Horario de la visita («HH:MM:SS»); sin hora es «Todo el día». */
+  scheduled_start_time?: string | null;
+  scheduled_end_time?: string | null;
   completed_date?: string | null;
   primary_technician_user_id?: string | null;
   /** Técnicos asignados además del responsable (como en Housecall Pro). */
@@ -269,6 +272,8 @@ export interface AgendaRow {
   title: string;
   status: ProjectStatus;
   scheduled_date: string | null;
+  scheduled_start_time?: string | null;
+  scheduled_end_time?: string | null;
   primary_technician_user_id: string | null;
   helper_user_ids?: string[];
   address_street: string | null;

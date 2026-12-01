@@ -24,6 +24,7 @@ from app.modules.field_ops.schemas import (
     InstallerResponse,
     ProjectResponse,
     ReasonRequest,
+    ScheduleConflict,
     ScheduleInstallationRequest,
     TechnicianMonitorRow,
 )
@@ -144,7 +145,40 @@ async def schedule_project_installation(
         technician_id=payload.technician_user_id,
         scheduled_date=payload.scheduled_date,
         helper_ids=payload.helper_user_ids,
+        allow_conflicts=payload.allow_conflicts,
+        **_times(payload),
     )
+
+
+def _times(payload: ScheduleInstallationRequest) -> dict:
+    """El horario solo cambia si vino en la petición (mover de día no lo toca)."""
+    if not {"start_time", "end_time"} & payload.model_fields_set:
+        return {}
+    return {"start_time": payload.start_time, "end_time": payload.end_time}
+
+
+@router.post("/projects/{project_id}/schedule/conflicts", response_model=list[ScheduleConflict])
+async def check_schedule_conflicts(
+    project_id: uuid.UUID,
+    payload: ScheduleInstallationRequest,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("dispatch.manage")),
+):
+    """Con qué otras obras del mismo día se cruza el horario, antes de agendar:
+    la oficina ve el aviso y decide si agenda de todos modos."""
+    project = await get_visible_project(db, organization_id=organization_id, user=current_user,
+                                        project_id=project_id)
+    horario = _times(payload)
+    if horario:
+        inicio, fin = installation_service.resolve_times(horario["start_time"], horario["end_time"])
+    else:
+        inicio, fin = project.scheduled_start_time, project.scheduled_end_time
+    equipo = payload.helper_user_ids if payload.helper_user_ids is not None else project.helper_user_ids
+    return await installation_service.schedule_conflicts(
+        db, organization_id=organization_id, project_id=project.id, scheduled_date=payload.scheduled_date,
+        start=inicio, end=fin,
+        person_ids=[payload.technician_user_id, *[u for u in equipo if u != payload.technician_user_id]])
 
 
 @router.get("/dispatch/technicians", response_model=list[InstallerResponse])
@@ -209,6 +243,8 @@ async def dispatch_agenda(
             title=project.title,
             status=project.status,
             scheduled_date=project.scheduled_date,
+            scheduled_start_time=project.scheduled_start_time,
+            scheduled_end_time=project.scheduled_end_time,
             primary_technician_user_id=project.primary_technician_user_id,
             helper_user_ids=project.helper_user_ids,
             address_street=project.address_street,

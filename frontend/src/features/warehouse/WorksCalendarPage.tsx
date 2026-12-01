@@ -8,6 +8,7 @@ import "../billing/billing.css";
 import "../finance/finance.css";
 import { useAuth } from "@/features/auth/AuthContext";
 import { localISODate, useInstallers } from "@/features/field-ops/module5Api";
+import { useSlotLabel } from "@/features/field-ops/components/ScheduleConflicts";
 import { apiClient } from "@/lib/apiClient";
 
 /** Un turno: de cuándo a cuándo un técnico fue el responsable de la obra. */
@@ -40,6 +41,10 @@ interface Agendada {
   project_id: string;
   project_title: string;
   scheduled_date: string;
+  /** Horario «HH:MM» (sin hora: «Todo el día») y si se cruza con otra obra de quien va. */
+  start_time?: string | null;
+  end_time?: string | null;
+  conflict?: boolean;
   technician_user_id: string | null;
   technician_name: string | null;
 }
@@ -52,6 +57,8 @@ interface FichaObra {
   customer_phone: string | null;
   address: string | null;
   scheduled_date: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
   status: string;
   team: { user_id: string; name: string | null; role: "lead" | "helper" }[];
 }
@@ -100,6 +107,8 @@ function tono(id: string | null): number {
  */
 export function WorksCalendarPage() {
   const { t } = useTranslation("warehouse");
+  const { t: tf } = useTranslation("fieldOps");
+  const horario = useSlotLabel();
   const { hasPermission } = useAuth();
   const DIAS = diasSemana();
   const oficina = hasPermission("projects.read_all");
@@ -204,8 +213,10 @@ export function WorksCalendarPage() {
                 </span>
                 {agendadas.map((a) => (
                   <Link key={`ag-${a.project_id}`} to={`/projects/${a.project_id}`} onClick={abrir(a.project_id, a.project_title)}
-                    className={`works-chip is-scheduled is-t${tono(a.technician_user_id)}`}>
+                    className={`works-chip is-scheduled is-t${tono(a.technician_user_id)}${a.conflict ? " is-conflict" : ""}`}>
+                    <small className="works-chip-slot">{horario(a.start_time, a.end_time)}</small>
                     <strong>{a.project_title}</strong>
+                    {a.conflict && <small className="works-chip-conflict">{tf("schedule.conflictTag")}</small>}
                     <span>{t("calendar.scheduledFor", { name: a.technician_name ?? t("calendar.noTech") })}</span>
                   </Link>
                 ))}
@@ -244,6 +255,7 @@ export function WorksCalendarPage() {
 /** La ficha de la obra al tocarla en el calendario (cliente, 1 dic 2026). */
 function FichaDeObra({ id, title, ficha, onClose }: { id: string; title: string; ficha?: FichaObra; onClose: () => void }) {
   const { t } = useTranslation("warehouse");
+  const horario = useSlotLabel();
   const mapa = ficha?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ficha.address)}` : null;
   return (
     <div className="evidence-viewer-backdrop" role="dialog" aria-modal="true" aria-label={title}
@@ -257,7 +269,8 @@ function FichaDeObra({ id, title, ficha, onClose }: { id: string; title: string;
           <button type="button" className="evidence-viewer-close" onClick={onClose} aria-label={t("calendar.close")}>×</button>
         </header>
         <dl>
-          {ficha?.scheduled_date && <><dt>{t("calendar.card.date")}</dt><dd>{desdeIso(ficha.scheduled_date).toLocaleDateString(currentLocale(), { weekday: "long", day: "numeric", month: "long" })}</dd></>}
+          {ficha?.scheduled_date && <><dt>{t("calendar.card.date")}</dt><dd>{desdeIso(ficha.scheduled_date).toLocaleDateString(currentLocale(), { weekday: "long", day: "numeric", month: "long" })}
+            {" · "}{horario(ficha.start_time, ficha.end_time)}</dd></>}
           {ficha?.customer_name && <><dt>{t("calendar.card.customer")}</dt><dd>{ficha.customer_name}
             {ficha.customer_phone && <> · <a href={`tel:${ficha.customer_phone}`}>{ficha.customer_phone}</a></>}</dd></>}
           {ficha?.address && <><dt>{t("calendar.card.address")}</dt><dd>{ficha.address}

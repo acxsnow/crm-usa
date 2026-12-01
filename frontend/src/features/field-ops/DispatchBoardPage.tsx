@@ -7,7 +7,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { apiClient } from "@/lib/apiClient";
 import { toast } from "@/lib/toast";
 import { formatDateWith, formatTime } from "@/lib/format";
-import { apiErrorMessage, localISODate, scheduleInstallation } from "./module5Api";
+import {
+  apiErrorMessage, checkScheduleConflicts, hhmm, isScheduleConflict, localISODate, scheduleInstallation,
+  type ScheduleConflict, type ScheduleInput,
+} from "./module5Api";
+import { ConflictNotice, ScheduleTimeFields, useSlotLabel } from "./components/ScheduleConflicts";
 import "./dispatch.css";
 
 interface Job {
@@ -23,7 +27,12 @@ interface Job {
   helper_ids?: string[];
   crew?: { user_id: string; name: string | null }[];
   role?: "lead" | "helper";
+  /** Horario «HH:MM» (sin hora: «Todo el día») y si se cruza con otra obra de la misma persona. */
+  start_time?: string | null;
+  end_time?: string | null;
+  conflict?: boolean;
 }
+interface Asignacion { job: Job; technician: string; date: string; helpers?: string[]; start?: string | null; end?: string | null }
 interface Shift { starts_at: string; ends_at: string }
 interface Board {
   days: string[];
@@ -65,18 +74,35 @@ export function DispatchBoardPage() {
     queryKey: ["dispatch-board", desde, hasta],
     queryFn: async () => (await apiClient.get<Board>("/dispatch/board", { params: { date_from: desde, date_to: hasta } })).data,
   });
+  // El horario se cruza con otra obra: se muestra con cuál y la oficina decide (1 dic 2026).
+  const [choque, setChoque] = useState<{ v: Asignacion; conflicts: ScheduleConflict[] } | null>(null);
+  // Sin `helpers` ni horario (arrastrar o tocar una celda) el equipo y la hora de la obra quedan igual.
+  const datos = (v: Asignacion): ScheduleInput => ({
+    technician_user_id: v.technician, scheduled_date: v.date,
+    ...(v.helpers ? { helper_user_ids: v.helpers } : {}),
+    ...(v.start !== undefined ? { start_time: v.start, end_time: v.end ?? null } : {}),
+  });
   const asignar = useMutation({
-    // Sin `helpers` (arrastrar o tocar una celda) el equipo de la obra queda igual.
-    mutationFn: (v: { job: Job; technician: string; date: string; helpers?: string[] }) =>
-      scheduleInstallation(v.job.project_id, { technician_user_id: v.technician, scheduled_date: v.date,
-        ...(v.helpers ? { helper_user_ids: v.helpers } : {}) }),
-    onSuccess: () => { setAbierta(null); setCelda(null); return qc.invalidateQueries({ queryKey: ["dispatch-board"] }); },
-    onError: (e) => toast(apiErrorMessage(e)),
+    mutationFn: ({ v, confirmado }: { v: Asignacion; confirmado?: boolean }) =>
+      scheduleInstallation(v.job.project_id, { ...datos(v), allow_conflicts: Boolean(confirmado) }),
+    onSuccess: () => {
+      setAbierta(null); setCelda(null); setChoque(null);
+      return qc.invalidateQueries({ queryKey: ["dispatch-board"] });
+    },
+    onError: async (e, { v }) => {
+      if (isScheduleConflict(e)) {
+        try {
+          setChoque({ v, conflicts: await checkScheduleConflicts(v.job.project_id, datos(v)) });
+          return;
+        } catch { /* sin la lista, se muestra el mensaje del servidor */ }
+      }
+      toast(apiErrorMessage(e));
+    },
   });
   const soltar = (e: React.DragEvent, technician: string, date: string) => {
     e.preventDefault();
     const crudo = e.dataTransfer.getData("application/json");
-    if (crudo) asignar.mutate({ job: JSON.parse(crudo) as Job, technician, date });
+    if (crudo) asignar.mutate({ v: { job: JSON.parse(crudo) as Job, technician, date } });
   };
   const sinTecnico = useMemo(() => Object.values(data?.unassigned_in_range ?? {}).flat(), [data]);
   const bandeja = useMemo(() => {
@@ -146,12 +172,22 @@ export function DispatchBoardPage() {
       {celda && data && (
         <PickJobDialog jobs={bandeja} technician={data.technicians.find((x) => x.id === celda.technician)?.name ?? ""}
           date={celda.date} saving={asignar.isPending} onClose={() => setCelda(null)}
-          onPick={(job) => asignar.mutate({ job, technician: celda.technician, date: celda.date })} />
+          onPick={(job) => asignar.mutate({ v: { job, technician: celda.technician, date: celda.date } })} />
       )}
       {abierta && data && (
         <AssignDialog job={abierta} technicians={data.technicians} defaultDate={ancla} saving={asignar.isPending}
           onClose={() => setAbierta(null)}
-          onSave={(technician, date, helpers) => asignar.mutate({ job: abierta, technician, date, helpers })} />
+          onSave={(technician, date, helpers, start, end) =>
+            asignar.mutate({ v: { job: abierta, technician, date, helpers, start, end } })} />
+      )}
+      {choque && (
+        <div className="dispatch-dialog" role="dialog" aria-modal="true" aria-labelledby="dispatch-conflict-title">
+          <div className="dispatch-dialog-card">
+            <h3 id="dispatch-conflict-title">{choque.v.job.title}</h3>
+            <ConflictNotice conflicts={choque.conflicts} saving={asignar.isPending}
+              onCancel={() => setChoque(null)} onConfirm={() => asignar.mutate({ v: choque.v, confirmado: true })} />
+          </div>
+        </div>
       )}
     </div>
   );
@@ -159,17 +195,20 @@ export function DispatchBoardPage() {
 
 function JobChip({ job, onOpen }: { job: Job; onOpen: (j: Job) => void }) {
   const { t } = useTranslation("fieldOps");
+  const horario = useSlotLabel();
   // En la fila de un ayudante la obra se ve pero no se arrastra: moverla desde
   // ahí cambiaría al responsable. Se mueve desde la fila del responsable.
   const ayudante = job.role === "helper";
   const equipo = job.crew ?? [];
   return (
     <button type="button" draggable={!ayudante}
-      className={`dispatch-job${job.days_late ? " is-late" : ""}${ayudante ? " is-helper" : ""}`}
+      className={`dispatch-job${job.days_late ? " is-late" : ""}${ayudante ? " is-helper" : ""}${job.conflict ? " is-conflict" : ""}`}
       onClick={(e) => { e.stopPropagation(); onOpen(job); }}
       onDragStart={(e) => { if (!ayudante) e.dataTransfer.setData("application/json", JSON.stringify(job)); }}>
+      {job.scheduled_date && <small className="dispatch-slot">{horario(job.start_time, job.end_time)}</small>}
       <strong>{job.title}</strong>
       {job.address && <small>{job.address}</small>}
+      {job.conflict && <small className="dispatch-conflict">{t("schedule.conflictTag")}</small>}
       {ayudante && <small className="dispatch-crew">{t("dispatch.asHelper")}</small>}
       {!ayudante && equipo.length > 0 && (
         <small className="dispatch-crew">{t("dispatch.withCrew", { names: equipo.map((m) => m.name ?? "—").join(", ") })}</small>
@@ -185,7 +224,7 @@ function AssignDialog({ job, technicians, defaultDate, saving, onClose, onSave }
   defaultDate: string;
   saving: boolean;
   onClose: () => void;
-  onSave: (technician: string, date: string, helpers: string[]) => void;
+  onSave: (technician: string, date: string, helpers: string[], start: string | null, end: string | null) => void;
 }) {
   const { t } = useTranslation("fieldOps");
   const [tecnico, setTecnico] = useState(job.technician_id ?? "");
@@ -193,12 +232,15 @@ function AssignDialog({ job, technicians, defaultDate, saving, onClose, onSave }
   // Como en Housecall Pro: la obra puede llevar varios técnicos.
   const [equipo, setEquipo] = useState<string[]>(job.helper_ids ?? []);
   const alternar = (id: string) => setEquipo((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
-  // Una fecha que ya pasó se deja tal cual (cambiar el equipo de una obra en curso).
-  const minimo = job.scheduled_date && job.scheduled_date < localISODate() ? job.scheduled_date : localISODate();
+  const [inicio, setInicio] = useState(hhmm(job.start_time));
+  const [fin, setFin] = useState(hhmm(job.end_time));
   return (
     <div className="dispatch-dialog" role="dialog" aria-modal="true" aria-labelledby="dispatch-dialog-title">
       <form className="dispatch-dialog-card"
-        onSubmit={(e) => { e.preventDefault(); onSave(tecnico, fecha, equipo.filter((x) => x !== tecnico)); }}>
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSave(tecnico, fecha, equipo.filter((x) => x !== tecnico), inicio || null, inicio ? fin || null : null);
+        }}>
         <h3 id="dispatch-dialog-title">{job.title}</h3>
         {job.address && <p className="acta-lead">{job.address}</p>}
         <label className="form-label" htmlFor="dispatch-tecnico">{t("dispatch.technician")}</label>
@@ -207,7 +249,12 @@ function AssignDialog({ job, technicians, defaultDate, saving, onClose, onSave }
           {technicians.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
         <label className="form-label" htmlFor="dispatch-fecha">{t("dispatch.date")}</label>
-        <input id="dispatch-fecha" type="date" required min={minimo} value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        {/* Sin mínimo: a veces la obra se registra después de hecha (cliente, 1 dic 2026). */}
+        <input id="dispatch-fecha" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        <div className="dispatch-times">
+          <ScheduleTimeFields idPrefix="dispatch" start={inicio} end={fin}
+            onStart={(v) => { setInicio(v); if (!v) setFin(""); }} onEnd={setFin} />
+        </div>
         <fieldset className="release-crew">
           <legend>{t("dispatch.crew")}</legend>
           <div className="release-crew-list">

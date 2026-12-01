@@ -482,10 +482,35 @@ async def _project_cards(db: AsyncSession, organization_id, project_ids: set) ->
             "customer_name": cliente, "customer_phone": telefono,
             "address": ", ".join(x for x in (calle, p.address_city, estado) if x) or None,
             "scheduled_date": p.scheduled_date.isoformat() if p.scheduled_date else None,
+            "start_time": p.scheduled_start_time.strftime("%H:%M") if p.scheduled_start_time else None,
+            "end_time": p.scheduled_end_time.strftime("%H:%M") if p.scheduled_end_time else None,
             "status": getattr(p.status, "value", p.status),
             "_roles": roles, "_team": [u for u, _ in roles],
         }
     return fichas
+
+
+def _scheduled_rows(agendadas, nombres: dict) -> list[dict]:
+    """Las instalaciones agendadas con su horario (1 dic 2026). `conflict`
+    marca las que se cruzan en hora con otra obra de alguien que va en ambas;
+    las de «Todo el día» no chocan."""
+    from app.modules.field_ops.board import mark_conflicts
+
+    filas = [{
+        "project_id": str(p.id), "project_title": p.title, "scheduled_date": p.scheduled_date.isoformat(),
+        "start_time": p.scheduled_start_time.strftime("%H:%M") if p.scheduled_start_time else None,
+        "end_time": p.scheduled_end_time.strftime("%H:%M") if p.scheduled_end_time else None,
+        "technician_user_id": str(p.primary_technician_user_id) if p.primary_technician_user_id else None,
+        "technician_name": nombres.get(p.primary_technician_user_id),
+        "crew_count": len(p.helper_user_ids), "conflict": False,
+    } for p in agendadas]
+    por_persona: dict = {}
+    for p, fila in zip(agendadas, filas):
+        for persona in {p.primary_technician_user_id, *p.helper_user_ids} - {None}:
+            por_persona.setdefault((persona, fila["scheduled_date"]), []).append(fila)
+    for obras in por_persona.values():
+        mark_conflicts(obras)
+    return filas
 
 
 async def calendar(db: AsyncSession, organization_id, user, *, date_from: date, date_to: date,
@@ -540,7 +565,9 @@ async def calendar(db: AsyncSession, organization_id, user, *, date_from: date, 
         del_equipo = select(ProjectCrewMember.project_id).where(ProjectCrewMember.user_id == persona)
         agendadas_stmt = agendadas_stmt.where(or_(Project.primary_technician_user_id == persona,
                                                   Project.id.in_(del_equipo)))
-    agendadas = (await db.execute(agendadas_stmt.order_by(Project.scheduled_date, Project.title))).scalars().all()
+    agendadas = (await db.execute(agendadas_stmt.order_by(
+        Project.scheduled_date, Project.scheduled_start_time.is_(None).desc(), Project.scheduled_start_time,
+        Project.title))).scalars().all()
 
     ayudantes = await helpers_of(db, organization_id, [log.id for log, _ in jornadas])
     usuarios = {t.technician_user_id for t, _, _ in turnos} | {log.technician_user_id for log, _ in jornadas
@@ -557,12 +584,7 @@ async def calendar(db: AsyncSession, organization_id, user, *, date_from: date, 
         "date_from": date_from.isoformat(), "date_to": date_to.isoformat(),
         # Ficha de cada obra del calendario, para verla al tocarla (cliente, 1 dic 2026).
         "projects": {str(k): v for k, v in fichas.items()},
-        "scheduled": [{
-            "project_id": str(p.id), "project_title": p.title, "scheduled_date": p.scheduled_date.isoformat(),
-            "technician_user_id": str(p.primary_technician_user_id) if p.primary_technician_user_id else None,
-            "technician_name": nombres.get(p.primary_technician_user_id),
-            "crew_count": len(p.helper_user_ids),
-        } for p in agendadas],
+        "scheduled": _scheduled_rows(agendadas, nombres),
         "assignments": [{
             "project_id": str(t.project_id), "project_title": titulo, "project_status": getattr(estado, "value", estado),
             "technician_user_id": str(t.technician_user_id), "technician_name": nombres.get(t.technician_user_id),
