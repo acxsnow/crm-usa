@@ -607,8 +607,11 @@ async def orders_out(db: AsyncSession, organization_id, orders: list[WarehouseRe
     from app.modules.users.models import User
 
     obra_ids = {o.project_id for o in orders if o.project_id}
-    obras = dict((await db.execute(select(Project.id, Project.title).where(
-        Project.organization_id == organization_id, Project.id.in_(obra_ids)))).all()) if obra_ids else {}
+    # La dirección de la instalación: el supervisor sabe adónde va el material sin abrir la obra.
+    obras = {r.id: r for r in (await db.execute(select(
+        Project.id, Project.title, Project.address_street, Project.address_unit, Project.address_city,
+        Project.address_state, Project.address_zip).where(
+        Project.organization_id == organization_id, Project.id.in_(obra_ids)))).all()} if obra_ids else {}
     persona_ids = {u for o in orders for u in (o.technician_user_id, o.requested_by_user_id) if u}
     personas = dict((await db.execute(select(User.id, User.full_name).where(
         User.organization_id == organization_id, User.id.in_(persona_ids)))).all()) if persona_ids else {}
@@ -616,11 +619,20 @@ async def orders_out(db: AsyncSession, organization_id, orders: list[WarehouseRe
     for o in orders:
         fila = order_out(o, agrupadas.get(o.id, []), items=items, location_name=ubicaciones.get(o.location_id),
                          serials=seriales)
-        fila["project_title"] = obras.get(o.project_id)
+        obra = obras.get(o.project_id)
+        fila["project_title"] = obra.title if obra else None
+        fila["project_address"] = _address(obra) if obra else None
         fila["technician_name"] = personas.get(o.technician_user_id)
         fila["requested_by_name"] = personas.get(o.requested_by_user_id)
         salida.append(fila)
     return salida
+
+
+def _address(obra) -> str | None:
+    """«123 Main St Spc 176, Mesa, AZ 85201»: calle con unidad, ciudad y estado con ZIP."""
+    calle = " ".join(x for x in (obra.address_street, obra.address_unit) if x)
+    estado = " ".join(x for x in (obra.address_state, obra.address_zip) if x)
+    return ", ".join(x for x in (calle, obra.address_city, estado) if x) or None
 
 
 def line_out(linea: WarehouseReleaseLine, *, item: WarehouseItem | None = None,

@@ -1,0 +1,26 @@
+{
+ "SAL-DIRECCION-COMPUTADOR": [
+  {
+   "check": "[computador] Las salidas con obra muestran la dirección de la instalación",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nInicio\nOPERACIÓN COMERCIAL\nClientes\nMi día\nCampañas\nExpedientes\nPor revisar\nOPERACIÓN DE CAMPO\nObras\nMonitor de técnicos\nAgenda\nDespacho\nϟ\nInspecciones eléctricas\nCalendario de obras\nChecklists de instalación\nPermisos e inspecciones\nTURNOS Y ASISTENCIA\nMi turno\nMalla de turnos\nPanel de asi"
+  },
+  {
+   "check": "[computador] Sin desborde horizontal",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "SAL-DIRECCION-CELULAR": [
+  {
+   "check": "[celular] Las salidas con obra muestran la dirección de la instalación",
+   "ok": true,
+   "dato": "☰\nMenú\n99+\nA\nSalidas de bodega\n\nEl material sale solo con una orden autorizada. El técnico la pide, el supervisor la autoriza y Bodega la entrega.\n\nNueva salida\nSalidas por autorizar\n1\nTodas las salidas\n▾ FILTROS\nBuscar\nEstado\nTodos\nBorrador\nPor autorizar\nAutorizada\nRechazada\nEntregada\nAnulada\nBusca"
+  },
+  {
+   "check": "[celular] Sin desborde horizontal",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

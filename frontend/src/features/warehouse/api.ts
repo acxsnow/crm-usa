@@ -146,6 +146,8 @@ export interface WarehouseRelease {
   cancel_reason?: string | null;
   /** Para qué obra y para quién (los nombres los pone el backend). */
   project_title?: string | null;
+  /** Dirección de la instalación (de la obra), para saber adónde va el material. */
+  project_address?: string | null;
   technician_name?: string | null;
   requested_by_name?: string | null;
   delivered_by_user_id: string | null;

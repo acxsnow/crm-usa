@@ -235,6 +235,7 @@ export function WarehouseReleasesPage() {
               <>
                 <strong>{o.number ?? t("releases.draftNoNumber")}</strong>
                 {o.project_title && <small>{o.project_title}</small>}
+                {o.project_address && <small>{o.project_address}</small>}
                 <small>
                   {o.technician_name ? t("releases.forTech", { name: o.technician_name }) : (o.location_name ?? t("releases.warehouse"))}
                   {o.requested_by_name && o.requested_by_name !== o.technician_name ? t("releases.requestedBy", { name: o.requested_by_name }) : ""}
