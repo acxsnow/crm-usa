@@ -36,7 +36,8 @@
     "newLink": "Generate new link",
     "deactivate": "Deactivate",
     "activate": "Activate",
-    "empty": "No users to show."
+    "empty": "No users to show.",
+    "changePassword": "Change password"
   },
   "edit": {
     "nameRequired": "Name is required.",
@@ -66,5 +67,18 @@
     "zonesTitle": "Programs and territories",
     "noZones": "No territories assigned. They can sell any program with a published form.",
     "zoneInactive": "Inactive territory"
+  },
+  "password": {
+    "title": "New password for {{name}}.",
+    "help": "Type it twice. They'll be signed out of every session and sign in with this one; they get an email saying their password changed.",
+    "new": "New password",
+    "repeat": "Repeat the password",
+    "show": "Show",
+    "save": "Save password",
+    "saving": "Saving…",
+    "saved": "Done: {{name}} now signs in with the new password.",
+    "tooShort": "The password must be at least {{min}} characters.",
+    "mismatch": "The two passwords don't match.",
+    "failed": "Couldn't change the password."
   }
 }

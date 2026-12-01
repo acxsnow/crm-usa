@@ -8,6 +8,7 @@ import { PaginatedTable, type Column } from "@/components/DataTable";
 import { useTableFilters } from "@/lib/useTableFilters";
 import { UserEditPanel, rolesAsignables } from "./components/UserEditPanel";
 import { UserProfilePanel } from "./components/UserProfilePanel";
+import { UserPasswordPanel } from "./components/UserPasswordPanel";
 import { useAuth } from "@/features/auth/AuthContext";
 import type { OrgUser } from "@/types/users";
 import { Avatar } from "@/components/ui/Avatar";
@@ -25,13 +26,18 @@ export function UsersPage() {
     queryKey: ["users", page, extraParams],
     queryFn: () => listUsersPage(page, PAGE_SIZE, extraParams),
   });
-  const { data: roles } = useQuery({ queryKey: ["roles"], queryFn: listRoles });
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const puedeCambiarClave = hasPermission("users.set_password");
+  // Administración entra a Usuarios solo por el cambio de contraseña: sin
+  // `users.manage` no ve invitar, editar, activar ni desactivar.
+  const puedeAdministrar = hasPermission("users.manage");
+  const { data: roles } = useQuery({ queryKey: ["roles"], queryFn: listRoles, enabled: puedeAdministrar });
 
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState<OrgUser | null>(null);
   const [viendo, setViendo] = useState<OrgUser | null>(null);
+  const [cambiandoClave, setCambiandoClave] = useState<OrgUser | null>(null);
 
   // El enlace de la invitación, para copiarlo y mandarlo por WhatsApp si el
   // correo no llega (14 nov 2026).
@@ -160,15 +166,22 @@ export function UsersPage() {
           <button className="link-button" onClick={() => { setEditando(null); setViendo(u); }}>
             {t("page.viewProfile")}
           </button>
-          <button className="link-button" onClick={() => { setViendo(null); setEditando(u); }}>
-            {t("page.edit")}
-          </button>
-          {u.status === "invited" && (
+          {puedeAdministrar && (
+            <button className="link-button" onClick={() => { setViendo(null); setEditando(u); }}>
+              {t("page.edit")}
+            </button>
+          )}
+          {puedeCambiarClave && u.status === "active" && (
+            <button className="link-button" onClick={() => { setEditando(null); setViendo(null); setCambiandoClave(u); }}>
+              {t("page.changePassword")}
+            </button>
+          )}
+          {puedeAdministrar && u.status === "invited" && (
             <button className="link-button" disabled={linkMutation.isPending} onClick={() => linkMutation.mutate(u)}>
               {t("page.newLink")}
             </button>
           )}
-          {u.status === "active" ? (
+          {!puedeAdministrar ? null : u.status === "active" ? (
             <button className="link-button" disabled={deactivateMutation.isPending} onClick={() => deactivateMutation.mutate(u.id)}>
               {t("page.deactivate")}
             </button>
@@ -194,6 +207,7 @@ export function UsersPage() {
         </p>
       )}
 
+      {puedeAdministrar && (
       <form className="inline-form ui-invite" onSubmit={handleSubmit} style={{ flexWrap: "wrap", alignItems: "flex-start" }}>
         <input
           placeholder={t("page.email")}
@@ -226,6 +240,7 @@ export function UsersPage() {
           {inviteMutation.isPending ? t("page.inviting") : t("page.invite")}
         </button>
       </form>
+      )}
       {error && <p className="warning-banner">{error}</p>}
       {enlace && (
         <div className="invite-link-box" role="status">
@@ -250,6 +265,10 @@ export function UsersPage() {
           roles={roles ?? []}
           onClose={() => setEditando(null)}
         />
+      )}
+
+      {cambiandoClave && (
+        <UserPasswordPanel key={cambiandoClave.id} user={cambiandoClave} onClose={() => setCambiandoClave(null)} />
       )}
 
       {viendo && <UserProfilePanel key={viendo.id} user={viendo} onClose={() => setViendo(null)} />}

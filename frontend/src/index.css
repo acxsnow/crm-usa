@@ -4437,6 +4437,7 @@ a.ui-person:hover .ui-person-name { color: var(--red); }
 .invite-link-box p { margin: 0; font-size: 0.9rem; }
 .invite-link-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .invite-link-row input { flex: 1 1 260px; min-width: 0; }
+.user-password-show { display: inline-flex; gap: 6px; align-items: center; font-size: 0.85rem; }
 
 /* Selector de idioma (English / Español): compacto, sirve a 390 px. */
 .language-switcher { display: inline-flex; border: 1px solid #d0d5dd; border-radius: 8px; overflow: hidden; flex: none; }

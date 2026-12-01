@@ -412,7 +412,7 @@ export const router = createBrowserRouter([
       {
         path: "users",
         element: (
-          <RequireAccess permission="users.manage" moduleLabel="Users and roles">
+          <RequireAccess permission={["users.manage", "users.set_password"]} moduleLabel="Users and roles">
             <UsersPage />
           </RequireAccess>
         ),

@@ -36,7 +36,8 @@
     "newLink": "Generar enlace nuevo",
     "deactivate": "Desactivar",
     "activate": "Activar",
-    "empty": "Sin usuarios para mostrar."
+    "empty": "Sin usuarios para mostrar.",
+    "changePassword": "Cambiar contraseña"
   },
   "edit": {
     "nameRequired": "El nombre es obligatorio.",
@@ -66,5 +67,18 @@
     "zonesTitle": "Programas y zonas",
     "noZones": "No tiene zonas asignadas. Puede vender cualquier programa con formulario publicado.",
     "zoneInactive": "Zona inactiva"
+  },
+  "password": {
+    "title": "Contraseña nueva para {{name}}.",
+    "help": "Escríbela dos veces. La persona sale de todas sus sesiones y entra con esta; se le avisa por correo que su contraseña cambió.",
+    "new": "Contraseña nueva",
+    "repeat": "Repetir la contraseña",
+    "show": "Mostrar",
+    "save": "Guardar contraseña",
+    "saving": "Guardando…",
+    "saved": "Listo: {{name}} ya entra con la contraseña nueva.",
+    "tooShort": "La contraseña debe tener al menos {{min}} caracteres.",
+    "mismatch": "Las dos contraseñas no coinciden.",
+    "failed": "No se pudo cambiar la contraseña."
   }
 }

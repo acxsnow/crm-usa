@@ -155,6 +155,9 @@ PERMISSION_CATALOG: list[tuple[str, str]] = [
     ("quickbooks.manage", "Conectar y sincronizar QuickBooks Online"),
     # Usuarios y roles
     ("users.manage", "Administrar usuarios"),
+    # Cambiar la contraseña de otra persona sin enlace (1 dic 2026, pedido
+    # del cliente: Administrador y Administración).
+    ("users.set_password", "Cambiar la contraseña de cualquier usuario"),
     # Solo listar: lo necesitan pantallas que eligen o muestran personas
     # (vendedores de una zona, filtros de Proyectos y Auditoría) sin que eso
     # permita invitar, desactivar o cambiar el rol de nadie.
@@ -347,7 +350,7 @@ DEFAULT_MODULES: dict[str, Module] = {
     ),
     "team": Module(
         "Usuarios y roles",
-        ["users.manage", "users.read", "roles.manage"],
+        ["users.manage", "users.read", "users.set_password", "roles.manage"],
     ),
     "audit": Module(
         "Auditoría",
@@ -450,6 +453,7 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str]] = {
         "zones.manage",
         # Para asignar vendedores a las zonas y filtrar por persona.
         "users.read",
+        "users.set_password",
         "audit.read",
         "notifications.manage",
         "attendance.clock",
