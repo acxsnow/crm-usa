@@ -1,0 +1,348 @@
+{
+ "RECORRIDO-COMPUTADOR-1-ADMINISTRACION": [
+  {
+   "check": "[computador] La orden queda liberada: el resumen dice Tito, el equipo y el horario",
+   "ok": true,
+   "dato": "Tito Técnico installs on Wednesday, December 9.\nTime: 9:00 AM – 12:00 PM\nWith Carlos Ramírez."
+  },
+  {
+   "check": "[computador] La obra 2 está en el despacho",
+   "ok": true,
+   "dato": "CASE-2026-0030"
+  },
+  {
+   "check": "[computador] Sale el aviso: Tito ya tiene la obra 1 de 9 a 12",
+   "ok": true,
+   "dato": "This time overlaps another job\nTito Técnico already has job CASE-2026-0029 from 9:00 AM to 12:00 PM.\nSchedule anyway\nChange time"
+  },
+  {
+   "check": "[computador] En la fila de Tito las dos obras quedan en rojo con su hora",
+   "ok": true,
+   "dato": "2"
+  },
+  {
+   "check": "[computador] En la fila de Carlos la obra 1 dice «Va de ayudante»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Despacho sin desborde",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La salida se guarda y la app vuelve a la obra",
+   "ok": true,
+   "dato": "https://localhost:5173/projects/eccf876b-9f15-48e8-aca2-f49afa41011f"
+  },
+  {
+   "check": "[computador] El supervisor ve la salida con la dirección de la instalación (Spc 481)",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nHome\nSALES\nCustomers\nCampaigns\nProjects\nTo review\nFIELD OPERATIONS\nJobs\nTechnician monitor\nSchedule\nDispatch\nϟ\nElectrical inspections\nJob calendar\nInstallation checklists\nPermits & inspections\nSHIFTS & ATTENDANCE\nMy shift\nShift schedule\nAttendance dashboard\nExceptions & hours\nPayroll\nOpera"
+  },
+  {
+   "check": "[computador] Salidas sin desborde",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Con el permiso radicado sale «Documentos de la radicación»",
+   "ok": true,
+   "dato": "t have a budget yet.\n\nBuild budget\nJob daily log\n0 days\n\nEach day, with its technician: what was done, how far it got, what material was used, what was missing and what to bring the next day. The day's expenses are read from the job's approved expenses.\n\nLog the day\n\nThis job has no logged days yet."
+  },
+  {
+   "check": "[computador] Se sube en PDF: permiso-radicado",
+   "ok": true,
+   "dato": "Permit as filed (not yet signed by the inspector)\n5 files\nPDF\nPermit as filed (not yet signed by the inspector)\n12/01/26, 10:02\nNo GPS\nPDF\nPermit as f"
+  },
+  {
+   "check": "[computador] Se sube en PDF: formulario-radicacion",
+   "ok": true,
+   "dato": "Permit application form\n5 files\nPDF\nPermit application form\n12/01/26, 10:02\nNo GPS\nPDF\nPermit application form\n12/01/26, 09:48\nNo GPS\nPDF\nPermit appli"
+  },
+  {
+   "check": "[computador] Administración sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "RECORRIDO-COMPUTADOR-2-AYUDANTE": [
+  {
+   "check": "[computador] Carlos: ya tenía el turno iniciado hoy",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Carlos ve la obra en su calendario, con la hora",
+   "ok": true,
+   "dato": "9:00 AM – 12:00 PM\nInstalación · CASE-2026-0029\nInstall · Tito Técnico"
+  },
+  {
+   "check": "[computador] La ficha dice dirección, horario y que va con Tito",
+   "ok": true,
+   "dato": "Instalación · CASE-2026-0029\nCASE-2026-0029 · TECH Clean California\n×\nDate\nWednesday, December 9 · 9:00 AM – 12:00 PM\nCustomer\nQA 1105233107 Cliente 481 · (818) 555-1481\nAddress\n581 QA 1105233107 Mobile Park Dr Spc 481, San Fernando, CA 91340 · Open map\nTechnicians\nTito Técnico lead\nCarlos Ramírez h"
+  },
+  {
+   "check": "[computador] Carlos abre la obra para trabajarla (no en solo lectura)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La observación queda en la línea de la distribución",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sube 3 fotos de una vez a la unidad exterior y dice «9 de 10»",
+   "ok": true,
+   "dato": "9\n\nFoto de la unidad exterior\n\nConfirmed on Dec 1, 9:36 AM\n\nLoading…\nLoading…\nLoading…\n9 of 10 photos\n\nAdd a note\nUndo\n\n📷\nAdd photo"
+  },
+  {
+   "check": "[computador] «Confirmar sin tomar foto» confirma la línea",
+   "ok": true,
+   "dato": "Foto del panel eléctrico"
+  },
+  {
+   "check": "[computador] Está la línea «Papelería firmada a mano (utilidades)»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La obra sin desborde (Carlos)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] A Carlos le llegó el aviso de la instalación agendada",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nHome\nSALES\nCustomers\nFIELD OPERATIONS\nJobs\nSchedule\nϟ\nElectrical inspections\nJob calendar\nSHIFTS & ATTENDANCE\nMy shift\nWAREHOUSE\nMaterial releases\nFINANCE\nField expenses\nADMINISTRATION\nNotifications\n/\n3\nEnglish\nEspañol\nC\nCarlos Ramírez\nTécnico\nSign out\nNotifications\n\nWhat's happening with "
+  },
+  {
+   "check": "[computador] Carlos sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "RECORRIDO-COMPUTADOR-3-RESPONSABLE": [
+  {
+   "check": "[computador] Tito: ya tenía el turno iniciado hoy",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Tito ve en su calendario las dos obras en rojo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Calendario sin desborde (Tito)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Tito sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "RECORRIDO-COMPUTADOR-4-ADMINISTRACION": [
+  {
+   "check": "[computador] (Confirmación de Administración: se habilita al cerrar la instalación; se revisó en la obra cerrada del QA del acta)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La fecha no tiene mínimo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Se agenda en una fecha pasada (2026-11-24)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] El despacho la muestra en ese día con su hora y ya sin rojo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Administración sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "RECORRIDO-CELULAR-1-ADMINISTRACION": [
+  {
+   "check": "[celular] La orden queda liberada: el resumen dice Tito, el equipo y el horario",
+   "ok": true,
+   "dato": "Tito Técnico installs on Thursday, December 10.\nTime: 9:00 AM – 12:00 PM\nWith Carlos Ramírez.\nOrder released on Dec 1, 9:50 AM by Andrés Administración.\nWarehouse material: SAL-2026-0044, SAL-2026-0041 not delivered."
+  },
+  {
+   "check": "[celular] La obra 2 está en el despacho",
+   "ok": true,
+   "dato": "CASE-2026-0033"
+  },
+  {
+   "check": "[celular] Sale el aviso: Tito ya tiene la obra 1 de 9 a 12",
+   "ok": true,
+   "dato": "This time overlaps another job\nTito Técnico already has job CASE-2026-0032 from 9:00 AM to 12:00 PM.\nSchedule anyway\nChange time"
+  },
+  {
+   "check": "[celular] En la fila de Tito las dos obras quedan en rojo con su hora",
+   "ok": true,
+   "dato": "2"
+  },
+  {
+   "check": "[celular] En la fila de Carlos la obra 1 dice «Va de ayudante»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Despacho sin desborde",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La salida se guarda y la app vuelve a la obra",
+   "ok": true,
+   "dato": "https://localhost:5173/projects/ce1e7271-3808-4463-b162-3c44ecefaf63"
+  },
+  {
+   "check": "[celular] El supervisor ve la salida con la dirección de la instalación (Spc 491)",
+   "ok": true,
+   "dato": "☰\nMenu\n99+\nA\nMaterial releases\n\nMaterial only goes out with an approved order. The technician requests it, the supervisor approves it and the warehouse delivers it.\n\nNew release\nReleases to approve\n9\nAll releases\nSAL-2026-0048\nInstalación · CASE-2026-0032\n591 QA 1105234125 Mobile Park Dr Spc 491, Sa"
+  },
+  {
+   "check": "[celular] Salidas sin desborde",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Con el permiso radicado sale «Documentos de la radicación»",
+   "ok": true,
+   "dato": "daily log\n0 days\n\nEach day, with its technician: what was done, how far it got, what material was used, what was missing and what to bring the next day. The day's expenses are read from the job's approved expenses.\n\nLog the day\n\nThis job has no logged days yet.\n\nHome\nMy shift\nCustomers\nProjects\nMore"
+  },
+  {
+   "check": "[celular] Se sube en PDF: permiso-radicado",
+   "ok": true,
+   "dato": "Permit as filed (not yet signed by the inspector)\n4 files\nPDF\nPermit as filed (not yet signed by the inspector)\n12/01/26, 10:04\nNo GPS\nPDF\nPermit as f"
+  },
+  {
+   "check": "[celular] Se sube en PDF: formulario-radicacion",
+   "ok": true,
+   "dato": "Permit application form\n4 files\nPDF\nPermit application form\n12/01/26, 10:04\nNo GPS\nPDF\nPermit application form\n12/01/26, 09:51\nNo GPS\nPDF\nPermit appli"
+  },
+  {
+   "check": "[celular] Administración sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "RECORRIDO-CELULAR-2-AYUDANTE": [
+  {
+   "check": "[celular] Carlos: ya tenía el turno iniciado hoy",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Carlos ve la obra en su calendario, con la hora",
+   "ok": true,
+   "dato": "9:00 AM – 12:00 PM\nInstalación · CASE-2026-0032\nInstall · Tito Técnico"
+  },
+  {
+   "check": "[celular] La ficha dice dirección, horario y que va con Tito",
+   "ok": true,
+   "dato": "Instalación · CASE-2026-0032\nCASE-2026-0032 · TECH Clean California\n×\nDate\nThursday, December 10 · 9:00 AM – 12:00 PM\nCustomer\nQA 1105234125 Cliente 491 · (818) 555-1491\nAddress\n591 QA 1105234125 Mobile Park Dr Spc 491, San Fernando, CA 91340 · Open map\nTechnicians\nTito Técnico lead\nCarlos Ramírez h"
+  },
+  {
+   "check": "[celular] Carlos abre la obra para trabajarla (no en solo lectura)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La observación queda en la línea de la distribución",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sube 3 fotos de una vez a la unidad exterior y dice «12 de 10»",
+   "ok": false,
+   "dato": "9\n\nFoto de la unidad exterior\n\nConfirmed on Dec 1, 9:29 AM\n\n10 of 10 photos\n\nAdd a note\nUndo\n\n✓"
+  },
+  {
+   "check": "[celular] «Confirmar sin tomar foto» confirma la línea",
+   "ok": true,
+   "dato": "Foto de cada unidad nueva instalada"
+  },
+  {
+   "check": "[celular] Está la línea «Papelería firmada a mano (utilidades)»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La obra sin desborde (Carlos)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] A Carlos le llegó el aviso de la instalación agendada",
+   "ok": true,
+   "dato": "☰\nMenu\n3\nC\nNotifications\n\nWhat's happening with your projects, installations and rebate claims, without having to look for it.\n\nMy notifications\nHow I'm notified\nUnread only\nMark all as read\nInstalación agendada: 2026-10-31\nTienes una instalación el 2026-10-31: Leidy Jhoanna Miranda, calle 80 #56-12"
+  },
+  {
+   "check": "[celular] Carlos sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "RECORRIDO-CELULAR-3-RESPONSABLE": [
+  {
+   "check": "[celular] Tito: ya tenía el turno iniciado hoy",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Tito ve en su calendario las dos obras en rojo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Calendario sin desborde (Tito)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Tito sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "RECORRIDO-CELULAR-4-ADMINISTRACION": [
+  {
+   "check": "[celular] (Confirmación de Administración: se habilita al cerrar la instalación; se revisó en la obra cerrada del QA del acta)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La fecha no tiene mínimo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Se agenda en una fecha pasada (2026-11-25)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] El despacho la muestra en ese día con su hora y ya sin rojo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Administración sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ]
+}
