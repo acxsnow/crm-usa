@@ -443,6 +443,48 @@ async def day_logs_out(db: AsyncSession, organization_id, logs) -> list[dict]:
 CALENDAR_MAX_DAYS = 62
 
 
+async def _project_cards(db: AsyncSession, organization_id, project_ids: set) -> dict:
+    """Lo que el técnico necesita saber de la obra sin abrirla: expediente,
+    programa, cliente con su teléfono, dirección, fecha y quiénes van (el
+    responsable actual y los ayudantes que ha tenido). Sin montos: el
+    calendario lo ven los técnicos."""
+    from app.modules.cases.models import Case, Program
+    from app.modules.crm.models import Customer
+    from app.modules.field_ops.models import Project
+
+    if not project_ids:
+        return {}
+    filas = (await db.execute(
+        select(Project, Case.case_number, Program.name, Customer.legal_name, Customer.main_phone)
+        .outerjoin(Case, Case.id == Project.case_id)
+        .outerjoin(Program, Program.id == Case.program_id)
+        .outerjoin(Customer, Customer.id == Project.customer_id)
+        .where(Project.organization_id == organization_id, Project.id.in_(project_ids)))).all()
+    helpers = (await db.execute(
+        select(ProjectDayLog.project_id, ProjectDayLogHelper.user_id)
+        .join(ProjectDayLogHelper, ProjectDayLogHelper.day_log_id == ProjectDayLog.id)
+        .where(ProjectDayLog.organization_id == organization_id, ProjectDayLog.project_id.in_(project_ids))
+        .distinct())).all()
+    ayudantes_por_obra: dict = {}
+    for pid, uid in helpers:
+        ayudantes_por_obra.setdefault(pid, []).append(uid)
+    fichas = {}
+    for p, numero, programa, cliente, telefono in filas:
+        calle = " ".join(x for x in (p.address_street, p.address_unit) if x)
+        estado = " ".join(x for x in (p.address_state, p.address_zip) if x)
+        roles = [(p.primary_technician_user_id, "lead")] if p.primary_technician_user_id else []
+        roles += [(u, "helper") for u in ayudantes_por_obra.get(p.id, []) if u != p.primary_technician_user_id]
+        fichas[p.id] = {
+            "case_number": numero, "program_name": programa,
+            "customer_name": cliente, "customer_phone": telefono,
+            "address": ", ".join(x for x in (calle, p.address_city, estado) if x) or None,
+            "scheduled_date": p.scheduled_date.isoformat() if p.scheduled_date else None,
+            "status": getattr(p.status, "value", p.status),
+            "_roles": roles, "_team": [u for u, _ in roles],
+        }
+    return fichas
+
+
 async def calendar(db: AsyncSession, organization_id, user, *, date_from: date, date_to: date,
                    technician_id=None) -> dict:
     """Lo que pasó y pasa en las obras, día por día: el turno de cada
@@ -455,7 +497,7 @@ async def calendar(db: AsyncSession, organization_id, user, *, date_from: date, 
     from sqlalchemy import and_, or_
 
     from app.modules.field_ops.access import _sees_all
-    from app.modules.field_ops.models import Project, ProjectTechnicianAssignment
+    from app.modules.field_ops.models import Project, ProjectStatus, ProjectTechnicianAssignment
 
     if date_to < date_from:
         raise InvalidInputError("La fecha final va después de la inicial.", code="calendar_range_invalid")
@@ -484,13 +526,35 @@ async def calendar(db: AsyncSession, organization_id, user, *, date_from: date, 
                                                 ProjectDayLog.id.in_(de_ayudante)))
     jornadas = (await db.execute(jornadas_stmt.order_by(ProjectDayLog.log_date, Project.title))).all()
 
+    # La instalación agendada, en su día (cliente, 1 dic 2026): el técnico ve su
+    # obra en la fecha en que va, no solo el día en que se la asignaron.
+    agendadas_stmt = select(Project).where(
+        Project.organization_id == organization_id, Project.scheduled_date >= date_from,
+        Project.scheduled_date <= date_to, Project.status != ProjectStatus.cancelled)
+    if persona:
+        agendadas_stmt = agendadas_stmt.where(Project.primary_technician_user_id == persona)
+    agendadas = (await db.execute(agendadas_stmt.order_by(Project.scheduled_date, Project.title))).scalars().all()
+
     ayudantes = await helpers_of(db, organization_id, [log.id for log, _ in jornadas])
     usuarios = {t.technician_user_id for t, _, _ in turnos} | {log.technician_user_id for log, _ in jornadas
                                                               if log.technician_user_id}
+    usuarios |= {p.primary_technician_user_id for p in agendadas if p.primary_technician_user_id}
+    fichas = await _project_cards(db, organization_id, {t.project_id for t, _, _ in turnos}
+                                  | {log.project_id for log, _ in jornadas} | {p.id for p in agendadas})
+    usuarios |= {u for f in fichas.values() for u in f.pop("_team")}
     nombres = {u.id: u.full_name for u in (await db.execute(select(User).where(
         User.id.in_(usuarios)))).scalars().all()} if usuarios else {}
+    for f in fichas.values():
+        f["team"] = [{"user_id": str(u), "name": nombres.get(u), "role": rol} for u, rol in f.pop("_roles")]
     return {
         "date_from": date_from.isoformat(), "date_to": date_to.isoformat(),
+        # Ficha de cada obra del calendario, para verla al tocarla (cliente, 1 dic 2026).
+        "projects": {str(k): v for k, v in fichas.items()},
+        "scheduled": [{
+            "project_id": str(p.id), "project_title": p.title, "scheduled_date": p.scheduled_date.isoformat(),
+            "technician_user_id": str(p.primary_technician_user_id) if p.primary_technician_user_id else None,
+            "technician_name": nombres.get(p.primary_technician_user_id),
+        } for p in agendadas],
         "assignments": [{
             "project_id": str(t.project_id), "project_title": titulo, "project_status": getattr(estado, "value", estado),
             "technician_user_id": str(t.technician_user_id), "technician_name": nombres.get(t.technician_user_id),

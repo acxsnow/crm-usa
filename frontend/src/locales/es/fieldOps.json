@@ -312,7 +312,18 @@
     "lineConfirmed": "Línea confirmada",
     "uploading": "Subiendo…",
     "takePhoto": "Tomar foto",
-    "confirm": "Confirmar"
+    "confirm": "Confirmar",
+    "layoutFromSeller": "Según el vendedor: {{bedrooms}} habitaciones · {{bathrooms}} baños. Si la casa no es así, anótalo en la observación.",
+    "addNote": "Agregar observación",
+    "editNote": "Cambiar observación",
+    "noteLabel": "Observación",
+    "notePlaceholder": "Lo que Administración deba saber de esta línea",
+    "layoutPlaceholder": "Ej.: son 2 habitaciones, no 3; la cocina está integrada a la sala",
+    "saveNote": "Guardar observación",
+    "addPhoto": "Agregar foto",
+    "photoCount": "{{count}} de {{max}} fotos",
+    "tooManyPhotos": "Cada línea admite hasta {{max}} fotos; se suben solo {{left}}.",
+    "noPhotoStamp": "sin foto"
   },
   "conditions": {
     "lead": "Marca lo que aplica a esta casa. Cambia qué líneas del checklist se exigen."
@@ -608,6 +619,16 @@
       "whyRejected": "¿Por qué lo rechazó la ciudad?",
       "rejectHint": "Queda en el permiso para corregirlo antes de volver a radicar.",
       "saveRejection": "Guardar rechazo"
+    },
+    "docs": {
+      "title": "Documentos de la radicación",
+      "lead": "Sube el permiso como se radicó (todavía sin la firma del inspector) y el formulario de radicación. El permiso firmado por el inspector se sube después, en la inspección municipal. Foto o PDF.",
+      "count_one": "{{count}} archivo",
+      "count_other": "{{count}} archivos",
+      "missing": "Falta subirlo",
+      "upload": "Subir foto o PDF",
+      "uploading": "Subiendo…",
+      "uploaded": "Documento subido"
     }
   },
   "evidence": {
@@ -644,7 +665,8 @@
     "upload": "Subir evidencia",
     "gpsDenied": "Ubicación no concedida: los archivos quedarán marcados «sin GPS».",
     "gpsAuto": "Ubicación GPS y hora grabadas automáticamente en cada archivo.",
-    "none": "Todavía no hay evidencias."
+    "none": "Todavía no hay evidencias.",
+    "openPdf": "Abrir PDF"
   },
   "tasks": {
     "col": {
@@ -691,7 +713,13 @@
     "return": "Devolver",
     "cancel": "Cancelar",
     "pendingOffice": "Pendiente de que Administración confirme la información.",
-    "history": "Historial"
+    "history": "Historial",
+    "confirmedWithoutPhoto": "Confirmada sin foto.",
+    "missing": "Faltó: {{what}}",
+    "dayLog": "Jornada del {{date}} · {{name}}",
+    "allFiles": "Todo lo que subió el técnico ({{count}})",
+    "observations": "Observaciones del técnico",
+    "noObservations": "El técnico no dejó observaciones."
   },
   "sig": {
     "technicianSaved": "Firma del técnico guardada.",

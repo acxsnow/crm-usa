@@ -1,0 +1,166 @@
+{
+ "ACTA-CAMPO-COMPUTADOR": [
+  {
+   "check": "[computador] El calendario muestra la instalación agendada",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nHome\nSALES\nCustomers\nFIELD OPERATIONS\nJobs\nSchedule\nϟ\nElectrical inspections\nJob calendar\nSHIFTS & ATTENDANCE\nMy shift\nWAREHOUSE\nMaterial releases\nFINANCE\nField expenses\nADMINISTRATION\nNotifications\n/\n67\nEnglish\nEspañol\nT\nTito Técnico\nTécnico\nSign out\nJob calendar\n\nWho was on each job and "
+  },
+  {
+   "check": "[computador] Al tocarla sale la ficha con dirección, cliente y técnicos",
+   "ok": true,
+   "dato": "Instalación · CASE-2026-0003\nCASE-2026-0003 · TECH Clean California\n×\nDate\nMonday, October 26\nCustomer\nQA 1026023321 Cliente 403 · (818) 555-1403\nAddress\n503 QA 1026023321 Mobile Park Dr Spc 403, San Fernando, CA 91340 · Open map\nTechnicians\nTito Técnico lead\nOpen job"
+  },
+  {
+   "check": "[computador] La lista trae «Foto de la unidad exterior»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La lista trae «Papelería firmada a mano (utilidades)» como línea",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La observación queda escrita en la línea",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Con 10 fotos la línea ya no deja subir más",
+   "ok": true,
+   "dato": "10 fotos"
+  },
+  {
+   "check": "[computador] La línea dice cuántas lleva de 10",
+   "ok": true,
+   "dato": "9\n\nFoto de la unidad exterior\n\nConfirmed on Nov 30, 11:19 PM\n\n10 of 10 photos\n\nAdd a note\nUndo\n\n✓"
+  },
+  {
+   "check": "[computador] Con fotos sigue ofreciendo «Agregar foto»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] «Confirmar sin tomar foto» confirma la línea",
+   "ok": true,
+   "dato": "Foto de la fachada"
+  },
+  {
+   "check": "[computador] Sin desborde horizontal (técnico)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Administración ve todo lo que subió el técnico al confirmar el acta",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nHome\nSALES\nCustomers\nCampaigns\nProjects\nTo review\nFIELD OPERATIONS\nJobs\nTechnician monitor\nSchedule\nDispatch\nϟ\nElectrical inspections\nJob calendar\nInstallation checklists\nPermits & inspectio"
+  },
+  {
+   "check": "[computador] Y las observaciones del técnico",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Se sube el permiso radicado en PDF",
+   "ok": true,
+   "dato": "antes 6"
+  },
+  {
+   "check": "[computador] La pantalla lo muestra en la fila del permiso radicado",
+   "ok": true,
+   "dato": "Permit as filed (not yet signed by the inspector)\n7 files\nPDF\nPermit as filed (not yet signed by the inspector)\n11/30/26"
+  },
+  {
+   "check": "[computador] El PDF se ve como PDF",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sin desborde horizontal (Administración)",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "ACTA-CAMPO-CELULAR": [
+  {
+   "check": "[celular] El calendario muestra la instalación agendada",
+   "ok": true,
+   "dato": "☰\nMenu\n67\nT\nJob calendar\n\nWho was on each job and what was done each day. Solid entries are daily log days; dotted ones are the day a technician takes the job (the first time or when the lead changes).\n\n‹\nToday\n›\nWeek of Nov 30 to Dec 6\nMonth\nWeek\nMon 30\nInstalación · CASE-2026-0101\nInstall · Tito T"
+  },
+  {
+   "check": "[celular] Al tocarla sale la ficha con dirección, cliente y técnicos",
+   "ok": true,
+   "dato": "Instalación · CASE-2026-0101\nCASE-2026-0101 · TECH Clean California\n×\nDate\nMonday, November 30\nCustomer\nQA 1110040052 Cliente 704 · (818) 555-1704\nAddress\n804 QA 1130001535 Mobile Park Dr Spc 704, San Fernando, CA 91340 · Open map\nTechnicians\nTito Técnico lead\nOpen job"
+  },
+  {
+   "check": "[celular] La lista trae «Foto de la unidad exterior»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La lista trae «Papelería firmada a mano (utilidades)» como línea",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La observación queda escrita en la línea",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Con 10 fotos la línea ya no deja subir más",
+   "ok": true,
+   "dato": "10 fotos"
+  },
+  {
+   "check": "[celular] La línea dice cuántas lleva de 10",
+   "ok": true,
+   "dato": "9\n\nFoto de la unidad exterior\n\nConfirmed on Nov 30, 11:19 PM\n\n10 of 10 photos\n\nAdd a note\nUndo\n\n✓"
+  },
+  {
+   "check": "[celular] Con fotos sigue ofreciendo «Agregar foto»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] «Confirmar sin tomar foto» confirma la línea",
+   "ok": true,
+   "dato": "Registrar el equipo existente (furnace y sistema HVAC)"
+  },
+  {
+   "check": "[celular] Sin desborde horizontal (técnico)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Administración ve todo lo que subió el técnico al confirmar el acta",
+   "ok": true,
+   "dato": "☰\nMenu\n99+\nA\n‹\nBack to Jobs\nCompletion certificate\nPaid\nProject\nCASE-2026-0117\nAddress\n102 QA 1130051426 Mobile Park Dr, Spc 2, Phoenix\nTechnician\nTito Técnico\nDate\nDec 2\nMunicipal permit\nApproved on "
+  },
+  {
+   "check": "[celular] Y las observaciones del técnico",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Se sube el permiso radicado en PDF",
+   "ok": true,
+   "dato": "antes 7"
+  },
+  {
+   "check": "[celular] La pantalla lo muestra en la fila del permiso radicado",
+   "ok": true,
+   "dato": "Permit as filed (not yet signed by the inspector)\n8 files\nPDF\nPermit as filed (not yet signed by the inspector)\n11/30/26"
+  },
+  {
+   "check": "[celular] El PDF se ve como PDF",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sin desborde horizontal (Administración)",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

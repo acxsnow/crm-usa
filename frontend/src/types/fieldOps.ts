@@ -119,6 +119,8 @@ export interface ProjectChecklistItem {
   is_complete: boolean;
   not_applicable: boolean;
   not_applicable_reason: string | null;
+  /** Observación del técnico en la línea. */
+  note?: string | null;
   completed_at?: string | null;
   completed_by_user_id?: string | null;
 }

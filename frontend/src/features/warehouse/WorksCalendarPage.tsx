@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -35,11 +35,34 @@ interface JornadaCal {
   next_day_plan: string | null;
 }
 
+/** Una instalación agendada, en su día. */
+interface Agendada {
+  project_id: string;
+  project_title: string;
+  scheduled_date: string;
+  technician_user_id: string | null;
+  technician_name: string | null;
+}
+
+/** Lo que se ve al tocar una obra del calendario (sin montos). */
+interface FichaObra {
+  case_number: string | null;
+  program_name: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  address: string | null;
+  scheduled_date: string | null;
+  status: string;
+  team: { user_id: string; name: string | null; role: "lead" | "helper" }[];
+}
+
 interface Calendario {
   date_from: string;
   date_to: string;
   assignments: Turno[];
   day_logs: JornadaCal[];
+  scheduled?: Agendada[];
+  projects?: Record<string, FichaObra>;
 }
 
 /** «Mon»…«Sun» (o «lun»…«dom») en el idioma activo, de lunes a domingo. */
@@ -111,8 +134,11 @@ export function WorksCalendarPage() {
     // rota). Lo demás lo cuentan las jornadas: repetir el turno todos los días
     // llenaba el mes de lo mismo.
     const turnos = (data?.assignments ?? []).filter((x) => x.started_on === dia);
-    return { jornadas, turnos };
+    const agendadas = (data?.scheduled ?? []).filter((x) => x.scheduled_date === dia);
+    return { jornadas, turnos, agendadas };
   };
+  const [abierta, setAbierta] = useState<{ id: string; title: string } | null>(null);
+  const abrir = (id: string, title: string) => (e: MouseEvent) => { e.preventDefault(); setAbierta({ id, title }); };
 
   function mover(paso: number) {
     setAncla((a) => vista === "mes" ? new Date(a.getFullYear(), a.getMonth() + paso, 1, 12) : sumarDias(a, 7 * paso));
@@ -166,8 +192,8 @@ export function WorksCalendarPage() {
           {DIAS.map((d) => <div key={d} className="works-calendar-head" role="columnheader">{d}</div>)}
           {dias.map((d) => {
             const dia = iso(d);
-            const { jornadas, turnos } = delDia(dia);
-            const vacio = jornadas.length === 0 && turnos.length === 0;
+            const { jornadas, turnos, agendadas } = delDia(dia);
+            const vacio = jornadas.length === 0 && turnos.length === 0 && agendadas.length === 0;
             return (
               <div key={dia} role="gridcell"
                 className={["works-calendar-day", dia === hoy ? "is-today" : "",
@@ -176,8 +202,16 @@ export function WorksCalendarPage() {
                 <span className="works-calendar-date">
                   <span className="works-calendar-weekday">{DIAS[(d.getDay() + 6) % 7]}</span> {d.getDate()}
                 </span>
+                {agendadas.map((a) => (
+                  <Link key={`ag-${a.project_id}`} to={`/projects/${a.project_id}`} onClick={abrir(a.project_id, a.project_title)}
+                    className={`works-chip is-scheduled is-t${tono(a.technician_user_id)}`}>
+                    <strong>{a.project_title}</strong>
+                    <span>{t("calendar.scheduledFor", { name: a.technician_name ?? t("calendar.noTech") })}</span>
+                  </Link>
+                ))}
                 {jornadas.map((j) => (
-                  <Link key={j.id} to={`/projects/${j.project_id}`} className={`works-chip is-log is-t${tono(j.technician_user_id)}`}
+                  <Link key={j.id} to={`/projects/${j.project_id}`} onClick={abrir(j.project_id, j.project_title)}
+                    className={`works-chip is-log is-t${tono(j.technician_user_id)}`}
                     title={[j.work_done, j.next_day_plan ? t("calendar.tomorrow", { plan: j.next_day_plan }) : null].filter(Boolean).join(" · ")}>
                     <strong>{j.project_title}</strong>
                     <span>
@@ -189,6 +223,7 @@ export function WorksCalendarPage() {
                 ))}
                 {turnos.map((tu) => (
                   <Link key={`${tu.project_id}-${tu.technician_user_id}`} to={`/projects/${tu.project_id}`}
+                    onClick={abrir(tu.project_id, tu.project_title)}
                     className={`works-chip is-turn is-t${tono(tu.technician_user_id)}`}>
                     <strong>{tu.project_title}</strong>
                     <span>{t("calendar.takesJob", { name: tu.technician_name ?? t("calendar.techFallback") })}</span>
@@ -199,6 +234,45 @@ export function WorksCalendarPage() {
           })}
         </div>
       )}
+      {abierta && (
+        <FichaDeObra id={abierta.id} title={abierta.title} ficha={data?.projects?.[abierta.id]} onClose={() => setAbierta(null)} />
+      )}
+    </div>
+  );
+}
+
+/** La ficha de la obra al tocarla en el calendario (cliente, 1 dic 2026). */
+function FichaDeObra({ id, title, ficha, onClose }: { id: string; title: string; ficha?: FichaObra; onClose: () => void }) {
+  const { t } = useTranslation("warehouse");
+  const mapa = ficha?.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ficha.address)}` : null;
+  return (
+    <div className="evidence-viewer-backdrop" role="dialog" aria-modal="true" aria-label={title}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="works-job-card">
+        <header>
+          <div>
+            <strong>{title}</strong>
+            {ficha?.case_number && <small>{[ficha.case_number, ficha.program_name].filter(Boolean).join(" · ")}</small>}
+          </div>
+          <button type="button" className="evidence-viewer-close" onClick={onClose} aria-label={t("calendar.close")}>×</button>
+        </header>
+        <dl>
+          {ficha?.scheduled_date && <><dt>{t("calendar.card.date")}</dt><dd>{desdeIso(ficha.scheduled_date).toLocaleDateString(currentLocale(), { weekday: "long", day: "numeric", month: "long" })}</dd></>}
+          {ficha?.customer_name && <><dt>{t("calendar.card.customer")}</dt><dd>{ficha.customer_name}
+            {ficha.customer_phone && <> · <a href={`tel:${ficha.customer_phone}`}>{ficha.customer_phone}</a></>}</dd></>}
+          {ficha?.address && <><dt>{t("calendar.card.address")}</dt><dd>{ficha.address}
+            {mapa && <> · <a href={mapa} target="_blank" rel="noreferrer">{t("calendar.card.map")}</a></>}</dd></>}
+          <dt>{t("calendar.card.team")}</dt>
+          <dd>
+            {(ficha?.team ?? []).length === 0 ? t("calendar.noTech") : (
+              <ul className="works-job-team">
+                {ficha!.team.map((p) => <li key={p.user_id}>{p.name ?? "—"} <small>{p.role === "lead" ? t("calendar.card.lead") : t("calendar.card.helper")}</small></li>)}
+              </ul>
+            )}
+          </dd>
+        </dl>
+        <Link className="acta-btn is-primary" to={`/projects/${id}`}>{t("calendar.card.open")}</Link>
+      </div>
     </div>
   );
 }

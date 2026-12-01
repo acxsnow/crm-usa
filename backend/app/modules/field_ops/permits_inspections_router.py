@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, File, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,8 +30,8 @@ from app.modules.field_ops.schemas import (
 )
 from app.modules.users.models import User
 from app.shared.errors import NotFoundError
-from app.shared.pagination import paginate, paginate_list, pagination_params
 from app.shared.i18n import t
+from app.shared.pagination import paginate, paginate_list, pagination_params
 
 router = APIRouter(tags=["field-ops"])
 
@@ -316,6 +316,30 @@ async def upload_closed_permit(
         captured_at=None,
         task_id=None,
         checklist_item_id=None,
+    )
+
+
+@router.post("/projects/{project_id}/permit-documents", response_model=EvidenceResponse, status_code=201)
+async def upload_permit_document(
+    project_id: uuid.UUID,
+    category: str = Form(...),
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("permits.manage")),
+):
+    """Documentos de la radicación del permiso (cliente, 1 dic 2026): el permiso
+    como se radicó, todavía sin la firma del inspector, y el formulario de
+    radicación. Foto o PDF. Lo sube quien lleva el permiso (Administración),
+    que no tiene `evidence.create`; el permiso firmado va en la inspección."""
+    if category not in ("permit_filed", "permit_application"):
+        from app.shared.errors import InvalidInputError
+
+        raise InvalidInputError("Ese documento no es de la radicación del permiso.", code="not_a_permit_document")
+    await get_visible_project(db, organization_id=organization_id, user=current_user, project_id=project_id)
+    return await field_ops_service.upload_evidence(
+        db, organization_id=organization_id, actor_id=current_user.id, project_id=project_id, file=file,
+        category=category, latitude=None, longitude=None, captured_at=None, task_id=None, checklist_item_id=None,
     )
 
 

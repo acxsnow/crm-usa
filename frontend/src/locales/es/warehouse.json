@@ -202,7 +202,19 @@
     "tomorrow": "Mañana: {{plan}}",
     "noTech": "Sin técnico",
     "techFallback": "Técnico",
-    "takesJob": "{{name}} toma la obra"
+    "takesJob": "{{name}} toma la obra",
+    "scheduledFor": "Instalación · {{name}}",
+    "close": "Cerrar",
+    "card": {
+      "date": "Fecha",
+      "customer": "Cliente",
+      "address": "Dirección",
+      "map": "Ver en mapa",
+      "team": "Técnicos",
+      "lead": "responsable",
+      "helper": "ayudante",
+      "open": "Abrir obra"
+    }
   },
   "counts": {
     "title": "Conteo físico",

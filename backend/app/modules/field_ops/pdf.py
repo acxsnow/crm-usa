@@ -31,12 +31,14 @@ def decode_signature_png(signature_base64: str) -> bytes:
 def _tabla(filas, anchos, *, cabecera=True):
     tabla = Table(filas, colWidths=anchos, repeatRows=1 if cabecera else 0)
     estilo = [
-        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("FONTSIZE", (0, 0), (-1, -1), 8.5),
+        ("LEADING", (0, 0), (-1, -1), 10),
         ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#e5e7eb")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        # Filas bajas: con el checklist completo el acta cabe en una hoja.
-        ("TOPPADDING", (0, 0), (-1, -1), 2),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+        # Filas bajas: con el checklist completo (16 líneas desde el 1 dic 2026)
+        # el acta cabe en una hoja.
+        ("TOPPADDING", (0, 0), (-1, -1), 1.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 1.5),
     ]
     if cabecera:
         estilo += [("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f3f4f6")),
@@ -58,7 +60,7 @@ def build_attestation_pdf(
 def _build(*, project, customer, checklist_items, attestation, organization_name, equipment) -> bytes:
     buffer = io.BytesIO()
     titulo = t(TITULO)
-    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.5 * inch, bottomMargin=0.5 * inch,
+    doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.4 * inch, bottomMargin=0.4 * inch,
                             title=titulo, author=organization_name)
     styles = getSampleStyleSheet()
     story = []

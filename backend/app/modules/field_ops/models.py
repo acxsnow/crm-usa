@@ -205,6 +205,9 @@ class ProjectChecklistItem(UUIDPKMixin, TimestampMixin, Base):
     # no se deja el ítem en blanco (requerimientos §8.3).
     not_applicable: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     not_applicable_reason: Mapped[str | None] = mapped_column(Text)
+    # Observación libre del técnico en la línea (1 dic 2026): por ejemplo, la
+    # distribución real de la casa si no coincide con lo que dijo el vendedor.
+    note: Mapped[str | None] = mapped_column(Text)
 
     def counts_as_required(self, conditions: list[str]) -> bool:
         """Si este ítem bloquea el cierre de ESTA instalación."""

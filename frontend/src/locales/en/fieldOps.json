@@ -312,7 +312,18 @@
     "lineConfirmed": "Line confirmed",
     "uploading": "Uploading…",
     "takePhoto": "Take photo",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "layoutFromSeller": "Per the salesperson: {{bedrooms}} bedrooms · {{bathrooms}} bathrooms. If the home is different, write it in the note.",
+    "addNote": "Add a note",
+    "editNote": "Edit note",
+    "noteLabel": "Note",
+    "notePlaceholder": "What the office should know about this line",
+    "layoutPlaceholder": "E.g. it's 2 bedrooms, not 3; the kitchen is open to the living room",
+    "saveNote": "Save note",
+    "addPhoto": "Add photo",
+    "photoCount": "{{count}} of {{max}} photos",
+    "tooManyPhotos": "Each line takes up to {{max}} photos; only {{left}} will be uploaded.",
+    "noPhotoStamp": "no photo"
   },
   "conditions": {
     "lead": "Check what applies to this home. It changes which checklist lines are required."
@@ -608,6 +619,16 @@
       "whyRejected": "Why did the city reject it?",
       "rejectHint": "It stays on the permit so it can be fixed before filing again.",
       "saveRejection": "Save rejection"
+    },
+    "docs": {
+      "title": "Filing documents",
+      "lead": "Upload the permit as filed (not yet signed by the inspector) and the permit application. The inspector-signed permit goes later, in the city inspection. Photo or PDF.",
+      "count_one": "{{count}} file",
+      "count_other": "{{count}} files",
+      "missing": "Not uploaded yet",
+      "upload": "Upload photo or PDF",
+      "uploading": "Uploading…",
+      "uploaded": "Document uploaded"
     }
   },
   "evidence": {
@@ -644,7 +665,8 @@
     "upload": "Upload photo",
     "gpsDenied": "Location not granted: files will be marked “no GPS”.",
     "gpsAuto": "GPS location and time are recorded automatically on every file.",
-    "none": "There are no job photos yet."
+    "none": "There are no job photos yet.",
+    "openPdf": "Open PDF"
   },
   "tasks": {
     "col": {
@@ -691,7 +713,13 @@
     "return": "Send back",
     "cancel": "Cancel",
     "pendingOffice": "Waiting for Office staff to confirm the information.",
-    "history": "History"
+    "history": "History",
+    "confirmedWithoutPhoto": "Confirmed without a photo.",
+    "missing": "Missing: {{what}}",
+    "dayLog": "Day log {{date}} · {{name}}",
+    "allFiles": "Everything the technician uploaded ({{count}})",
+    "observations": "Technician notes",
+    "noObservations": "The technician left no notes."
   },
   "sig": {
     "technicianSaved": "Technician signature saved.",

@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import structlog
 from fastapi import HTTPException, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -28,7 +28,6 @@ from app.modules.organizations.models import Organization
 from app.shared.audit import record_audit_event
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
-from app.shared.i18n import N_, use_locale
 from app.shared.files.storage import save_bytes
 from app.shared.files.watermark import (
     VIDEO_MIME_TYPES,
@@ -36,6 +35,7 @@ from app.shared.files.watermark import (
     apply_gps_watermark,
     apply_video_watermark,
 )
+from app.shared.i18n import N_, use_locale
 
 settings = get_settings()
 logger = structlog.get_logger(__name__)
@@ -46,7 +46,13 @@ logger = structlog.get_logger(__name__)
 # accidental bulk-upload bugs and unsupported file types early.
 ALLOWED_EVIDENCE_MIME_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif", *VIDEO_MIME_TYPES}
 MAX_EVIDENCE_SIZE_BYTES = 15 * 1024 * 1024  # 15 MB per evidence item
-MAX_EVIDENCE_PER_PROJECT = 40  # generous ceiling above the ~10-20 typical count
+# Desde el 1 dic 2026 cada línea del checklist admite hasta 10 fotos (una por
+# unidad instalada), así que el techo por obra sube en proporción.
+MAX_EVIDENCE_PER_PROJECT = 200
+MAX_EVIDENCE_PER_CHECKLIST_ITEM = 10
+# Los papeles (permiso radicado, formulario de radicación, permiso firmado por
+# el inspector y papelería de utilidades) suelen llegar escaneados en PDF.
+PDF_MIME_TYPE = "application/pdf"
 
 
 # ---------------------------------------------------------------------------
@@ -286,18 +292,35 @@ async def upload_evidence(
     if proyecto.status == ProjectStatus.cancelled:
         raise ConflictError("La obra está cancelada; ya no se registra nada en ella.", code="project_cancelled")
 
+    from app.modules.field_ops.catalogs import DOCUMENT_EVIDENCE_CATEGORIES
+
     mime_type = (file.content_type or "").lower()
-    if mime_type not in ALLOWED_EVIDENCE_MIME_TYPES:
+    # La categoría primero: de ella depende si se acepta PDF.
+    category = await _resolve_evidence_category(
+        db, project_id=project_id, checklist_item_id=checklist_item_id,
+        category=category, mime_type=mime_type if mime_type != PDF_MIME_TYPE else "image/jpeg",
+    )
+    permitidos = ALLOWED_EVIDENCE_MIME_TYPES | (
+        {PDF_MIME_TYPE} if category in DOCUMENT_EVIDENCE_CATEGORIES else set())
+    if mime_type not in permitidos:
+        if mime_type == PDF_MIME_TYPE:
+            raise InvalidInputError(
+                "Aquí van fotos o videos. Los PDF se aceptan en los documentos: permiso radicado, "
+                "formulario de radicación, permiso firmado por el inspector y papelería firmada a mano.",
+                code="unsupported_evidence_type")
         raise InvalidInputError(
             "Tipo de archivo no permitido: {tipo}. "
             "Aceptados: fotos (JPEG, PNG, WEBP, HEIC) y videos (MP4, MOV, WEBM).",
             code="unsupported_evidence_type", params={"tipo": mime_type or N_("desconocido")},
         )
 
-    category = await _resolve_evidence_category(
-        db, project_id=project_id, checklist_item_id=checklist_item_id,
-        category=category, mime_type=mime_type,
-    )
+    if checklist_item_id is not None:
+        en_la_linea = (await db.execute(select(func.count()).select_from(Evidence).where(
+            Evidence.checklist_item_id == checklist_item_id, Evidence.deleted_at.is_(None)))).scalar_one()
+        if en_la_linea >= MAX_EVIDENCE_PER_CHECKLIST_ITEM:
+            raise InvalidInputError(
+                "Esta línea ya tiene {maximo} fotos, que es el máximo.",
+                code="too_many_checklist_photos", params={"maximo": MAX_EVIDENCE_PER_CHECKLIST_ITEM})
 
     existing_count = len(
         (await db.execute(select(Evidence).where(Evidence.project_id == project_id, Evidence.deleted_at.is_(None)))).scalars().all()
@@ -312,7 +335,7 @@ async def upload_evidence(
     from app.shared.files.validation import check_type, read_limited
 
     raw_bytes = await read_limited(file, MAX_EVIDENCE_SIZE_BYTES)
-    check_type(raw_bytes, mime_type, ALLOWED_EVIDENCE_MIME_TYPES)
+    check_type(raw_bytes, mime_type, permitidos)
     watermarked = False
 
     if mime_type in WATERMARKABLE_MIME_TYPES:

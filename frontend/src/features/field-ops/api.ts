@@ -110,9 +110,15 @@ export async function getProjectChecklist(projectId: string): Promise<ProjectChe
 
 export async function updateChecklistItem(
   itemId: string,
-  change: { is_complete?: boolean; not_applicable?: boolean; reason?: string }
+  change: { is_complete?: boolean; not_applicable?: boolean; reason?: string; note?: string }
 ): Promise<ProjectChecklistItem> {
   const res = await apiClient.patch<ProjectChecklistItem>(`/checklist-items/${itemId}`, change);
+  return res.data;
+}
+
+/** Habitaciones y baños que anotó el vendedor (para confirmar la distribución). */
+export async function getHomeLayout(projectId: string): Promise<{ bedrooms: number | null; bathrooms: number | null }> {
+  const res = await apiClient.get(`/projects/${projectId}/home-layout`);
   return res.data;
 }
 
@@ -158,9 +164,25 @@ export async function listProjectEvidencePage(projectId: string, page: number, p
 }
 
 export async function listProjectEvidence(projectId: string): Promise<Evidence[]> {
-  const res = await apiClient.get<Evidence[]>(`/projects/${projectId}/evidence`);
+  // El techo por obra es 200 (service.MAX_EVIDENCE_PER_PROJECT): una página las trae todas.
+  const res = await apiClient.get<Evidence[]>(`/projects/${projectId}/evidence`, { params: { limit: 200 } });
   return res.data;
 }
+
+/** Documento de la radicación del permiso (`permits.manage`, lo usa Administración). */
+export async function uploadPermitDocument(projectId: string, file: File, category: string): Promise<Evidence> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("category", category);
+  const res = await apiClient.post<Evidence>(`/projects/${projectId}/permit-documents`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data;
+}
+
+/** Fotos, videos y PDF que acepta la app al subir evidencia. */
+export const EVIDENCE_ACCEPT = "image/*,video/mp4,video/quicktime,video/webm";
+export const DOCUMENT_ACCEPT = `${EVIDENCE_ACCEPT},application/pdf`;
 
 export async function uploadEvidence(
   projectId: string,

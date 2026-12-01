@@ -64,15 +64,18 @@ async def test_project_creation_applies_checklist_template(app_client, active_ad
     assert any(item["requires_evidence"] for item in items)
 
 
-async def test_checklist_item_requiring_evidence_blocks_completion_until_uploaded(app_client, active_admin_user, seeded_org):
+async def test_checklist_item_requiring_evidence_can_be_confirmed_without_a_photo(app_client, active_admin_user, seeded_org):
+    """Desde el 1 dic 2026 (cliente) «Confirmar sin tomar foto» confirma de
+    verdad; antes el servidor lo rechazaba y el técnico subía fotos en blanco."""
     headers = await _admin_headers(app_client, active_admin_user)
     _, project_id, _ = await _create_customer_and_project(app_client, headers)
 
     checklist = (await app_client.get(f"/api/v1/projects/{project_id}/checklist", headers=headers)).json()
-    evidence_item = next(i for i in checklist if i["requires_evidence"])
+    sin_foto, evidence_item = [i for i in checklist if i["requires_evidence"]][:2]
 
-    resp = await app_client.patch(f"/api/v1/checklist-items/{evidence_item['id']}", json={"is_complete": True}, headers=headers)
-    assert resp.status_code == 400
+    resp = await app_client.patch(f"/api/v1/checklist-items/{sin_foto['id']}", json={"is_complete": True}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["is_complete"] is True
 
     files = {"file": ("before.jpg", _png_bytes(), "image/jpeg")}
     data = {"checklist_item_id": evidence_item["id"], "latitude": "33.7455", "longitude": "-117.8677"}
@@ -161,14 +164,19 @@ async def test_attestation_requires_both_signatures_before_pdf_generated(app_cli
 
 
 async def test_evidence_upload_rejects_unsupported_file_types(app_client, active_admin_user, seeded_org):
-    """Solo se aceptan fotos y videos; cualquier otro tipo se rechaza con 400."""
+    """En las fotos solo se aceptan fotos y videos: un PDF como «foto adicional»
+    se rechaza con 400 (los PDF van en las categorías de documentos)."""
     headers = await _admin_headers(app_client, active_admin_user)
     _, project_id, _ = await _create_customer_and_project(app_client, headers)
 
     files = {"file": ("contrato.pdf", b"%PDF-1.4 fake", "application/pdf")}
     resp = await app_client.post(f"/api/v1/projects/{project_id}/evidence", files=files, data={"category": "additional_photo"}, headers=headers)
     assert resp.status_code == 400
-    assert "application/pdf" in resp.json()["detail"]
+    assert resp.json()["code"] == "unsupported_evidence_type"
+    files = {"file": ("notas.txt", b"hola", "text/plain")}
+    resp = await app_client.post(f"/api/v1/projects/{project_id}/evidence", files=files, data={"category": "permit_filed"}, headers=headers)
+    assert resp.status_code == 400
+    assert "text/plain" in resp.json()["detail"]
 
 
 async def test_evidence_upload_rejects_a_corrupt_video_without_leaking_internals(

@@ -202,7 +202,19 @@
     "tomorrow": "Tomorrow: {{plan}}",
     "noTech": "No technician",
     "techFallback": "Technician",
-    "takesJob": "{{name}} takes the job"
+    "takesJob": "{{name}} takes the job",
+    "scheduledFor": "Install · {{name}}",
+    "close": "Close",
+    "card": {
+      "date": "Date",
+      "customer": "Customer",
+      "address": "Address",
+      "map": "Open map",
+      "team": "Technicians",
+      "lead": "lead",
+      "helper": "helper",
+      "open": "Open job"
+    }
   },
   "counts": {
     "title": "Physical count",

@@ -4446,3 +4446,42 @@ a.ui-person:hover .ui-person-name { color: var(--red); }
 .menu-account .language-switcher { align-self: flex-start; margin: 0.25rem 0; }
 .public-lang { display: flex; justify-content: flex-end; padding: 0.5rem 1rem 0; }
 @media (max-width: 767px) { .topbar-language { display: none; } }
+
+/* --- Acta de campo (cliente, 1 dic 2026) ------------------------------------ */
+/* Fotos de cada línea del checklist (hasta 10), en miniatura bajo el texto. */
+.acta-line-photos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 8px; }
+.acta-line-photos .annex-thumb { width: 92px; margin: 0; }
+.acta-line-photos .annex-thumb figcaption { display: none; }
+.acta-line-photos-count { color: var(--ink-soft); font-size: 0.75rem; }
+.acta-item-hint { margin: 4px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--line-soft); font-size: 0.82rem; }
+.acta-item-observation { margin: 4px 0 0; font-size: 0.82rem; color: var(--ink); font-style: italic; }
+.acta-reason textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+/* PDF en la cuadrícula de evidencias y en el visor. */
+.annex-thumb-pdf { display: grid; place-items: center; height: 100%; font-weight: 700; letter-spacing: .08em; color: #b91325; background: #fdecee; }
+.evidence-viewer-pdf { width: 100%; height: 62vh; background: #fff; }
+/* Todo lo del técnico en la confirmación de Administración. */
+.acta-tech-record { margin-top: 16px; }
+.acta-tech-group h5 { margin: 12px 0 6px; font-size: 0.85rem; }
+.acta-tech-group h5 small { color: var(--ink-soft); font-weight: 400; }
+.acta-observations { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.acta-observations li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.acta-observations p { margin: 2px 0 0; font-size: 0.85rem; }
+/* Documentos de la radicación del permiso. */
+.permit-docs { margin-top: 14px; display: grid; gap: 10px; }
+.permit-doc-row { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; }
+.permit-doc-row > div:first-child { display: flex; flex-direction: column; }
+.permit-doc-row small { color: var(--ink-soft); }
+.permit-doc-row .acta-btn { justify-self: start; }
+/* Instalación agendada y ficha de la obra en el calendario. */
+.works-chip.is-scheduled { border-width: 2px; font-weight: 600; }
+.works-job-card { width: min(440px, 94vw); max-height: 90vh; overflow: auto; background: var(--surface, #fff); color: var(--ink); border-radius: 14px; padding: 16px 18px; display: grid; gap: 12px; box-shadow: 0 24px 80px rgba(0,0,0,.35); }
+.works-job-card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.works-job-card header div { display: flex; flex-direction: column; }
+.works-job-card header small { color: var(--ink-soft); }
+.works-job-card .evidence-viewer-close { color: var(--ink); }
+.works-job-card dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; font-size: 0.9rem; }
+.works-job-card dt { color: var(--ink-soft); }
+.works-job-card dd { margin: 0; overflow-wrap: anywhere; }
+.works-job-team { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.works-job-team small { color: var(--ink-soft); }
+.works-job-card > .acta-btn { justify-self: start; }

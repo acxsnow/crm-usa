@@ -23,6 +23,8 @@ EVIDENCE_CATEGORIES: dict[str, str] = {
     "gas_process": N_("Proceso de gas"),
     "ducts_wiring": N_("Conductos y cableado eléctrico"),
     "new_equipment": N_("Equipos nuevos"),
+    # Foto propia de la condensadora (cliente, 1 dic 2026).
+    "outdoor_unit": N_("Unidad exterior"),
     "indoor_label": N_("Etiqueta interior"),
     "outdoor_label": N_("Etiqueta exterior"),
     "gas_removal": N_("Eliminación de equipo de gas"),
@@ -33,7 +35,15 @@ EVIDENCE_CATEGORIES: dict[str, str] = {
     "permit_signed": N_("Permiso cerrado (firmado por el inspector)"),
     # Lo firmado a mano con las utilidades (cliente, 5 nov 2026).
     "signed_paperwork": N_("Papelería firmada a mano (utilidades)"),
+    # La radicación del permiso, antes de la inspección (cliente, 1 dic 2026):
+    # el permiso como se radicó, todavía sin la firma del inspector, y el
+    # formulario con el que se radicó.
+    "permit_filed": N_("Permiso radicado (sin firma del inspector)"),
+    "permit_application": N_("Formulario de radicación del permiso"),
 }
+
+# Papeles que pueden llegar escaneados en PDF además de foto.
+DOCUMENT_EVIDENCE_CATEGORIES = frozenset({"permit_signed", "signed_paperwork", "permit_filed", "permit_application"})
 
 # Condiciones de una instalación que vuelven obligatorios ciertos ítems del
 # checklist (requerimientos §8.3). Las marca quien conoce la casa.

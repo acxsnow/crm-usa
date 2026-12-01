@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+
+import { DOCUMENT_ACCEPT, listProjectEvidence, uploadPermitDocument } from "@/features/field-ops/api";
+import { EvidenceCard, EvidenceViewer } from "@/features/field-ops/components/ProjectEvidencePanel";
+import type { Evidence } from "@/types/fieldOps";
 
 import {
   apiErrorMessage,
@@ -56,6 +60,11 @@ export function PermitsPanel({ projectId, canManage }: { projectId: string; canM
             <PermitCard key={p.id} permit={p} canManage={canManage} onError={setError} onChanged={refresh} />
           ))}
         </div>
+      )}
+      {/* Fase 1, radicación: el permiso como se radicó y el formulario. La fase 2
+          (el permiso firmado por el inspector) va en la inspección municipal. */}
+      {permits?.some((p) => p.status !== "in_process" && p.status !== "not_required") && (
+        <PermitFilingDocs projectId={projectId} canUpload={canManage} />
       )}
 
       {canManage && hayPermisos && !otro && (
@@ -167,6 +176,57 @@ function SiguientePaso({ permits }: { permits: Permit[] }) {
  * tabla con dos fechas sin título y un botón «Aprobado» que no se entendía
  * (revisión manual del 16 de octubre).
  */
+const FILING_CATEGORIES = ["permit_filed", "permit_application"] as const;
+
+/** Documentos de la radicación del permiso (cliente, 1 dic 2026). */
+function PermitFilingDocs({ projectId, canUpload }: { projectId: string; canUpload: boolean }) {
+  const { t } = useTranslation("fieldOps");
+  const { data: catalogs } = useFieldCatalogs();
+  const queryClient = useQueryClient();
+  const [viendo, setViendo] = useState<Evidence | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { data: evidencias = [] } = useQuery({
+    queryKey: ["project-evidence", projectId, "all"], queryFn: () => listProjectEvidence(projectId),
+  });
+  const subir = useMutation({
+    mutationFn: ({ file, category }: { file: File; category: string }) => uploadPermitDocument(projectId, file, category),
+    meta: { successMessage: t("permits.docs.uploaded") },
+    onSuccess: () => { setError(null); return queryClient.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false }); },
+    onError: (err) => setError(apiErrorMessage(err)),
+  });
+
+  return (
+    <section className="permit-docs">
+      <h4 className="permit-new-title">{t("permits.docs.title")}</h4>
+      <p className="acta-item-note">{t("permits.docs.lead")}</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {FILING_CATEGORIES.map((cat) => {
+        const lista = evidencias.filter((e) => e.category === cat);
+        return (
+          <div key={cat} className="permit-doc-row">
+            <div>
+              <strong>{catalogs?.evidence_categories[cat] ?? cat}</strong>
+              <small>{lista.length ? t("permits.docs.count", { count: lista.length }) : t("permits.docs.missing")}</small>
+            </div>
+            {lista.length > 0 && (
+              <div className="annex-thumbs">{lista.map((ev) => <EvidenceCard key={ev.id} evidence={ev} onOpen={setViendo} />)}</div>
+            )}
+            {canUpload && (
+              <label className="acta-btn">
+                {subir.isPending && subir.variables?.category === cat ? t("permits.docs.uploading") : t("permits.docs.upload")}
+                <input type="file" hidden accept={DOCUMENT_ACCEPT} disabled={subir.isPending}
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) subir.mutate({ file: f, category: cat }); e.target.value = ""; }} />
+              </label>
+            )}
+          </div>
+        );
+      })}
+      {viendo && <EvidenceViewer evidence={viendo} onClose={() => setViendo(null)}
+        onDeleted={() => { setViendo(null); return queryClient.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false }); }} />}
+    </section>
+  );
+}
+
 function PermitCard({ permit, canManage, onError, onChanged }: {
   permit: Permit; canManage: boolean; onError: (m: string) => void; onChanged: () => Promise<unknown>;
 }) {

@@ -231,6 +231,12 @@ async def seed_demo_programs(db) -> None:
         ajustados = await apply(db, organization_id=org.id)
         print(f"{org.name}: {resultado['fields_created']} campos, programas nuevos "
               f"{resultado['programs_created'] or 'ninguno'}, ajustes del formulario {ajustados or 'ya estaban'}.")
+        # Líneas nuevas del checklist del técnico (cliente, 1 dic 2026).
+        from app.modules.field_ops import checklist_adjustments
+
+        lineas = await checklist_adjustments.apply(db, organization_id=org.id)
+        await db.commit()
+        print(f"{org.name}: checklist del técnico, {lineas or 'sin'} líneas nuevas.")
         # El catálogo de AC Pro ya NO se carga al arrancar (30 nov 2026, pedido del
         # cliente): en bodega solo queda lo que el cliente ingresó con existencias,
         # y lo que se borre no debe reaparecer. Si algún día se necesita cargarlo a

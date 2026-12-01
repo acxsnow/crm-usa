@@ -147,6 +147,7 @@ class ProjectChecklistItemResponse(BaseModel):
     is_complete: bool
     not_applicable: bool
     not_applicable_reason: str | None
+    note: str | None = None
     completed_at: datetime | None
     completed_by_user_id: uuid.UUID | None
     model_config = {"from_attributes": True}
@@ -158,6 +159,8 @@ class ChecklistItemUpdate(BaseModel):
     is_complete: bool | None = None
     not_applicable: bool | None = None
     reason: str | None = Field(default=None, max_length=1000)
+    # Solo la observación: `{"note": "…"}` la guarda sin cambiar el estado.
+    note: str | None = Field(default=None, max_length=2000)
 
 
 # --- Tasks ---------------------------------------------------------------

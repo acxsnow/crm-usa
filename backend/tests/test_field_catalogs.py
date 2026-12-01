@@ -14,8 +14,11 @@ from app.modules.field_ops.models import Permit, ProjectChecklistItem
 
 
 def test_the_evidence_categories_of_the_requirements_exist():
-    # Las 15 de los requerimientos más el permiso firmado por el inspector (módulo 6).
-    assert len(EVIDENCE_CATEGORIES) == 17
+    # Las 15 de los requerimientos, el permiso firmado por el inspector (módulo 6),
+    # la papelería de utilidades y, desde el 1 dic 2026, la unidad exterior, el
+    # permiso radicado y el formulario de radicación.
+    assert len(EVIDENCE_CATEGORIES) == 20
+    assert {"outdoor_unit", "permit_filed", "permit_application"} <= EVIDENCE_CATEGORIES.keys()
     assert EVIDENCE_CATEGORIES["permit_signed"] == "Permiso cerrado (firmado por el inspector)"
     assert EVIDENCE_CATEGORIES["outdoor_label"] == "Etiqueta exterior"
     assert all(label for label in EVIDENCE_CATEGORIES.values())

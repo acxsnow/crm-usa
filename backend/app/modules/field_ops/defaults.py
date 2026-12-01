@@ -45,6 +45,9 @@ DEFAULT_CHECKLIST_TEMPLATE = {
          "allows_not_applicable": True},
         {"label": "Foto de cada unidad nueva instalada", "section": _CIERRE,
          "is_required": True, "requires_evidence": True, "evidence_category": "new_equipment"},
+        # Cliente, 1 dic 2026 (ver `checklist_adjustments.py`).
+        {"label": "Foto de la unidad exterior", "section": _CIERRE,
+         "is_required": True, "requires_evidence": True, "evidence_category": "outdoor_unit"},
         {"label": "Etiqueta interior con modelo y serial visibles", "section": _CIERRE,
          "is_required": True, "requires_evidence": True, "evidence_category": "indoor_label",
          "allows_not_applicable": True},
@@ -61,6 +64,9 @@ DEFAULT_CHECKLIST_TEMPLATE = {
          "is_required": True, "requires_evidence": False},
         {"label": "Explicar al cliente el uso y la garantía", "section": _CIERRE,
          "is_required": True, "requires_evidence": False},
+        # Cliente, 1 dic 2026: obligatoria, como un paso más del acta.
+        {"label": "Papelería firmada a mano (utilidades)", "section": _CIERRE,
+         "is_required": True, "requires_evidence": True, "evidence_category": "signed_paperwork"},
     ],
 }
 

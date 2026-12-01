@@ -91,6 +91,7 @@ async def set_installation_conditions(
 async def update_checklist_item(
     db: AsyncSession, *, organization_id: uuid.UUID, user, item_id: uuid.UUID,
     is_complete: bool | None, not_applicable: bool | None, reason: str | None,
+    note: str | None = None, note_sent: bool = False,
 ) -> ProjectChecklistItem:
     item = (
         await db.execute(
@@ -116,6 +117,18 @@ async def update_checklist_item(
                              code="checklist_item_by_other")
 
     ahora = datetime.now(timezone.utc)
+    if note_sent:
+        item.note = (note or "").strip() or None
+    if note_sent and is_complete is None and not_applicable is None:
+        # Solo la observación: la línea queda como estaba.
+        await record_audit_event(
+            db, organization_id=organization_id, actor_user_id=user.id,
+            action="checklists.item_note", entity_type="ProjectChecklistItem", entity_id=str(item.id),
+            after_data={"note": item.note},
+        )
+        await db.commit()
+        await db.refresh(item)
+        return item
     if not_applicable:
         if not item.allows_not_applicable:
             raise InvalidInputError(
@@ -134,11 +147,9 @@ async def update_checklist_item(
         item.completed_at = ahora
         item.completed_by_user_id = user.id
     elif is_complete:
-        if item.requires_evidence and not await _has_evidence(db, item.id):
-            raise InvalidInputError(
-                "«{label}» necesita al menos una foto o video antes de marcarse como completo.",
-                code="checklist_item_requires_evidence", params={"label": item.label},
-            )
+        # Desde el 1 dic 2026 (cliente) una línea con foto se puede confirmar sin
+        # tomarla: «Confirmar sin tomar foto». Antes se exigía al menos una y el
+        # técnico terminaba subiendo fotos en blanco para poder seguir.
         item.is_complete = True
         item.not_applicable = False
         item.not_applicable_reason = None

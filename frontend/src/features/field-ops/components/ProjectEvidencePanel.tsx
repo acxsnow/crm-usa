@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { deleteEvidence, fetchEvidenceObjectUrl, listProjectEvidencePage, uploadEvidence } from "../api";
+import { DOCUMENT_ACCEPT, deleteEvidence, fetchEvidenceObjectUrl, listProjectEvidencePage, uploadEvidence } from "../api";
 import { apiErrorMessage, useFieldCatalogs } from "../module5Api";
 import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -13,7 +13,9 @@ import { type Evidence, type EvidenceCategory } from "@/types/fieldOps";
 
 const EVIDENCE_PAGE_SIZE = 12;
 
-function EvidenceViewer({ evidence, onClose, onDeleted }: {
+const esPdf = (ev: Evidence) => ev.mime_type === "application/pdf";
+
+export function EvidenceViewer({ evidence, onClose, onDeleted }: {
   evidence: Evidence; onClose: () => void; onDeleted: () => void;
 }) {
   const { t } = useTranslation("fieldOps");
@@ -64,7 +66,11 @@ function EvidenceViewer({ evidence, onClose, onDeleted }: {
         </header>
         <div className="evidence-viewer-stage">
           {url ? (
-            isVideo
+            esPdf(evidence)
+              ? <object data={url} type="application/pdf" className="evidence-viewer-pdf" aria-label={evidence.original_filename ?? "PDF"}>
+                  <a className="acta-btn" href={url} target="_blank" rel="noreferrer">{t("evidence.openPdf")}</a>
+                </object>
+              : isVideo
               ? <video controls autoPlay preload="metadata" src={url} />
               : <img src={url} alt={evidence.original_filename ?? t("evidence.zoomedAlt")} style={{ transform: `scale(${zoom})` }} />
           ) : (
@@ -72,7 +78,10 @@ function EvidenceViewer({ evidence, onClose, onDeleted }: {
           )}
         </div>
         <footer className="evidence-viewer-footer">
-          {!isVideo && (
+          {esPdf(evidence) && url && (
+            <a className="acta-btn" href={url} target="_blank" rel="noreferrer">{t("evidence.openPdf")}</a>
+          )}
+          {!isVideo && !esPdf(evidence) && (
             <div className="evidence-zoom-controls">
               <button type="button" onClick={() => setZoom((value) => Math.max(1, value - 0.25))}>−</button>
               <span>{Math.round(zoom * 100)}%</span>
@@ -104,7 +113,7 @@ function EvidenceViewer({ evidence, onClose, onDeleted }: {
   );
 }
 
-function EvidenceCard({ evidence, onOpen }: { evidence: Evidence; onOpen: (evidence: Evidence) => void }) {
+export function EvidenceCard({ evidence, onOpen }: { evidence: Evidence; onOpen: (evidence: Evidence) => void }) {
   const { t } = useTranslation("fieldOps");
   const { data: categoryLabels } = useFieldCatalogs();
   const [url, setUrl] = useState<string | null>(null);
@@ -122,7 +131,8 @@ function EvidenceCard({ evidence, onOpen }: { evidence: Evidence; onOpen: (evide
   return (
     <figure className="annex-thumb">
       <button type="button" className="annex-thumb-img" onClick={() => onOpen(evidence)} aria-label={t("evidence.viewAria", { label: categoria })}>
-        {url ? (isVideo ? <video muted preload="metadata" src={url} /> : <img src={url} alt={categoria} />) : <span className="annex-thumb-loading">{t("evidence.thumbLoading")}</span>}
+        {esPdf(evidence) ? <span className="annex-thumb-pdf">PDF</span>
+          : url ? (isVideo ? <video muted preload="metadata" src={url} /> : <img src={url} alt={categoria} />) : <span className="annex-thumb-loading">{t("evidence.thumbLoading")}</span>}
         {isVideo && <span className="annex-thumb-play" aria-hidden="true">▶</span>}
       </button>
       <figcaption>
@@ -195,8 +205,7 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
             <input
               type="file"
               hidden
-              accept="image/*,video/mp4,video/quicktime,video/webm"
-              capture="environment"
+              accept={DOCUMENT_ACCEPT}
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
             <strong>{file ? file.name : t("evidence.drop")}</strong>

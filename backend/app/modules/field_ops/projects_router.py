@@ -158,6 +158,30 @@ async def get_project_checklist(
     )
 
 
+@router.get("/projects/{project_id}/home-layout")
+async def project_home_layout(
+    project_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_any_permission("projects.read_all", "projects.read_assigned")),
+):
+    """Lo que anotó el vendedor de la casa (habitaciones y baños), para que el
+    técnico confirme la distribución contra algo (cliente, 1 dic 2026). Sin
+    expediente o sin respuesta, los valores van en `null`."""
+    project = await get_visible_project(db, organization_id=organization_id, user=current_user,
+                                        project_id=project_id)
+    respuestas: dict = {}
+    if project.case_id:
+        from app.modules.cases.intake import current_answers
+        from app.modules.cases.models import Case
+
+        case = (await db.execute(select(Case).where(
+            Case.id == project.case_id, Case.organization_id == organization_id))).scalar_one_or_none()
+        if case is not None:
+            respuestas, _ = await current_answers(db, case)
+    return {"bedrooms": respuestas.get("home.bedrooms"), "bathrooms": respuestas.get("home.bathrooms")}
+
+
 @router.post("/projects/{project_id}/checklist/apply-template", response_model=list[ProjectChecklistItemResponse])
 async def apply_checklist_template_to_project(
     project_id: uuid.UUID,
@@ -195,6 +219,8 @@ async def update_checklist_item(
         is_complete=payload.is_complete,
         not_applicable=payload.not_applicable,
         reason=payload.reason,
+        note=payload.note,
+        note_sent="note" in payload.model_fields_set,
     )
 
 

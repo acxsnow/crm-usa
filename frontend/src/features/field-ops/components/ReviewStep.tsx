@@ -10,6 +10,7 @@ import {
   returnToTechnician,
   useRefreshProject,
 } from "@/features/field-ops/module5Api";
+import { TechnicianRecord } from "@/features/field-ops/components/TechnicianRecord";
 import { formatDateTimeWith } from "@/lib/format";
 import type { Project } from "@/types/fieldOps";
 
@@ -74,6 +75,9 @@ export function ReviewStep({ project, canReview }: { project: Project; canReview
       ) : (
         <p className="acta-empty">{t("review.pendingOffice")}</p>
       )}
+
+      {/* Lo que dejó el técnico, completo, para revisarlo antes de confirmar. */}
+      {cerrada && <TechnicianRecord projectId={project.id} conditions={project.installation_conditions ?? []} />}
 
       {(historial ?? []).length > 0 && (
         <>
