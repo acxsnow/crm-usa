@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.modules.crm.schemas import AddressSchema
 from app.modules.field_ops.catalogs import EVIDENCE_CATEGORIES, INSTALLATION_CONDITIONS
 from app.modules.field_ops.models import ProjectStatus, TaskStatus
+from app.shared.i18n import t
 
 
 def _check_code(value: str | None, catalog: dict[str, str], what: str) -> str | None:
@@ -156,6 +157,14 @@ class ProjectChecklistItemResponse(BaseModel):
     completed_at: datetime | None
     completed_by_user_id: uuid.UUID | None
     model_config = {"from_attributes": True}
+
+    @field_validator("label", "section")
+    @classmethod
+    def _en_el_idioma_de_quien_pide(cls, value: str | None) -> str | None:
+        """Las líneas de fábrica se guardan en español y salen en el idioma de
+        quien pide (1 dic 2026); lo que escribió el administrador sale tal cual.
+        El editor de plantillas muestra el texto guardado, a propósito."""
+        return t(value) if value else value
 
 
 class ChecklistItemUpdate(BaseModel):

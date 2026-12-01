@@ -1,0 +1,36 @@
+{
+ "CHECKLIST-INGLES-COMPUTADOR": [
+  {
+   "check": "[computador] Las líneas salen en inglés",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nHome\nSALES\nCustomers\nFIELD OPERATIONS\nJobs\nSchedule\nϟ\nElectrical inspections\nJob calendar\nSHIFTS & ATTENDANCE\nMy shift\nWAREHOUSE\nMaterial releases\nFINANCE\nField expenses\nADMINISTRATION\nNotifications\n/\n3\nEnglish\nEspañol\nC\nCarlos Ramírez\nTécnico\nSign out\n‹\nBack to Jobs\nThe approved municipal"
+  },
+  {
+   "check": "[computador] Ya no salen en español",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La sección sale en inglés",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "CHECKLIST-INGLES-CELULAR": [
+  {
+   "check": "[celular] Las líneas salen en inglés",
+   "ok": true,
+   "dato": "☰\nMenu\n3\nC\n‹\nBack to Jobs\nThe approved municipal permit is missing. You can install and bill without it (filed, in process or not recorded), but the project can't be closed until the city's approval is recorded. View the permit\nCompletion certificate\nOrder released\nProject\nCASE-2026-0029\nAddress\n581"
+  },
+  {
+   "check": "[celular] Ya no salen en español",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La sección sale en inglés",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

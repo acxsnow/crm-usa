@@ -27,6 +27,7 @@ from app.modules.field_ops.models import (
 )
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
+from app.shared.i18n import t
 
 MIN_REASON_LENGTH = 3
 
@@ -133,7 +134,7 @@ async def update_checklist_item(
         if not item.allows_not_applicable:
             raise InvalidInputError(
                 "«{label}» no admite «No aplica».", code="not_applicable_not_allowed",
-                params={"label": item.label},
+                params={"label": t(item.label)},
             )
         motivo = (reason or "").strip()
         if len(motivo) < MIN_REASON_LENGTH:
@@ -190,7 +191,7 @@ async def checklist_gaps(db: AsyncSession, *, project: Project) -> list[str]:
     ).scalars().all()
     condiciones = list(project.installation_conditions or [])
     return [
-        item.label
+        t(item.label)
         for item in items
         if item.counts_as_required(condiciones) and not item.is_resolved
     ]

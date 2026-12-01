@@ -35,7 +35,7 @@ from app.shared.files.watermark import (
     apply_gps_watermark,
     apply_video_watermark,
 )
-from app.shared.i18n import N_, use_locale
+from app.shared.i18n import N_, t, use_locale
 
 settings = get_settings()
 logger = structlog.get_logger(__name__)
@@ -269,7 +269,7 @@ async def _resolve_evidence_category(
                 raise InvalidInputError(
                     "La evidencia de «{label}» debe ser de la categoría «{categoria}».",
                     code="evidence_category_mismatch",
-                    params={"label": item.label, "categoria": EVIDENCE_CATEGORIES[item.evidence_category]},
+                    params={"label": t(item.label), "categoria": t(EVIDENCE_CATEGORIES[item.evidence_category])},
                 )
             return item.evidence_category
 

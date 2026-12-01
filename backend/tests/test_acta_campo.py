@@ -195,3 +195,24 @@ async def test_el_calendario_trae_la_instalacion_agendada_y_su_ficha(app_client,
     r = await app_client.get(f"{API}/warehouse/calendar", headers=oficina,
                              params={"date_from": hoy.isoformat(), "date_to": hoy.isoformat()})
     assert {a["project_id"] for a in r.json()["scheduled"]} >= {str(mia.id), str(ajena.id)}
+
+
+async def test_las_lineas_de_fabrica_salen_en_el_idioma_de_quien_pide(
+        app_client, db, seeded_org, active_admin_user):
+    """Un técnico en inglés ve el checklist en inglés; lo que escribió el
+    administrador sale tal cual (1 dic 2026)."""
+    _, project = await approved_case_with_project(db, seeded_org["org"].id)
+    propia = ProjectChecklistItem(project_id=project.id, label="Revisar la antena del vecino", sort_order=999,
+                                  is_required=False, requires_evidence=False)
+    db.add(propia)
+    await db.commit()
+    h = await headers_for(app_client, active_admin_user.email)
+    en = (await app_client.get(f"{API}/projects/{project.id}/checklist",
+                               headers={**h, "Accept-Language": "en"})).json()
+    etiquetas = {i["label"] for i in en}
+    assert "Photo of the outdoor unit" in etiquetas and "Hand-signed paperwork (utilities)" in etiquetas
+    assert "Revisar la antena del vecino" in etiquetas
+    assert {i["section"] for i in en if i["section"]} >= {"General requirements", "Installation and closeout"}
+    es = (await app_client.get(f"{API}/projects/{project.id}/checklist",
+                               headers={**h, "Accept-Language": "es"})).json()
+    assert "Foto de la unidad exterior" in {i["label"] for i in es}
