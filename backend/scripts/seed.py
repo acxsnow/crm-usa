@@ -231,17 +231,10 @@ async def seed_demo_programs(db) -> None:
         ajustados = await apply(db, organization_id=org.id)
         print(f"{org.name}: {resultado['fields_created']} campos, programas nuevos "
               f"{resultado['programs_created'] or 'ninguno'}, ajustes del formulario {ajustados or 'ya estaban'}.")
-        # Catálogo de AC Pro y lista de 3 ton del cliente (antes solo los cargaba seed_qa).
-        from app.modules.warehouse import client_catalog
-
-        admin = (await db.execute(
-            select(User).join(UserRole, UserRole.user_id == User.id).join(Role, Role.id == UserRole.role_id)
-            .where(User.organization_id == org.id, User.status == UserStatus.active,
-                   Role.code == "organization_admin").order_by(User.created_at).limit(1))).scalar_one_or_none()
-        if admin is not None:
-            catalogo = await client_catalog.apply(db, organization_id=org.id, user=admin)
-            print(f"{org.name}: catálogo de AC Pro, {catalogo['items_created']} artículos nuevos"
-                  f"{', lista de 3 ton creada' if catalogo['kit_created'] else ''}.")
+        # El catálogo de AC Pro ya NO se carga al arrancar (30 nov 2026, pedido del
+        # cliente): en bodega solo queda lo que el cliente ingresó con existencias,
+        # y lo que se borre no debe reaparecer. Si algún día se necesita cargarlo a
+        # mano: `warehouse/client_catalog.apply`.
 
 
 async def main() -> None:

@@ -6,10 +6,11 @@ PDF del cliente (`docs/bodega/`). Hasta ahora solo los cargaba `seed_qa.py`,
 que es de desarrollo (también crea técnicos ficticios y existencias de prueba),
 así que producción nunca los tuvo.
 
-Corre en el seed del arranque y es seguro repetirlo:
+Desde el 30 nov 2026 NO corre en el arranque (pedido del cliente: en bodega
+solo lo que ellos ingresan). Queda para cargarlo a mano si algún día se pide.
+Es seguro repetirlo:
 - Solo crea los artículos cuyo SKU no existe; lo que ya está no se toca, para no
-  pisar lo que el cliente edite en producción (precio, nombre, mínimo). Lo que
-  se borró en una limpieza (`item_status.purge_unused`) tampoco se vuelve a crear.
+  pisar lo que el cliente edite en producción (precio, nombre, mínimo).
 - No carga existencias: el inventario real entra con un conteo en Bodega.
 - La lista se crea una vez, si no existe una con ese nombre.
 """
@@ -41,10 +42,6 @@ async def apply(db: AsyncSession, *, organization_id, user) -> dict:
 
     existentes = set((await db.execute(select(WarehouseItem.sku).where(
         WarehouseItem.organization_id == organization_id, WarehouseItem.sku.is_not(None)))).scalars())
-    # Lo que el cliente borró en la limpieza de bodega (30 nov 2026) no vuelve.
-    from app.modules.warehouse.item_status import deleted_skus
-
-    existentes |= await deleted_skus(db, organization_id)
     nuevas = [f for f in _filas() if f["sku"] not in existentes]
     if nuevas:
         await import_catalog(db, organization_id=organization_id, user=user, rows=nuevas,

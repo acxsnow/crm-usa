@@ -5,7 +5,6 @@ import uuid
 import pytest
 from sqlalchemy import select
 
-from app.modules.warehouse import client_catalog
 from app.modules.warehouse.item_status import purge_plan, purge_unused
 from app.modules.warehouse.models import WarehouseItem
 from tests.field_helpers import headers_for
@@ -108,16 +107,10 @@ async def test_limpieza_borra_lo_que_no_tiene_nada_e_inactiva_lo_que_tiene_histo
     assert len(movs) == 2
 
 
-async def test_el_catalogo_del_arranque_no_revive_lo_borrado(db, active_admin_user):
+async def test_el_arranque_ya_no_carga_el_catalogo_de_ac_pro(db, active_admin_user):
+    """Pedido del cliente (30 nov 2026): en bodega solo lo que ellos ingresaron."""
+    from scripts import seed
+
+    await seed.seed_demo_programs(db)
     org = active_admin_user.organization_id
-    await client_catalog.apply(db, organization_id=org, user=active_admin_user)
-    total = len(client_catalog._filas())
-    plan = await purge_plan(db, org)
-    await purge_unused(db, organization_id=org, user=active_admin_user, plan=plan)
-    borrados = len(plan["delete"])
-    assert borrados > 0
-    r = await client_catalog.apply(db, organization_id=org, user=active_admin_user)
-    assert r["items_created"] == 0
-    db.expire_all()
-    quedan = (await db.execute(select(WarehouseItem).where(WarehouseItem.organization_id == org))).scalars().all()
-    assert len(quedan) == total - borrados
+    assert (await db.execute(select(WarehouseItem).where(WarehouseItem.organization_id == org))).scalars().all() == []

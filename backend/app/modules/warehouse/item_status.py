@@ -11,8 +11,7 @@ reglas:
   duplicarlo (`inactive_match`).
 - Borrar de verdad solo lo hace la limpieza de la base (`purge_unused`), y solo
   con lo que no tiene existencias ni historial. Cada borrado deja un evento de
-  auditoría con el código, para que el catálogo de AC Pro del arranque no lo
-  vuelva a crear (`deleted_skus`).
+  auditoría con sus datos.
 """
 from decimal import Decimal
 
@@ -20,7 +19,6 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.shared.audit import record_audit_event
-from app.shared.audit_models import AuditEvent
 from app.shared.errors import ConflictError
 
 ZERO = Decimal("0")
@@ -85,19 +83,19 @@ async def inactive_match(db: AsyncSession, organization_id, *, sku: str | None, 
         .order_by(WarehouseItem.sku.is_(None), WarehouseItem.updated_at.desc()).limit(1))).scalar_one_or_none()
 
 
-async def deleted_skus(db: AsyncSession, organization_id) -> set[str]:
-    filas = (await db.execute(select(AuditEvent.before_data).where(
-        AuditEvent.organization_id == organization_id, AuditEvent.action == DELETED_ACTION))).scalars()
-    return {d["sku"] for d in filas if isinstance(d, dict) and d.get("sku")}
-
-
 def _history_tables():
     """Todo lo que usa un artículo y no se puede perder: si aparece en alguna,
     el artículo se inactiva en vez de borrarse."""
     from app.modules.billing.models import QuoteLine
     from app.modules.warehouse.models import (
-        ProjectBudgetLine, ProjectDayLogMaterial, WarehouseKitItem, WarehouseMovement, WarehouseReleaseLine,
-        WarehouseReceiptLine, WarehouseSerial)
+        ProjectBudgetLine,
+        ProjectDayLogMaterial,
+        WarehouseKitItem,
+        WarehouseMovement,
+        WarehouseReceiptLine,
+        WarehouseReleaseLine,
+        WarehouseSerial,
+    )
 
     return {
         "movimientos": (WarehouseMovement, WarehouseMovement.item_id),
