@@ -51,6 +51,13 @@ with sync_playwright() as p:
         luis.cerrar()
         cambiar(s.pg, CLAVE, et, 2)  # se le devuelve la de prueba
         s.cerrar()
+    # Administración no lo ve en la fila de un Administrador.
+    a = Sesion(nav, "adm")
+    a.pg.goto(f"{B}/users?q={USUARIOS['admin']}")
+    a.pg.get_by_role("button", name=re.compile("View profile|Ver ficha", re.I)).first.wait_for(timeout=40000)
+    chk("Administración no ve «Cambiar contraseña» en un Administrador",
+        a.pg.get_by_role("button", name=re.compile("Change password|Cambiar contraseña", re.I)).count() == 0)
+    a.cerrar()
     # El vendedor no ve el botón.
     v = Sesion(nav, "vendedor")
     v.pg.goto(f"{B}/users")

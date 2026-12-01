@@ -50,16 +50,23 @@ async def test_administracion_cambia_la_clave_de_otro_y_cierra_sus_sesiones(
     assert NUEVA not in str(eventos[0].after_data)
 
 
-async def test_el_administrador_tambien_puede_y_vale_para_un_administrador(
+async def test_administracion_no_cambia_la_de_un_administrador_y_el_administrador_si(
         app_client, active_admin_user, active_admin_staff_user):
     oficina = await _login(app_client, active_admin_staff_user.email)
     r = await app_client.post(f"/api/v1/users/{active_admin_user.id}/password",
                               headers=oficina, json={"new_password": NUEVA})
-    assert r.status_code == 204, r.text
-    admin = await _login(app_client, active_admin_user.email, NUEVA)
+    assert (r.status_code, r.json()["code"]) == (403, "cannot_change_admin_password")
+    await _login(app_client, active_admin_user.email)  # su clave sigue igual
+
+    admin = await _login(app_client, active_admin_user.email)
     r = await app_client.post(f"/api/v1/users/{active_admin_staff_user.id}/password",
                               headers=admin, json={"new_password": NUEVA})
     assert r.status_code == 204, r.text
+    # El Administrador también cambia la suya.
+    r = await app_client.post(f"/api/v1/users/{active_admin_user.id}/password",
+                              headers=admin, json={"new_password": NUEVA})
+    assert r.status_code == 204, r.text
+    await _login(app_client, active_admin_user.email, NUEVA)
 
 
 async def test_sin_el_permiso_no_se_puede(app_client, active_salesperson_user, active_technician_user):

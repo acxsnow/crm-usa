@@ -171,7 +171,8 @@ export function UsersPage() {
               {t("page.edit")}
             </button>
           )}
-          {puedeCambiarClave && u.status === "active" && (
+          {puedeCambiarClave && u.status === "active"
+            && (!u.roles.includes("organization_admin") || (user?.can_grant_admin ?? false)) && (
             <button className="link-button" onClick={() => { setEditando(null); setViendo(null); setCambiandoClave(u); }}>
               {t("page.changePassword")}
             </button>

@@ -47,6 +47,7 @@
   "Administrar roles y permisos": "Manage roles & permissions",
   "Administrar usuarios": "Manage users",
   "Cambiar la contraseña de cualquier usuario": "Change any user's password",
+  "Solo un Administrador puede cambiar la contraseña de otro Administrador.": "Only an Administrator can change another Administrator's password.",
   "Solo a personas activas; a quien no ha entrado se le genera un enlace de invitación nuevo.": "Only for active people; for someone who has not signed in yet, generate a new invitation link.",
   "Administrar zonas y asignación de vendedores": "Manage territories and sales rep assignment",
   "Agenda (dispatch.manage)": "Schedule (dispatch.manage)",
