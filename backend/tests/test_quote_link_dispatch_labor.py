@@ -105,6 +105,10 @@ async def test_el_cliente_ve_elige_firma_y_nacen_factura_y_obra(app_client, db, 
     assert not any(l.description == "Reparación básica" for l in factura.lines)
     obra = await db.get(Project, fila.project_id)
     assert obra.customer_id == cliente_id and obra.title == "Reparar el aire" and factura.project_id == obra.id
+    # Sin expediente, la obra se identifica con su cotización (1 dic 2026).
+    detalle = (await app_client.get(f"{API}/projects/{obra.id}", headers=admin)).json()
+    assert (detalle["case_number"], detalle["quote_number"], detalle["quote_id"]) == (
+        None, fila.quote_number, str(fila.id))
     # La oficina se entera.
     avisos = (await app_client.get(f"{API}/notifications", headers=admin)).json()
     assert any("Cotización aceptada" in (a.get("title") or "") for a in avisos)

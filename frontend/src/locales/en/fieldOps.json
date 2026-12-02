@@ -261,7 +261,7 @@
       "close": "Close the installation",
       "review": "Office confirmation",
       "inspection": "Municipal inspection",
-      "billing": "Rebate claim"
+      "billing": "Billing"
     },
     "materialsHeading": "Order materials",
     "annexAria": "Completion certificate attachments",
@@ -301,7 +301,10 @@
     "permitMissing": "<strong>The closed permit hasn't been uploaded.</strong> It doesn't block the claim, but always upload it before filing.",
     "uploading": "Uploading…",
     "uploadAnother": "Upload another photo",
-    "uploadPermit": "Upload the closed permit"
+    "uploadPermit": "Upload the closed permit",
+    "customerHeading": "Customer billing",
+    "customerNone": "This job has no estimate.",
+    "customerHint": "Open the estimate to issue the invoice, send the customer the payment link or record what they paid."
   },
   "checklist": {
     "defaultSection": "Checklist",
@@ -508,7 +511,8 @@
       "equipmentRecorded": "Installed equipment recorded ({{name}})",
       "recordEquipment": "Record at least one installed piece of equipment (make, model and serial number)",
       "saveList": "Save the list of installed equipment"
-    }
+    },
+    "quote": "Estimate"
   },
   "materials": {
     "status": {

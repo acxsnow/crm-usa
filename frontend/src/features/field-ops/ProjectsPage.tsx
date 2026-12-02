@@ -58,7 +58,7 @@ export function ProjectsPage() {
 
   const columns: Column<Project>[] = [
     { key: "title", header: t("projects.colJob"), render: (p) => (
-      <>{p.title}{p.my_access === "read_only" && <span className="billing-chip read-only-chip">{t("projects.readOnly")}</span>}</>
+      <>{p.title}{(p.case_number ?? p.quote_number) && <small className="project-ref"> · {p.case_number ?? p.quote_number}</small>}{p.my_access === "read_only" && <span className="billing-chip read-only-chip">{t("projects.readOnly")}</span>}</>
     ) },
     { key: "address", header: t("projects.colAddress"), render: (p) => [p.address_street, p.address_unit].filter(Boolean).join(", ") || "—" },
     { key: "status", header: t("projects.colStatus"), render: (p) => <span className={`status-pill status-${p.status}`}>{t(`status.${p.status}`)}</span> },

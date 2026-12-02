@@ -261,7 +261,7 @@
       "close": "Cierre de la instalación",
       "review": "Confirmación de Administración",
       "inspection": "Inspección municipal",
-      "billing": "Cobro al programa"
+      "billing": "Cobro"
     },
     "materialsHeading": "Materiales de la orden",
     "annexAria": "Anexos del acta",
@@ -301,7 +301,10 @@
     "permitMissing": "<strong>Falta subir el permiso cerrado.</strong> No frena el cobro, pero súbelo siempre antes de radicarlo.",
     "uploading": "Subiendo…",
     "uploadAnother": "Subir otra foto",
-    "uploadPermit": "Subir el permiso cerrado"
+    "uploadPermit": "Subir el permiso cerrado",
+    "customerHeading": "Cobro al cliente",
+    "customerNone": "Esta obra no tiene cotización.",
+    "customerHint": "Abre la cotización para emitir la factura, mandarle al cliente el enlace de pago o registrar lo que pagó."
   },
   "checklist": {
     "defaultSection": "Checklist",
@@ -508,7 +511,8 @@
       "equipmentRecorded": "Equipo instalado registrado ({{name}})",
       "recordEquipment": "Registrar al menos un equipo instalado (marca, modelo y serial)",
       "saveList": "Guardar la lista de equipos instalados"
-    }
+    },
+    "quote": "Cotización"
   },
   "materials": {
     "status": {

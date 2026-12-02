@@ -32,6 +32,9 @@ export interface Project extends Address {
   installation_conditions: string[];
   /** Etapa del expediente del que nace el proyecto (solo lectura). */
   case_number?: string | null;
+  /** La cotización de la obra (trabajo particular): su identificador sin expediente. */
+  quote_id?: string | null;
+  quote_number?: string | null;
   case_stage_code?: string | null;
   case_stage_label?: string | null;
   case_substatus_code?: string | null;
