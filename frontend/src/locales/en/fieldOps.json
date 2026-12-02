@@ -492,7 +492,8 @@
     "billing": {
       "paid": "Paid by the program",
       "ready": "Ready to create the rebate claim",
-      "unlocks": "Unlocks when the certificate is confirmed"
+      "unlocks": "Unlocks when the certificate is confirmed",
+      "customer": "Customer billing on estimate {{quote}}"
     },
     "stage": {
       "install_scheduled": "Order released",

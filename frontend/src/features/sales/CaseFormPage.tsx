@@ -50,9 +50,7 @@ export function CaseFormPage() {
   // La evaluación en vivo exige `programs.read`. Contabilidad y Gerencia solo
   // consultan el formulario: les basta la evaluación que trae el servidor, y
   // pedirla en vivo les daba 403 (QA-REG-10).
-  const { hasPermission } = useAuth();
-  const evaluaEnVivo = hasPermission("programs.read");
-  const navigate = useNavigate();
+  const evaluaEnVivo = useAuth().hasPermission("programs.read");
   const geo = useGeolocation();
   useEffect(() => { geo.request(); }, [geo.request]);
   // Sin recargar al volver a la ventana: abrir la cámara o el selector de
@@ -244,10 +242,7 @@ export function CaseFormPage() {
 
         {/* La puerta se abrió por error o no siguió: el vendedor (el suyo) o
             Administración lo cierran con motivo sin salir del formulario. */}
-        {c.stage_code === "new_prospect" && (hasPermission("cases.close_admin") || hasPermission("cases.create")) && (
-          <CloseCase caseId={caseId!} hint={t("form.closeHint")}
-            onDone={() => { toast(t("form.closed")); navigate(hasPermission("cases.read_all") ? "/cases" : "/sales"); }} />
-        )}
+        {c.stage_code === "new_prospect" && <CloseProspect caseId={caseId!} />}
 
         <ol className="preview-steps sales-steps">
           {evaluacion.steps.map((s, n) => { const listo = s.complete && !sinGuardar.has(s.code); return (
@@ -325,6 +320,22 @@ export function CaseFormPage() {
   );
 }
 
+/**
+ * Cerrar un «Nuevo prospecto» con motivo sin salir de la pantalla (1 dic 2026):
+ * la puerta se registró por error o el cliente no siguió. Lo ve el vendedor
+ * (el suyo) y Administración, con o sin programa elegido.
+ */
+function CloseProspect({ caseId }: { caseId: string }) {
+  const { t } = useTranslation("sales");
+  const { hasPermission } = useAuth();
+  const navigate = useNavigate();
+  if (!hasPermission("cases.close_admin") && !hasPermission("cases.create")) return null;
+  return (
+    <CloseCase caseId={caseId} hint={t("form.closeHint")}
+      onDone={() => { toast(t("form.closed")); navigate(hasPermission("cases.read_all") ? "/cases" : "/sales"); }} />
+  );
+}
+
 function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void }) {
   const { t } = useTranslation("sales");
   const { hasPermission } = useAuth();
@@ -361,6 +372,7 @@ function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void 
           <h1 className="acta-title">{c.address_street ?? c.case_number}</h1>
           <p className="acta-lead">{c.case_number} · {t("choose.newLead")}</p>
           <p className="acta-empty">{t("choose.notChosen")}</p>
+          <CloseProspect caseId={caseId} />
         </article>
       </div>
     );
@@ -384,6 +396,7 @@ function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void 
             </button>
           ))}
         </div>
+        <CloseProspect caseId={caseId} />
       </article>
     </div>
   );

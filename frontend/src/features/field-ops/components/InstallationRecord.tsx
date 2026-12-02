@@ -188,8 +188,11 @@ export function deriveStates(project: Project, data: ReturnType<typeof useRecord
         : t("record.review.unlocksOnClose"),
     },
     billing: {
-      state: state("billing", !project.technician_info_confirmed),
-      summary: stageAtLeast(project, "paid") ? t("record.billing.paid")
+      // Sin expediente (trabajo particular) el cobro es al cliente: se abre
+      // desde el principio, por ejemplo para un anticipo (1 dic 2026).
+      state: state("billing", Boolean(project.case_id) && !project.technician_info_confirmed),
+      summary: !project.case_id && project.quote_number ? t("record.billing.customer", { quote: project.quote_number })
+        : stageAtLeast(project, "paid") ? t("record.billing.paid")
         : project.case_stage_code === "billing_in_progress"
           ? (billingSubstatus(project.case_substatus_code) ?? t("record.billingDefault"))
           : project.technician_info_confirmed ? t("record.billing.ready") : t("record.billing.unlocks"),

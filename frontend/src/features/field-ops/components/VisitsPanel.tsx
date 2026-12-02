@@ -206,9 +206,12 @@ export function CancelProjectStep({ project, canCancel, startOpen = false, onDon
         </div>
       ) : (
         <form className="acta-reason" onSubmit={(e) => { e.preventDefault(); cancelar.mutate(); }}>
-          <p className="acta-lead">
-            {t("cancel.warning")}
-          </p>
+          {/* Desde «Eliminar» el diálogo ya explica qué pasa con el expediente. */}
+          {!startOpen && (
+            <p className="acta-lead">
+              {t("cancel.warning")}
+            </p>
+          )}
           {presencia ? (
             <div className="form-error" role="alert">
               <Trans i18nKey="cancel.presence" ns="fieldOps" components={{ strong: <strong /> }}
@@ -247,7 +250,7 @@ export function CancelProjectStep({ project, canCancel, startOpen = false, onDon
             onChange={(e) => setMotivo(e.target.value)} placeholder={t("cancel.whyPlaceholder")} />
           <div className="acta-actions">
             <button type="submit" className="acta-btn is-primary" disabled={cancelar.isPending || (Boolean(presencia) && !hableConTecnico)}>
-              {cancelar.isPending ? t("cancel.canceling") : t("cancel.confirm")}
+              {cancelar.isPending ? t("cancel.canceling") : startOpen ? t("projects.delete") : t("cancel.confirm")}
             </button>
             <button type="button" className="acta-btn is-quiet" onClick={() => { setAbierto(false); onBack?.(); }}>{t("cancel.back")}</button>
           </div>

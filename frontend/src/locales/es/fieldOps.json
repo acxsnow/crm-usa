@@ -492,7 +492,8 @@
     "billing": {
       "paid": "Pagado por el programa",
       "ready": "Listo para crear el cobro",
-      "unlocks": "Se habilita al confirmar el acta"
+      "unlocks": "Se habilita al confirmar el acta",
+      "customer": "Cobro al cliente con la cotización {{quote}}"
     },
     "stage": {
       "install_scheduled": "Orden liberada",

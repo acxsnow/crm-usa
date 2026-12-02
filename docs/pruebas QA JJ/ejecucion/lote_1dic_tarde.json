@@ -1,0 +1,149 @@
+{
+ "CERRAR-PROSPECTO-COMPUTADOR": [
+  {
+   "check": "[computador] vendedor ve «Cerrar expediente…» en el formulario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sin motivo no deja confirmar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Al cerrar vuelve a /sales",
+   "ok": true,
+   "dato": "https://localhost:5173/sales"
+  },
+  {
+   "check": "[computador] El expediente quedó Cerrado con el motivo",
+   "ok": true,
+   "dato": "closed"
+  },
+  {
+   "check": "[computador] administracion ve «Cerrar expediente…» en el formulario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sin motivo no deja confirmar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Al cerrar vuelve a /cases",
+   "ok": true,
+   "dato": "https://localhost:5173/cases"
+  },
+  {
+   "check": "[computador] El expediente quedó Cerrado con el motivo",
+   "ok": true,
+   "dato": "closed"
+  }
+ ],
+ "CERRAR-PROSPECTO-CELULAR": [
+  {
+   "check": "[celular] vendedor ve «Cerrar expediente…» en el formulario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sin motivo no deja confirmar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Al cerrar vuelve a /sales",
+   "ok": true,
+   "dato": "https://localhost:5173/sales"
+  },
+  {
+   "check": "[celular] El expediente quedó Cerrado con el motivo",
+   "ok": true,
+   "dato": "closed"
+  },
+  {
+   "check": "[celular] administracion ve «Cerrar expediente…» en el formulario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sin motivo no deja confirmar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Al cerrar vuelve a /cases",
+   "ok": true,
+   "dato": "https://localhost:5173/cases"
+  },
+  {
+   "check": "[celular] El expediente quedó Cerrado con el motivo",
+   "ok": true,
+   "dato": "closed"
+  }
+ ],
+ "DESPACHO-SIN-ADMINISTRADORES": [
+  {
+   "check": "Despacho no muestra a «Demo Admin» como técnico",
+   "ok": true,
+   "dato": "['Andrés Morales', 'Carlos Ramírez', 'Diego Jiménez', 'Fernando Ortiz', 'Héctor Ruiz', 'Jorge Rojas', 'José Castillo', 'Luis Herrera', 'Manuel Navarro', 'Miguel Torres', 'Pedro Vargas', 'QA Técnico Ana', 'QA Técnico Beto', 'QA Técnico Sin Señal', 'Raúl Mendoza', 'Ricardo Silva', 'Tito Técnico', 'Toñ"
+  },
+  {
+   "check": "Despacho sí muestra técnicos",
+   "ok": true,
+   "dato": "['Andrés Morales', 'Carlos Ramírez', 'Diego Jiménez', 'Fernando Ortiz', 'Héctor Ruiz', 'Jorge Rojas', 'José Castillo', 'Luis Herrera', 'Manuel Navarro', 'Miguel Torres', 'Pedro Vargas', 'QA Técnico Ana', 'QA Técnico Beto', 'QA Técnico Sin Señal', 'Raúl Mendoza', 'Ricardo Silva', 'Tito Técnico', 'Toñ"
+  }
+ ],
+ "OBRA-DE-COTIZACION": [
+  {
+   "check": "El listado muestra el número de la cotización",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El acta dice la cotización en vez de «Sin expediente»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El paso se llama «Cobro», no «Cobro al programa»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "«Cobro al cliente» enlaza a la cotización",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "ELIMINAR-OBRA": [
+  {
+   "check": "El diálogo dice «Eliminar» y no habla del expediente en una obra sin él",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "La obra eliminada (COT-2026-0009) sale del listado",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "NO-REQUIERE-INSPECCION": [
+  {
+   "check": "Se agendaron dos inspecciones para la prueba",
+   "ok": true,
+   "dato": "2"
+  },
+  {
+   "check": "[computador] Sale de «Por hacer»",
+   "ok": true,
+   "dato": "2 → 1"
+  },
+  {
+   "check": "[celular] Sale de «Por hacer»",
+   "ok": true,
+   "dato": "1 → 0"
+  }
+ ]
+}

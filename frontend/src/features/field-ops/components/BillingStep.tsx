@@ -39,8 +39,9 @@ export function BillingStep({ project, canCreate, canRead, canUploadPermit = fal
   });
 
   if (!canRead) return <p className="acta-empty">{t("billing.officeOnly")}</p>;
-  if (errorElegibilidad) return <p className="form-error">{apiErrorMessage(errorElegibilidad)}</p>;
-  if (!elegibilidad) return <p className="acta-empty">{t("billing.loadingPrograms")}</p>;
+  // El cobro al cliente no espera a los programas (trabajo particular).
+  if (errorElegibilidad) return <div className="acta-body"><CustomerBilling project={project} /><p className="form-error">{apiErrorMessage(errorElegibilidad)}</p></div>;
+  if (!elegibilidad) return <div className="acta-body"><CustomerBilling project={project} /><p className="acta-empty">{t("billing.loadingPrograms")}</p></div>;
 
   const vivos = (cobros ?? []).filter((c) => c.status !== "withdrawn");
   const sinCobro = elegibilidad.programs.filter((p) => !p.claim_id);
