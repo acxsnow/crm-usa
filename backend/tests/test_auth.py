@@ -121,7 +121,7 @@ async def test_password_reset_full_flow(app_client, db, active_admin_user):
     # so we validate the negative path: an invalid token is rejected.
     resp = await app_client.post(
         "/api/v1/auth/password-reset/confirm",
-        json={"token": "not-a-real-token", "new_password": "BrandNewPassword123"},
+        json={"token": "not-a-real-token", "new_password": "BrandNewPassword123!"},
     )
     assert resp.status_code == 400
 
@@ -234,7 +234,7 @@ async def test_password_reset_confirm_revokes_all_sessions(app_client, active_ad
     raw_token = reset_link.split("token=")[1]
 
     resp = await app_client.post(
-        "/api/v1/auth/password-reset/confirm", json={"token": raw_token, "new_password": "BrandNewPassword123"},
+        "/api/v1/auth/password-reset/confirm", json={"token": raw_token, "new_password": "BrandNewPassword123!"},
     )
     assert resp.status_code == 200
 
@@ -245,7 +245,7 @@ async def test_password_reset_confirm_revokes_all_sessions(app_client, active_ad
 
     # The new password works.
     resp = await app_client.post(
-        "/api/v1/auth/login", json={"email": "admin@acme-demo.com", "password": "BrandNewPassword123"},
+        "/api/v1/auth/login", json={"email": "admin@acme-demo.com", "password": "BrandNewPassword123!"},
     )
     assert resp.status_code == 200
 

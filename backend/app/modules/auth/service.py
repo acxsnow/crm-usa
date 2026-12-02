@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.password_policy import ensure_strong_password
 from app.core.security import (
     create_jwt_token,
     decode_jwt_token,
@@ -164,6 +165,7 @@ async def request_password_reset(db: AsyncSession, email: str, ip_address: str |
 
 
 async def confirm_password_reset(db: AsyncSession, raw_token: str, new_password: str) -> None:
+    ensure_strong_password(new_password)
     token_hash = hash_token(raw_token)
     result = await db.execute(
         select(PasswordResetToken).where(PasswordResetToken.token_hash == token_hash)
@@ -203,6 +205,7 @@ async def confirm_password_reset(db: AsyncSession, raw_token: str, new_password:
 
 
 async def accept_invitation(db: AsyncSession, raw_token: str, password: str) -> User:
+    ensure_strong_password(password)
     token_hash = hash_token(raw_token)
     result = await db.execute(select(Invitation).where(Invitation.token_hash == token_hash))
     invitation = result.scalar_one_or_none()

@@ -83,7 +83,7 @@ async def test_clave_corta_usuario_ajeno_o_inactivo(app_client, db, active_admin
     admin = await _login(app_client, active_admin_user.email)
     corta = await app_client.post(f"/api/v1/users/{active_technician_user.id}/password",
                                   headers=admin, json={"new_password": "corta"})
-    assert corta.status_code == 422
+    assert corta.status_code == 400 and corta.json()["code"] == "weak_password", corta.text
     ajeno = await app_client.post(f"/api/v1/users/{uuid.uuid4()}/password",
                                   headers=admin, json={"new_password": NUEVA})
     assert ajeno.status_code == 404

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { apiClient } from "@/lib/apiClient";
-import { PasswordInput } from "@/components/PasswordInput";
+import { NewPasswordFields, newPasswordReady } from "@/components/NewPasswordFields";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
@@ -18,20 +18,17 @@ export function ResetPasswordPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
-    if (password.length < 12) {
-      setError(t("reset.tooShort"));
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError(t("reset.mismatch"));
+    if (!newPasswordReady(password, confirmPassword)) {
+      setError(password === confirmPassword ? t("common:password.weak") : t("reset.mismatch"));
       return;
     }
     setIsSubmitting(true);
     try {
       await apiClient.post("/auth/password-reset/confirm", { token, new_password: password });
       setSuccess(true);
-    } catch {
-      setError(t("reset.invalidLink"));
+    } catch (err) {
+      const data = (err as { response?: { data?: { code?: string; detail?: string } } })?.response?.data;
+      setError(data?.code === "weak_password" && data.detail ? data.detail : t("reset.invalidLink"));
     } finally {
       setIsSubmitting(false);
     }
@@ -48,16 +45,11 @@ export function ResetPasswordPage() {
           </p>
         ) : (
           <>
-            <label>
-              {t("reset.newPassword")}
-              <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required minLength={12} />
-            </label>
-            <label>
-              {t("reset.confirm")}
-              <PasswordInput value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required minLength={12} />
-            </label>
+            <NewPasswordFields password={password} confirm={confirmPassword}
+              onPassword={setPassword} onConfirm={setConfirmPassword}
+              label={t("reset.newPassword")} confirmLabel={t("reset.confirm")} />
             {error && <p className="form-error">{error}</p>}
-            <button type="submit" disabled={isSubmitting || !token}>
+            <button type="submit" disabled={isSubmitting || !token || !newPasswordReady(password, confirmPassword)}>
               {isSubmitting ? t("common:status.saving") : t("reset.save")}
             </button>
           </>

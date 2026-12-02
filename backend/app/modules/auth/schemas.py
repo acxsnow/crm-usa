@@ -20,12 +20,12 @@ class PasswordResetRequestSchema(BaseModel):
 
 class PasswordResetConfirmSchema(BaseModel):
     token: str
-    new_password: str = Field(min_length=12)
+    new_password: str = Field(min_length=1, max_length=128)  # reglas: core/password_policy
 
 
 class InvitationAcceptSchema(BaseModel):
     token: str
-    password: str = Field(min_length=12)
+    password: str = Field(min_length=1, max_length=128)  # reglas: core/password_policy
 
 
 class CurrentUserResponse(BaseModel):

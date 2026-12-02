@@ -1,0 +1,140 @@
+{
+ "ACTIVAR-CUENTA-COMPUTADOR": [
+  {
+   "check": "[computador] Dos campos: contraseña y repetirla",
+   "ok": true,
+   "dato": "2"
+  },
+  {
+   "check": "[computador] Ojo en los dos campos",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Se ven las 5 reglas",
+   "ok": true,
+   "dato": "['○\\nAl menos 12 caracteres\\n(falta)', '○\\nUna letra mayúscula\\n(falta)', '○\\nUna letra minúscula\\n(falta)', '○\\nUn número\\n(falta)', '○\\nUn carácter especial (por ejemplo ! # $ % *)\\n(falta)']"
+  },
+  {
+   "check": "[computador] Sin escribir, el botón está apagado",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] «clave» solo cumple minúscula",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] «ClaveSegura2026!» cumple las 5",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Si no coinciden lo dice y no deja",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] El ojo muestra lo escrito",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Al coincidir lo dice y habilita",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Activa la cuenta y va al ingreso",
+   "ok": true,
+   "dato": "https://localhost:5173/login"
+  },
+  {
+   "check": "[computador] Sin desborde horizontal",
+   "ok": true,
+   "dato": "1280"
+  }
+ ],
+ "ACTIVAR-CUENTA-CELULAR": [
+  {
+   "check": "[celular] Dos campos: contraseña y repetirla",
+   "ok": true,
+   "dato": "2"
+  },
+  {
+   "check": "[celular] Ojo en los dos campos",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Se ven las 5 reglas",
+   "ok": true,
+   "dato": "['○\\nAl menos 12 caracteres\\n(falta)', '○\\nUna letra mayúscula\\n(falta)', '○\\nUna letra minúscula\\n(falta)', '○\\nUn número\\n(falta)', '○\\nUn carácter especial (por ejemplo ! # $ % *)\\n(falta)']"
+  },
+  {
+   "check": "[celular] Sin escribir, el botón está apagado",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] «clave» solo cumple minúscula",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] «ClaveSegura2026!» cumple las 5",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Si no coinciden lo dice y no deja",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] El ojo muestra lo escrito",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Al coincidir lo dice y habilita",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Activa la cuenta y va al ingreso",
+   "ok": true,
+   "dato": "https://localhost:5173/login"
+  },
+  {
+   "check": "[celular] Sin desborde horizontal",
+   "ok": true,
+   "dato": "390"
+  }
+ ],
+ "CAMBIAR-CLAVE-ADMINISTRACION": [
+  {
+   "check": "El panel muestra las reglas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El panel tiene el ojo en los dos campos",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin carácter especial no deja guardar",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "SERVIDOR": [
+  {
+   "check": "El servidor rechaza la débil con weak_password",
+   "ok": true,
+   "dato": "{\"detail\":\"The password must have at least 12 characters, an uppercase letter, a lowercase letter, a number and a special character.\",\"code\":\"weak_password\",\"request_id\":\"de2ccc16-d4cc-4ff3-89ec-c2efdbbc7637\"}"
+  }
+ ]
+}

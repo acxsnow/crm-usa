@@ -97,7 +97,7 @@ async def regenerate_invitation_link(
 
 
 class UserPasswordSet(BaseModel):
-    new_password: str = Field(min_length=12, max_length=128)
+    new_password: str = Field(min_length=1, max_length=128)  # reglas: core/password_policy
 
 
 @router.post("/{user_id}/password", status_code=204)

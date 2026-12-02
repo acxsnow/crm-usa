@@ -52,7 +52,21 @@
   },
   "password": {
     "show": "Mostrar contraseña",
-    "hide": "Ocultar contraseña"
+    "hide": "Ocultar contraseña",
+    "new": "Contraseña",
+    "confirm": "Repite la contraseña",
+    "match": "Las contraseñas coinciden.",
+    "noMatch": "Las contraseñas no coinciden.",
+    "ruleOk": "(cumple)",
+    "ruleMissing": "(falta)",
+    "rules": {
+      "length": "Al menos {{min}} caracteres",
+      "upper": "Una letra mayúscula",
+      "lower": "Una letra minúscula",
+      "number": "Un número",
+      "special": "Un carácter especial (por ejemplo ! # $ % *)"
+    },
+    "weak": "La contraseña no cumple todas las reglas."
   },
   "consent": {
     "version": "Versión {{version}} · {{language}}",
