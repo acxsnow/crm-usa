@@ -1,0 +1,106 @@
+{
+ "CAMBIAR-CLAVE-COMPUTADOR": [
+  {
+   "check": "[computador] Administración no ve invitar ni desactivar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Administración ve «Cambiar contraseña»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Clave corta: avisa y no guarda",
+   "ok": true,
+   "dato": "New password for Luis Herrera. Type it twice. They'll be signed out of every session and sign in with this one; they get an email saying their password changed.\n\nShow\n\nThe password must be at least 12 characters.\n\nSave password\nClose"
+  },
+  {
+   "check": "[computador] Si no coinciden, avisa",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Confirma el cambio",
+   "ok": true,
+   "dato": "New password for Luis Herrera. Type it twice. They'll be signed out of every session and sign in with this one; they get an email saying their password changed.\n\nShow\n\nDone: Luis Herrera now signs in with the new password.\n\nSave password\nClose"
+  },
+  {
+   "check": "[computador] Luis entra con la contraseña nueva",
+   "ok": true,
+   "dato": "https://localhost:5173/"
+  },
+  {
+   "check": "[computador] Administración no ve invitar ni desactivar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Administración ve «Cambiar contraseña»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Confirma el cambio",
+   "ok": true,
+   "dato": "New password for Luis Herrera. Type it twice. They'll be signed out of every session and sign in with this one; they get an email saying their password changed.\n\nShow\n\nDone: Luis Herrera now signs in with the new password.\n\nSave password\nClose"
+  }
+ ],
+ "CAMBIAR-CLAVE-CELULAR": [
+  {
+   "check": "[celular] Administración no ve invitar ni desactivar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Administración ve «Cambiar contraseña»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Clave corta: avisa y no guarda",
+   "ok": true,
+   "dato": "New password for Luis Herrera. Type it twice. They'll be signed out of every session and sign in with this one; they get an email saying their password changed.\n\nShow\n\nThe password must be at least 12 characters.\n\nSave password\nClose"
+  },
+  {
+   "check": "[celular] Si no coinciden, avisa",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Confirma el cambio",
+   "ok": true,
+   "dato": "New password for Luis Herrera. Type it twice. They'll be signed out of every session and sign in with this one; they get an email saying their password changed.\n\nShow\n\nDone: Luis Herrera now signs in with the new password.\n\nSave password\nClose"
+  },
+  {
+   "check": "[celular] Luis entra con la contraseña nueva",
+   "ok": true,
+   "dato": "https://localhost:5173/"
+  },
+  {
+   "check": "[celular] Administración no ve invitar ni desactivar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Administración ve «Cambiar contraseña»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Confirma el cambio",
+   "ok": true,
+   "dato": "New password for Luis Herrera. Type it twice. They'll be signed out of every session and sign in with this one; they get an email saying their password changed.\n\nShow\n\nDone: Luis Herrera now signs in with the new password.\n\nSave password\nClose"
+  },
+  {
+   "check": "Administración no ve «Cambiar contraseña» en un Administrador",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El vendedor no tiene «Cambiar contraseña»",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

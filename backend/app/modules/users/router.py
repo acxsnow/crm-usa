@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,7 +34,7 @@ async def list_users(
     # Listar no es administrar: `users.read` basta para ver quién es quién
     # (asignar vendedores a una zona, filtros por persona). Invitar, activar,
     # desactivar, cambiar rol y editar siguen exigiendo `users.manage`.
-    current_user: User = Depends(require_any_permission("users.read", "users.manage")),
+    current_user: User = Depends(require_any_permission("users.read", "users.manage", "users.set_password")),
     q: str | None = Query(None),
     status_filter: UserStatus | None = Query(None, alias="status"),
     role: str | None = Query(None),
@@ -94,6 +94,24 @@ async def regenerate_invitation_link(
     """Enlace nuevo para quien no ha entrado: apaga los anteriores."""
     return InvitationLinkResponse(invite_link=await users_service.regenerate_invitation_link(
         db, organization_id=organization_id, actor=current_user, user_id=user_id))
+
+
+class UserPasswordSet(BaseModel):
+    new_password: str = Field(min_length=12, max_length=128)
+
+
+@router.post("/{user_id}/password", status_code=204)
+async def set_user_password(
+    user_id: uuid.UUID,
+    payload: UserPasswordSet,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("users.set_password")),
+):
+    """Contraseña nueva para otra persona, sin enlace (1 dic 2026)."""
+    await users_service.set_user_password(db, organization_id=organization_id, actor=current_user,
+                                          user_id=user_id, new_password=payload.new_password)
+    return Response(status_code=204)
 
 
 @router.post("", response_model=InvitedUserResponse, status_code=201)

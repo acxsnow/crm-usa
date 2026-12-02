@@ -167,6 +167,44 @@ async def regenerate_invitation_link(db: AsyncSession, *, organization_id: uuid.
     return _invite_link(raw_token)
 
 
+async def set_user_password(db: AsyncSession, *, organization_id: uuid.UUID, actor: User,
+                            user_id: uuid.UUID, new_password: str) -> None:
+    """Quien tiene `users.set_password` (Administrador y Administración, pedido
+    del cliente del 1 dic 2026) le pone contraseña nueva a cualquier persona
+    activa de su organización, sin enlace ni correo, menos a un Administrador
+    si no lo es. Cierra todas las sesiones
+    de esa persona, queda en la auditoría (sin la contraseña) y se le avisa por
+    correo que su contraseña cambió."""
+    from app.core.security import hash_password
+
+    user = (await db.execute(select(User).where(User.id == user_id, User.organization_id == organization_id))
+            ).scalar_one_or_none()
+    if user is None:
+        raise NotFoundError("El usuario no existe.", code="user_not_found")
+    if user.status != UserStatus.active:
+        raise ConflictError("Solo a personas activas; a quien no ha entrado se le genera un enlace de "
+                            "invitación nuevo.", code="user_not_active")
+    # La de un Administrador solo la cambia otro Administrador: si no,
+    # Administración podría tomarse la cuenta que controla todo.
+    codes = [c for c in (await db.execute(select(Role.code).join(UserRole, UserRole.role_id == Role.id)
+                                          .where(UserRole.user_id == user.id))).scalars()]
+    if "organization_admin" in codes and not actor.is_platform_super_admin:
+        es_admin = (await db.execute(select(func.count(UserRole.id)).join(Role, Role.id == UserRole.role_id)
+                                     .where(UserRole.user_id == actor.id, Role.code == "organization_admin"))
+                    ).scalar_one()
+        if not es_admin:
+            raise ForbiddenError("Solo un Administrador puede cambiar la contraseña de otro Administrador.",
+                                 code="cannot_change_admin_password")
+    user.password_hash = hash_password(new_password)
+    user.token_version += 1
+    await record_audit_event(db, organization_id=organization_id, actor_user_id=actor.id,
+                             action="users.password_set", entity_type="User", entity_id=str(user.id),
+                             after_data={"email": user.email})
+    await db.commit()
+    with use_locale(user.language):
+        await send_email(to=user.email_display, template="password_changed", context={})
+
+
 async def set_user_active_state(
     db: AsyncSession, *, organization_id: uuid.UUID, user_id: uuid.UUID, actor: User, active: bool
 ) -> User:

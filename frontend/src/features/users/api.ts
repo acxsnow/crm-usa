@@ -53,6 +53,11 @@ export async function getUserProfile(userId: string): Promise<UserProfile> {
 }
 
 /** Enlace nuevo de invitación para quien no ha entrado; apaga los anteriores. */
+/** Contraseña nueva para otra persona, sin enlace (permiso `users.set_password`). */
+export async function setUserPassword(userId: string, newPassword: string): Promise<void> {
+  await apiClient.post(`/users/${userId}/password`, { new_password: newPassword });
+}
+
 export async function regenerateInvitationLink(userId: string): Promise<string> {
   const res = await apiClient.post<{ invite_link: string }>(`/users/${userId}/invitation-link`, {});
   return res.data.invite_link;

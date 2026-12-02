@@ -261,7 +261,7 @@ const NAV_GROUPS: NavGroup[] = [
         icon: "⚙",
         permission: "programs.manage",
       },
-      { labelKey: "items.users", to: "/users", icon: "♧", permission: "users.manage" },
+      { labelKey: "items.users", to: "/users", icon: "♧", permission: ["users.manage", "users.set_password"] },
       { labelKey: "items.roles", to: "/roles", icon: "⚿", permission: "roles.manage" },
       { labelKey: "items.quickbooks", to: "/quickbooks", icon: "◈", permission: "quickbooks.manage" },
       { labelKey: "items.audit", to: "/audit-log", icon: "◷", permission: "audit.read" },
