@@ -1131,6 +1131,7 @@ button {
   color: var(--red-dark);
   text-decoration: underline;
 }
+.link-button.is-danger { color: var(--red-dark, #b42318); }
 
 .plain-list {
   list-style: none;

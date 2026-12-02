@@ -27,7 +27,7 @@ export interface ElectricalInspection {
   technician_user_id: string;
   technician_name: string | null;
   scheduled_date: string;
-  status: "scheduled" | "done" | "cancelled";
+  status: "scheduled" | "done" | "cancelled" | "not_required";
   status_label: string;
   notes: string | null;
   panel_amperage: string | null;
@@ -215,6 +215,12 @@ export function ElectricalInspectionsPage() {
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const verExpediente = hasPermission("cases.review");
+  // La casa no necesita la visita (1 dic 2026): sale de «Por hacer».
+  const puedeDespachar = hasPermission("dispatch.manage");
+  const noRequiere = useMutation({
+    mutationFn: (id: string) => apiClient.post(`/electrical-inspections/${id}/not-required`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["electrical-inspections"] }),
+  });
   const [estado, setEstado] = useState("scheduled");
   const [abierta, setAbierta] = useState<string | null>(null);
   const { data, isLoading } = useQuery({
@@ -233,7 +239,7 @@ export function ElectricalInspectionsPage() {
       <div className="notices-toolbar">
         <select aria-label={t("electrical.statusAria")} value={estado} onChange={(e) => setEstado(e.target.value)}>
           <option value="scheduled">{t("electrical.toDo")}</option><option value="done">{t("electrical.donePlural")}</option>
-          <option value="cancelled">{t("electrical.canceledPlural")}</option><option value="">{t("electrical.allPlural")}</option>
+          <option value="cancelled">{t("electrical.canceledPlural")}</option><option value="not_required">{t("electrical.notRequiredPlural")}</option><option value="">{t("electrical.allPlural")}</option>
         </select>
       </div>
       {isLoading && <p className="acta-empty">{t("electrical.loading")}</p>}
@@ -255,12 +261,18 @@ export function ElectricalInspectionsPage() {
             {i.notes && <p className="review-hint">{i.notes}</p>}
             {i.status === "done" && <Resultado ins={i} />}
             {i.status === "cancelled" && <p className="review-hint">{t("electrical.canceledReason", { reason: i.cancel_reason })}</p>}
-            {i.status !== "cancelled" && (abierta === i.id
+            {i.status === "not_required" && i.cancel_reason && <p className="review-hint">{i.cancel_reason}</p>}
+            {i.status !== "cancelled" && i.status !== "not_required" && (abierta === i.id
               ? <ResultForm ins={i} onDone={() => { setAbierta(null); void qc.invalidateQueries({ queryKey: ["electrical-inspections"] }); }} />
               : (
                 <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
                   <button type="button" className="acta-btn is-primary" onClick={() => setAbierta(i.id)}>
                     {i.status === "done" ? t("electrical.fixResult") : t("electrical.recordResult")}</button>
+                  {i.status === "scheduled" && puedeDespachar && (
+                    <button type="button" className="acta-btn is-quiet" disabled={noRequiere.isPending}
+                      onClick={() => { if (window.confirm(t("electrical.notRequiredConfirm"))) noRequiere.mutate(i.id); }}>
+                      {t("electrical.notRequired")}</button>
+                  )}
                   {verExpediente && <Link className="acta-btn is-quiet" to={`/cases/${i.case_id}/review`}>{t("electrical.viewProject")}</Link>}
                 </div>
               ))}

@@ -200,7 +200,9 @@
     "continueAnyway": "Continue without them ›",
     "previous": "‹ Previous",
     "saveAndReview": "Save and review",
-    "saveAndContinue": "Save and continue"
+    "saveAndContinue": "Save and continue",
+    "closeHint": "Was this door logged by mistake, or did the customer drop out? Close it with the reason; it stays in the history and leaves the board.",
+    "closed": "Project closed."
   },
   "choose": {
     "noProgramForm": "This project has no program or form: it was created before program forms or another way.",

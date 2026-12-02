@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
@@ -17,6 +17,7 @@ import { toast } from "@/lib/toast";
 import { formatDateTime } from "@/lib/format";
 import { useGeolocation } from "@/lib/useGeolocation";
 import { CasePrograms } from "./CasePrograms";
+import { CloseCase } from "./CloseCase";
 import type { Evaluation } from "@/types/programs";
 import {
   acceptTerms,
@@ -239,6 +240,10 @@ export function CaseFormPage() {
           {form.manual_editable && <p className="acta-note">{t("form.manualImported")}</p>}
         </header>
 
+        {/* La puerta se abrió por error o no siguió: el vendedor (el suyo) o
+            Administración lo cierran con motivo sin salir del formulario. */}
+        {c.stage_code === "new_prospect" && <CloseProspect caseId={caseId!} />}
+
         <ol className="preview-steps sales-steps">
           {evaluacion.steps.map((s, n) => { const listo = s.complete && !sinGuardar.has(s.code); return (
             <li key={s.code}>
@@ -315,6 +320,22 @@ export function CaseFormPage() {
   );
 }
 
+/**
+ * Cerrar un «Nuevo prospecto» con motivo sin salir de la pantalla (1 dic 2026):
+ * la puerta se registró por error o el cliente no siguió. Lo ve el vendedor
+ * (el suyo) y Administración, con o sin programa elegido.
+ */
+function CloseProspect({ caseId }: { caseId: string }) {
+  const { t } = useTranslation("sales");
+  const { hasPermission } = useAuth();
+  const navigate = useNavigate();
+  if (!hasPermission("cases.close_admin") && !hasPermission("cases.create")) return null;
+  return (
+    <CloseCase caseId={caseId} hint={t("form.closeHint")}
+      onDone={() => { toast(t("form.closed")); navigate(hasPermission("cases.read_all") ? "/cases" : "/sales"); }} />
+  );
+}
+
 function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void }) {
   const { t } = useTranslation("sales");
   const { hasPermission } = useAuth();
@@ -351,6 +372,7 @@ function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void 
           <h1 className="acta-title">{c.address_street ?? c.case_number}</h1>
           <p className="acta-lead">{c.case_number} · {t("choose.newLead")}</p>
           <p className="acta-empty">{t("choose.notChosen")}</p>
+          <CloseProspect caseId={caseId} />
         </article>
       </div>
     );
@@ -374,6 +396,7 @@ function ChooseProgram({ caseId, onDone }: { caseId: string; onDone: () => void 
             </button>
           ))}
         </div>
+        <CloseProspect caseId={caseId} />
       </article>
     </div>
   );

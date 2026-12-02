@@ -47,7 +47,11 @@
     "backLabel": "Proyectos",
     "title": "Proyectos",
     "subtitle": "Cada expediente aprobado crea su proyecto de instalación: permiso, instalación, acta y cobro.",
-    "empty": "Sin proyectos para mostrar."
+    "empty": "Sin proyectos para mostrar.",
+    "delete": "Eliminar",
+    "deleteTitle": "Eliminar la obra «{{title}}»",
+    "deleteHint": "Sale del listado y no se borra nada: queda como cancelada con su motivo y se ve filtrando por «Cancelado».",
+    "deleteHintCase": "Sale del listado y no se borra nada: queda como cancelada con su motivo, y su expediente pasa a «Cerrado» con ese mismo motivo."
   },
   "status": {
     "planning": "Por agendar",
@@ -232,7 +236,10 @@
     "canceledReason": "Cancelada: {{reason}}",
     "fixResult": "Corregir resultado",
     "recordResult": "Registrar resultado",
-    "viewProject": "Ver expediente"
+    "viewProject": "Ver expediente",
+    "notRequired": "No requiere inspección",
+    "notRequiredPlural": "No requieren inspección",
+    "notRequiredConfirm": "¿Marcar esta inspección como no requerida? Sale de «Por hacer»."
   },
   "detail": {
     "loading": "Cargando...",
@@ -254,7 +261,7 @@
       "close": "Cierre de la instalación",
       "review": "Confirmación de Administración",
       "inspection": "Inspección municipal",
-      "billing": "Cobro al programa"
+      "billing": "Cobro"
     },
     "materialsHeading": "Materiales de la orden",
     "annexAria": "Anexos del acta",
@@ -294,7 +301,10 @@
     "permitMissing": "<strong>Falta subir el permiso cerrado.</strong> No frena el cobro, pero súbelo siempre antes de radicarlo.",
     "uploading": "Subiendo…",
     "uploadAnother": "Subir otra foto",
-    "uploadPermit": "Subir el permiso cerrado"
+    "uploadPermit": "Subir el permiso cerrado",
+    "customerHeading": "Cobro al cliente",
+    "customerNone": "Esta obra no tiene cotización.",
+    "customerHint": "Abre la cotización para emitir la factura, mandarle al cliente el enlace de pago o registrar lo que pagó."
   },
   "checklist": {
     "defaultSection": "Checklist",
@@ -482,7 +492,8 @@
     "billing": {
       "paid": "Pagado por el programa",
       "ready": "Listo para crear el cobro",
-      "unlocks": "Se habilita al confirmar el acta"
+      "unlocks": "Se habilita al confirmar el acta",
+      "customer": "Cobro al cliente con la cotización {{quote}}"
     },
     "stage": {
       "install_scheduled": "Orden liberada",
@@ -501,7 +512,8 @@
       "equipmentRecorded": "Equipo instalado registrado ({{name}})",
       "recordEquipment": "Registrar al menos un equipo instalado (marca, modelo y serial)",
       "saveList": "Guardar la lista de equipos instalados"
-    }
+    },
+    "quote": "Cotización"
   },
   "materials": {
     "status": {

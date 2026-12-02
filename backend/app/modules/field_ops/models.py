@@ -102,6 +102,13 @@ class Project(UUIDPKMixin, TimestampMixin, OrgScopedMixin, PropertyAddressMixin,
         "ProjectCrewMember", lazy="selectin", viewonly=True
     )
 
+    # Las cotizaciones de la obra: la que la hizo nacer (trabajo particular)
+    # le da su identificador cuando no hay expediente (1 dic 2026).
+    quotes: Mapped[list["Quote"]] = relationship(
+        "Quote", primaryjoin="Quote.project_id == Project.id", foreign_keys="Quote.project_id",
+        lazy="selectin", viewonly=True, order_by="Quote.created_at",
+    )
+
     @property
     def helper_user_ids(self) -> list[uuid.UUID]:
         return [m.user_id for m in self.crew]
@@ -125,6 +132,21 @@ class Project(UUIDPKMixin, TimestampMixin, OrgScopedMixin, PropertyAddressMixin,
     @property
     def case_number(self) -> str | None:
         return self.case.case_number if self.case else None
+
+    @property
+    def _source_quote(self):
+        aceptadas = [q for q in self.quotes if q.status == "accepted"]
+        return (aceptadas or self.quotes or [None])[0]
+
+    @property
+    def quote_id(self) -> uuid.UUID | None:
+        q = self._source_quote
+        return q.id if q else None
+
+    @property
+    def quote_number(self) -> str | None:
+        q = self._source_quote
+        return q.quote_number if q else None
 
     @property
     def case_stage_code(self) -> str | None:

@@ -14,6 +14,9 @@ import {
   useRefreshBilling,
 } from "@/features/billing/billingApi";
 import { listProjectEvidence, uploadClosedPermit } from "@/features/field-ops/api";
+import { useAuth } from "@/features/auth/AuthContext";
+import { fetchPage } from "@/lib/pagination";
+import type { Quote } from "@/types/billing";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { CLAIM_STATUS_LABELS, type EligibleProgram } from "@/types/billing";
 import type { Project } from "@/types/fieldOps";
@@ -36,8 +39,9 @@ export function BillingStep({ project, canCreate, canRead, canUploadPermit = fal
   });
 
   if (!canRead) return <p className="acta-empty">{t("billing.officeOnly")}</p>;
-  if (errorElegibilidad) return <p className="form-error">{apiErrorMessage(errorElegibilidad)}</p>;
-  if (!elegibilidad) return <p className="acta-empty">{t("billing.loadingPrograms")}</p>;
+  // El cobro al cliente no espera a los programas (trabajo particular).
+  if (errorElegibilidad) return <div className="acta-body"><CustomerBilling project={project} /><p className="form-error">{apiErrorMessage(errorElegibilidad)}</p></div>;
+  if (!elegibilidad) return <div className="acta-body"><CustomerBilling project={project} /><p className="acta-empty">{t("billing.loadingPrograms")}</p></div>;
 
   const vivos = (cobros ?? []).filter((c) => c.status !== "withdrawn");
   const sinCobro = elegibilidad.programs.filter((p) => !p.claim_id);
@@ -51,6 +55,8 @@ export function BillingStep({ project, canCreate, canRead, canUploadPermit = fal
       </p>
 
       {project.case_id && <ClosedPermit projectId={project.id} canUpload={canUploadPermit} />}
+
+      <CustomerBilling project={project} />
 
       {vivos.length > 0 && (
         <>
@@ -88,6 +94,43 @@ export function BillingStep({ project, canCreate, canRead, canUploadPermit = fal
         <p className="info-banner">{t("billing.waitConfirm")}</p>
       )}
     </div>
+  );
+}
+
+/**
+ * Cobro al cliente (1 dic 2026): la obra que nace de una cotización se le cobra
+ * al cliente, no a un programa. Al aceptar la cotización ya nació su factura;
+ * emitirla, mandar el enlace de pago y registrar pagos se hace en la cotización.
+ */
+function CustomerBilling({ project }: { project: Project }) {
+  const { t } = useTranslation("fieldOps");
+  const puede = useAuth().hasPermission("quotes.manage");
+  const { data } = useQuery({
+    queryKey: ["quotes", "project", project.id],
+    queryFn: () => fetchPage<Quote>("/billing/quotes", 1, 20, { project_id: project.id }),
+    enabled: puede,
+  });
+  const cotizaciones = data?.items ?? [];
+  if (!puede || (project.case_id && cotizaciones.length === 0)) return null;
+  return (
+    <>
+      <h4 className="acta-section-title">{t("billing.customerHeading")}</h4>
+      {cotizaciones.length === 0 ? <p className="acta-empty">{t("billing.customerNone")}</p> : (
+        <ul className="billing-claim-list">
+          {cotizaciones.map((q) => (
+            <li key={q.id}>
+              <Link to={`/invoices/quotes/${q.id}`} className="billing-claim-row">
+                <span className="billing-claim-program">{q.quote_number}{q.title ? ` · ${q.title}` : ""}</span>
+                <span className="billing-amount">{money(q.total)}</span>
+                <span className={`billing-chip is-${q.status}`}>{q.status_label}</span>
+                <span className="billing-claim-go" aria-hidden="true">›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {cotizaciones.some((q) => q.status === "accepted") && <p className="review-hint">{t("billing.customerHint")}</p>}
+    </>
   );
 }
 

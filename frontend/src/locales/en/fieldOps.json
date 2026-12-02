@@ -47,7 +47,11 @@
     "backLabel": "Jobs",
     "title": "Jobs",
     "subtitle": "Each approved project creates its installation job: permit, installation, completion certificate and rebate claim.",
-    "empty": "No jobs to show."
+    "empty": "No jobs to show.",
+    "delete": "Delete",
+    "deleteTitle": "Delete the job “{{title}}”",
+    "deleteHint": "It leaves the list and nothing is erased: it stays cancelled with its reason and shows up when you filter by “Cancelled”.",
+    "deleteHintCase": "It leaves the list and nothing is erased: it stays cancelled with its reason, and its project moves to “Closed” with that same reason."
   },
   "status": {
     "planning": "To schedule",
@@ -232,7 +236,10 @@
     "canceledReason": "Canceled: {{reason}}",
     "fixResult": "Fix result",
     "recordResult": "Record result",
-    "viewProject": "View project"
+    "viewProject": "View project",
+    "notRequired": "Inspection not required",
+    "notRequiredPlural": "Not required",
+    "notRequiredConfirm": "Mark this inspection as not required? It leaves “To do”."
   },
   "detail": {
     "loading": "Loading...",
@@ -254,7 +261,7 @@
       "close": "Close the installation",
       "review": "Office confirmation",
       "inspection": "Municipal inspection",
-      "billing": "Rebate claim"
+      "billing": "Billing"
     },
     "materialsHeading": "Order materials",
     "annexAria": "Completion certificate attachments",
@@ -294,7 +301,10 @@
     "permitMissing": "<strong>The closed permit hasn't been uploaded.</strong> It doesn't block the claim, but always upload it before filing.",
     "uploading": "Uploading…",
     "uploadAnother": "Upload another photo",
-    "uploadPermit": "Upload the closed permit"
+    "uploadPermit": "Upload the closed permit",
+    "customerHeading": "Customer billing",
+    "customerNone": "This job has no estimate.",
+    "customerHint": "Open the estimate to issue the invoice, send the customer the payment link or record what they paid."
   },
   "checklist": {
     "defaultSection": "Checklist",
@@ -482,7 +492,8 @@
     "billing": {
       "paid": "Paid by the program",
       "ready": "Ready to create the rebate claim",
-      "unlocks": "Unlocks when the certificate is confirmed"
+      "unlocks": "Unlocks when the certificate is confirmed",
+      "customer": "Customer billing on estimate {{quote}}"
     },
     "stage": {
       "install_scheduled": "Order released",
@@ -501,7 +512,8 @@
       "equipmentRecorded": "Installed equipment recorded ({{name}})",
       "recordEquipment": "Record at least one installed piece of equipment (make, model and serial number)",
       "saveList": "Save the list of installed equipment"
-    }
+    },
+    "quote": "Estimate"
   },
   "materials": {
     "status": {

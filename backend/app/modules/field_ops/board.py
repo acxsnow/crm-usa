@@ -7,7 +7,8 @@ Solo lee. Mover o asignar una obra usa la ruta de siempre
 instalar, las salidas de bodega siguen al técnico y un horario que se cruza con
 otra obra pide confirmación. Las obras que chocan salen con `conflict`.
 """
-from collections import defaultdict
+import uuid
+from collections import defaultdict, namedtuple
 from datetime import date, timedelta
 
 from sqlalchemy import select
@@ -16,10 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.field_ops.clock import org_today
 from app.modules.field_ops.installation import CLOSED_STATUSES, days_late, list_installers
 from app.modules.field_ops.models import Project, ProjectStatus
+from app.modules.users.models import User
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import InvalidInputError
 
 MAX_DAYS = 31
+_Fila = namedtuple("_Fila", "id full_name")
 MAX_UNSCHEDULED = 200
 
 
@@ -90,6 +93,15 @@ async def board(db: AsyncSession, *, organization_id, date_from: date, date_to: 
         (Project.scheduled_date.is_(None)) | (Project.primary_technician_user_id.is_(None)))
         .order_by(Project.created_at).limit(MAX_UNSCHEDULED))).all()
 
+    # Quien no sale en la lista de técnicos (un Administrador) pero ya tiene
+    # obras en la semana conserva su fila: si no, esas obras desaparecerían.
+    vistos = {str(u.id) for u in tecnicos}
+    otros = [k for k in por_tecnico if k != "none" and k not in vistos]
+    if otros:
+        nombres = dict((await db.execute(select(User.id, User.full_name).where(
+            User.organization_id == organization_id, User.id.in_([uuid.UUID(k) for k in otros])))).all())
+        tecnicos = sorted([*tecnicos, *[_Fila(uuid.UUID(k), nombres.get(uuid.UUID(k), "—")) for k in otros]],
+                          key=lambda u: (u.full_name or "").lower())
     filas = [{"id": str(u.id), "name": u.full_name, "jobs": dict(por_tecnico.get(str(u.id), {})),
               "shifts": dict(turnos.get(str(u.id), {}))} for u in tecnicos]
     return {"days": [d.isoformat() for d in dias], "today": hoy.isoformat(), "technicians": filas,

@@ -109,3 +109,25 @@ async def test_another_technician_cannot_record_the_result(app_client, db, seede
                               json={"viability": "adequate"})
     assert r.status_code == 403
     assert (await app_client.get(f"/api/v1/electrical-inspections/{ins['id']}", headers=tec2)).status_code == 403
+
+
+async def test_no_requiere_inspeccion_sale_de_por_hacer(app_client, db, seeded_org, active_admin_staff_user,
+                                                        active_technician_user):
+    """1 dic 2026: la casa no necesita la visita; queda en el historial."""
+    case, _ = await approved_case_with_project(db, seeded_org["org"].id)
+    adm = await headers_for(app_client, active_admin_staff_user.email)
+    ins = (await _agendar(app_client, adm, case.id, active_technician_user.id)).json()
+    url = f"/api/v1/electrical-inspections/{ins['id']}/not-required"
+
+    tec = await headers_for(app_client, active_technician_user.email)
+    assert (await app_client.post(url, json={}, headers=tec)).status_code == 403
+
+    r = await app_client.post(url, json={"reason": "Panel nuevo de 200 A"}, headers=adm)
+    assert r.status_code == 200, r.text
+    assert (r.json()["status"], r.json()["cancel_reason"]) == ("not_required", "Panel nuevo de 200 A")
+    por_hacer = (await app_client.get("/api/v1/electrical-inspections?status=scheduled", headers=adm)).json()
+    assert ins["id"] not in [i["id"] for i in por_hacer]
+    # Ya no está agendada: no se repite ni se le registra resultado.
+    assert (await app_client.post(url, json={}, headers=adm)).status_code == 409
+    # Se puede agendar otra si después sí hace falta.
+    assert (await _agendar(app_client, adm, case.id, active_technician_user.id)).status_code == 201

@@ -204,6 +204,20 @@ def permission_for(to_stage: str) -> str:
     return STAGE_PERMISSION[to_stage]
 
 
+# Etapas desde las que el vendedor cierra el suyo con motivo (1 dic 2026): la
+# puerta se registró por error o el cliente no siguió. Después de enviarlo,
+# cerrar vuelve a ser solo de Administración (`cases.close_admin`).
+SELLER_CLOSE_STAGES: set[str] = {"new_prospect"}
+
+
+def permission_for_move(from_stage: str, to_stage: str, permissions) -> str:
+    """El permiso que pide este cambio de etapa para quien lo intenta."""
+    if (to_stage == "closed" and from_stage in SELLER_CLOSE_STAGES
+            and "cases.close_admin" not in permissions):
+        return "cases.create"
+    return permission_for(to_stage)
+
+
 def _build_transitions() -> dict[str, set[str]]:
     """Arma el mapa. Se construye en una función para poder agregar en un solo
     sitio las reglas que valen para todas las etapas."""

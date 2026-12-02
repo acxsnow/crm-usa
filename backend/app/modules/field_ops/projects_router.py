@@ -46,6 +46,10 @@ async def list_projects(
     stmt = scope_projects_stmt(stmt, current_user)
     if status_filter:
         stmt = stmt.where(Project.status == status_filter)
+    else:
+        # Una obra eliminada (cancelada) sale del listado; se ve filtrando por
+        # «Cancelado» (1 dic 2026, botón «Eliminar» del cliente).
+        stmt = stmt.where(Project.status != ProjectStatus.cancelled)
     if q:
         like = contains_pattern(q)
         stmt = stmt.where((Project.title.ilike(like, escape=LIKE_ESCAPE)) | (Project.address_street.ilike(like, escape=LIKE_ESCAPE)))

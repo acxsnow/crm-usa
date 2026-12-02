@@ -1605,5 +1605,7 @@
   "Formulario de radicación del permiso": "Permit application form",
   "Foto de la unidad exterior": "Photo of the outdoor unit",
   "Esta línea ya tiene {maximo} fotos, que es el máximo.": "This line already has {maximo} photos, which is the maximum.",
-  "Aquí van fotos o videos. Los PDF se aceptan en los documentos: permiso radicado, formulario de radicación, permiso firmado por el inspector y papelería firmada a mano.": "Only photos or videos go here. PDFs are accepted for documents: the filed permit, the permit application, the inspector-signed permit and the hand-signed paperwork."
+  "Aquí van fotos o videos. Los PDF se aceptan en los documentos: permiso radicado, formulario de radicación, permiso firmado por el inspector y papelería firmada a mano.": "Only photos or videos go here. PDFs are accepted for documents: the filed permit, the permit application, the inspector-signed permit and the hand-signed paperwork.",
+  "No requiere inspección": "Inspection not required",
+  "Solo una inspección agendada se marca como no requerida.": "Only a scheduled inspection can be marked as not required."
 }
