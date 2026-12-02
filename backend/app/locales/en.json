@@ -855,6 +855,7 @@
   "La instalación ya está cerrada; lo registrado en ella no se modifica.": "The installation is already closed; what was recorded on it can't be changed.",
   "La instalación ya se cerró: la obra no se cancela.": "The installation is already closed: the job can't be canceled.",
   "La invitación no es válida o ya venció.": "The invitation is not valid or has expired.",
+  "La contraseña debe tener al menos {min} caracteres, una mayúscula, una minúscula, un número y un carácter especial.": "The password must have at least {min} characters, an uppercase letter, a lowercase letter, a number and a special character.",
   "La jornada no existe.": "The log day does not exist.",
   "La jornada queda a tu nombre: no puedes registrarla por otro técnico.": "The day is logged under your name: you can't log it for another technician.",
   "La jurisdicción es por ciudad o por código postal.": "The jurisdiction is by city or by ZIP code.",

@@ -4504,3 +4504,16 @@ a.ui-person:hover .ui-person-name { color: var(--red); }
 .works-chip .works-chip-slot { display: block; font-weight: 600; }
 .works-chip.is-conflict { border-color: var(--red); background: color-mix(in srgb, var(--red) 10%, var(--surface)); }
 .works-chip .works-chip-conflict { display: block; color: var(--red); font-weight: 600; }
+
+/* Contraseña nueva con reglas visibles (2 dic 2026, NewPasswordFields). */
+.new-password { display: flex; flex-direction: column; gap: 0.6rem; }
+.new-password label { display: flex; flex-direction: column; gap: 0.4rem; }
+.password-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem;
+  font-size: 0.8rem; color: var(--ink-soft); }
+.password-rules li { display: flex; gap: 0.45rem; align-items: baseline; }
+.password-rules li > span[aria-hidden] { width: 1rem; text-align: center; font-weight: 700; }
+.password-rules li.is-ok { color: var(--ok); }
+.password-match { margin: 0; font-size: 0.8rem; font-weight: 600; }
+.password-match.is-ok { color: var(--ok); }
+.password-match.is-bad { color: var(--red); }
+.user-password-panel .new-password { max-width: 26rem; }

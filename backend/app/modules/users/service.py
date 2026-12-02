@@ -175,8 +175,10 @@ async def set_user_password(db: AsyncSession, *, organization_id: uuid.UUID, act
     si no lo es. Cierra todas las sesiones
     de esa persona, queda en la auditoría (sin la contraseña) y se le avisa por
     correo que su contraseña cambió."""
+    from app.core.password_policy import ensure_strong_password
     from app.core.security import hash_password
 
+    ensure_strong_password(new_password)
     user = (await db.execute(select(User).where(User.id == user_id, User.organization_id == organization_id))
             ).scalar_one_or_none()
     if user is None:
