@@ -158,10 +158,17 @@ export function FailedVisitsStep({ project, canReport, canSchedule, coords }: {
  * Cancelar la obra (D-001): con motivo; las salidas sin entregar se anulan con la obra y el
  * material entregado reintegrado o explicado. Solo `projects.close`.
  */
-export function CancelProjectStep({ project, canCancel }: { project: Project; canCancel: boolean }) {
+export function CancelProjectStep({ project, canCancel, startOpen = false, onDone, onBack }: {
+  project: Project;
+  canCancel: boolean;
+  /** Desde el listado de Obras («Eliminar»): abre directo con el motivo. */
+  startOpen?: boolean;
+  onDone?: () => void;
+  onBack?: () => void;
+}) {
   const { t } = useTranslation("fieldOps");
   const refresh = useRefreshProject(project.id);
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(startOpen);
   const [motivo, setMotivo] = useState("");
   const [notaMaterial, setNotaMaterial] = useState("");
   const [hableConTecnico, setHableConTecnico] = useState(false);
@@ -173,7 +180,7 @@ export function CancelProjectStep({ project, canCancel }: { project: Project; ca
   });
   const cancelar = useMutation({
     mutationFn: () => cancelProject(project.id, motivo, notaMaterial, hableConTecnico),
-    onSuccess: () => { setError(null); setAbierto(false); return refresh(); },
+    onSuccess: () => { setError(null); setAbierto(false); onDone?.(); return refresh(); },
     onError: (err) => setError(apiErrorMessage(err)),
   });
 
@@ -242,7 +249,7 @@ export function CancelProjectStep({ project, canCancel }: { project: Project; ca
             <button type="submit" className="acta-btn is-primary" disabled={cancelar.isPending || (Boolean(presencia) && !hableConTecnico)}>
               {cancelar.isPending ? t("cancel.canceling") : t("cancel.confirm")}
             </button>
-            <button type="button" className="acta-btn is-quiet" onClick={() => setAbierto(false)}>{t("cancel.back")}</button>
+            <button type="button" className="acta-btn is-quiet" onClick={() => { setAbierto(false); onBack?.(); }}>{t("cancel.back")}</button>
           </div>
         </form>
       )}

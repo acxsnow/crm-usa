@@ -47,7 +47,11 @@
     "backLabel": "Proyectos",
     "title": "Proyectos",
     "subtitle": "Cada expediente aprobado crea su proyecto de instalación: permiso, instalación, acta y cobro.",
-    "empty": "Sin proyectos para mostrar."
+    "empty": "Sin proyectos para mostrar.",
+    "delete": "Eliminar",
+    "deleteTitle": "Eliminar la obra «{{title}}»",
+    "deleteHint": "Sale del listado y no se borra nada: queda como cancelada con su motivo y se ve filtrando por «Cancelado».",
+    "deleteHintCase": "Sale del listado y no se borra nada: queda como cancelada con su motivo, y su expediente pasa a «Cerrado» con ese mismo motivo."
   },
   "status": {
     "planning": "Por agendar",
@@ -232,7 +236,10 @@
     "canceledReason": "Cancelada: {{reason}}",
     "fixResult": "Corregir resultado",
     "recordResult": "Registrar resultado",
-    "viewProject": "Ver expediente"
+    "viewProject": "Ver expediente",
+    "notRequired": "No requiere inspección",
+    "notRequiredPlural": "No requieren inspección",
+    "notRequiredConfirm": "¿Marcar esta inspección como no requerida? Sale de «Por hacer»."
   },
   "detail": {
     "loading": "Cargando...",

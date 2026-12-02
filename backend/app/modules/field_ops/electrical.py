@@ -31,7 +31,8 @@ from app.shared.i18n import N_
 VIABILITY = {"adequate": N_("Adecuada"), "needs_upgrade": N_("Requiere adecuación"), "not_viable": N_("No viable")}
 AMPERAGE = {"50": "50 A", "70": "70 A", "100": "100 A", "125": "125 A", "150": "150 A", "200": "200 A",
             "other": N_("Otro / no se sabe")}
-STATUS = {"scheduled": N_("Agendada"), "done": N_("Hecha"), "cancelled": N_("Cancelada")}
+STATUS = {"scheduled": N_("Agendada"), "done": N_("Hecha"), "cancelled": N_("Cancelada"),
+          "not_required": N_("No requiere inspección")}
 # Hasta dónde tiene sentido agendarla: después ya se está instalando.
 OPEN_STAGES = {"new_prospect", "pending_approval", "on_hold", "approved", "permit_in_progress"}
 
@@ -117,7 +118,7 @@ async def record_result(db: AsyncSession, *, organization_id, user, inspection_i
     if ins.technician_user_id != user.id and not _dispatches(user):
         raise ForbiddenError("El resultado lo registra el técnico de la inspección.",
                              code="electrical_inspection_forbidden")
-    if ins.status == "cancelled":
+    if ins.status in ("cancelled", "not_required"):
         raise ConflictError("La inspección está cancelada.", code="electrical_inspection_cancelled")
     if data["viability"] not in VIABILITY:
         raise InvalidInputError("Elige si la casa es viable.", code="electrical_viability_invalid")
@@ -157,6 +158,24 @@ async def cancel(db: AsyncSession, *, organization_id, user, inspection_id, reas
     await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
                              action="electrical_inspections.cancelled", entity_type="ElectricalInspection",
                              entity_id=str(ins.id), after_data={"reason": motivo})
+    await db.commit()
+    await db.refresh(ins)
+    return ins
+
+
+async def mark_not_required(db: AsyncSession, *, organization_id, user, inspection_id,
+                            reason: str | None = None) -> ElectricalInspection:
+    """La casa no necesita la visita (1 dic 2026, pedido del cliente): sale de
+    «Por hacer» sin resultado y queda en el historial con quién lo decidió."""
+    ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
+    if ins.status != "scheduled":
+        raise ConflictError("Solo una inspección agendada se marca como no requerida.",
+                            code="electrical_inspection_not_scheduled")
+    ins.status = "not_required"
+    ins.cancel_reason = (reason or "").strip() or None
+    await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
+                             action="electrical_inspections.not_required", entity_type="ElectricalInspection",
+                             entity_id=str(ins.id), after_data={"reason": ins.cancel_reason})
     await db.commit()
     await db.refresh(ins)
     return ins

@@ -37,6 +37,7 @@
   background: var(--warn-wash); color: var(--warn); }
 .electrical-chip.is-done { background: rgba(21, 128, 61, 0.1); color: #15803d; }
 .electrical-chip.is-cancelled { background: var(--line-soft); color: var(--ink-soft); }
+.electrical-chip.is-not_required { background: var(--line-soft); color: var(--ink-soft); }
 .electrical-result { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 16px; margin: 10px 0; }
 .electrical-result div { min-width: 0; }
 .electrical-result .is-wide { grid-column: 1 / -1; }

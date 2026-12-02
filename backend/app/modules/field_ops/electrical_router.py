@@ -39,6 +39,10 @@ class ElectricalInspectionCancel(BaseModel):
     reason: str = Field(..., max_length=1000)
 
 
+class ElectricalInspectionNotRequired(BaseModel):
+    reason: str | None = Field(None, max_length=1000)
+
+
 class ElectricalInspectionResponse(BaseModel):
     id: uuid.UUID
     case_id: uuid.UUID
@@ -170,4 +174,18 @@ async def cancel_electrical_inspection(
 ):
     ins = await svc.cancel(db, organization_id=organization_id, user=current_user, inspection_id=inspection_id,
                            reason=payload.reason)
+    return await _one(db, organization_id, ins)
+
+
+@router.post("/electrical-inspections/{inspection_id}/not-required", response_model=ElectricalInspectionResponse)
+async def electrical_inspection_not_required(
+    inspection_id: uuid.UUID,
+    payload: ElectricalInspectionNotRequired,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("dispatch.manage")),
+):
+    """La casa no necesita la inspección eléctrica: sale de «Por hacer»."""
+    ins = await svc.mark_not_required(db, organization_id=organization_id, user=current_user,
+                                      inspection_id=inspection_id, reason=payload.reason)
     return await _one(db, organization_id, ins)

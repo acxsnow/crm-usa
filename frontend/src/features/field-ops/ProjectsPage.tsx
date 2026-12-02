@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CancelProjectStep } from "./components/VisitsPanel";
 import { listProjectsPage } from "./api";
 import { listUsers } from "@/features/users/api";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -24,6 +26,11 @@ export function ProjectsPage() {
   // la pide; el técnico, que ve solo sus proyectos, se queda sin este filtro en
   // vez de recibir un 403 en cada visita.
   const { hasPermission } = useAuth();
+  const qc = useQueryClient();
+  // «Eliminar» (pedido del cliente, 1 dic 2026) es «Cancelar obra»: con motivo,
+  // borrado lógico; si viene de un expediente, este queda cerrado con ese motivo.
+  const puedeEliminar = hasPermission("projects.close");
+  const [eliminando, setEliminando] = useState<Project | null>(null);
   const canListUsers = hasPermission("users.read") || hasPermission("users.manage");
   const { data: allUsers } = useQuery({ queryKey: ["users"], queryFn: listUsers, enabled: canListUsers,
                                         retry: false, throwOnError: false });
@@ -60,9 +67,16 @@ export function ProjectsPage() {
       key: "actions",
       header: "",
       render: (p) => (
-        <Link className="link-button" to={`/projects/${p.id}`} state={{ backTo: "/projects", backLabel: t("projects.backLabel") }}>
-          {t("projects.view")}
-        </Link>
+        <span className="row-actions">
+          <Link className="link-button" to={`/projects/${p.id}`} state={{ backTo: "/projects", backLabel: t("projects.backLabel") }}>
+            {t("projects.view")}
+          </Link>
+          {puedeEliminar && p.status !== "completed" && p.status !== "cancelled" && (
+            <button type="button" className="link-button is-danger" onClick={() => setEliminando(p)}>
+              {t("projects.delete")}
+            </button>
+          )}
+        </span>
       ),
     },
   ];
@@ -74,6 +88,17 @@ export function ProjectsPage() {
           «Aprobado» (field_ops/case_hooks.py). Uno creado a mano quedaba sin
           expediente, programa ni etapas (revisión del 19 oct). */}
       <p className="page-subtitle">{t("projects.subtitle")}</p>
+
+      {eliminando && (
+        <div className="dispatch-dialog" role="dialog" aria-modal="true" aria-labelledby="eliminar-obra-titulo">
+          <div className="dispatch-dialog-card">
+            <h2 id="eliminar-obra-titulo">{t("projects.deleteTitle", { title: eliminando.title })}</h2>
+            <p className="acta-item-note">{eliminando.case_id ? t("projects.deleteHintCase") : t("projects.deleteHint")}</p>
+            <CancelProjectStep project={eliminando} canCancel startOpen onBack={() => setEliminando(null)}
+              onDone={() => { setEliminando(null); return qc.invalidateQueries({ queryKey: ["projects"] }); }} />
+          </div>
+        </div>
+      )}
 
       <FilterBar fields={filterFields} values={filters} onApply={setFilters} onClear={clearFilters} />
       <PaginatedTable columns={columns} getRowKey={(p) => p.id} emptyMessage={t("projects.empty")}

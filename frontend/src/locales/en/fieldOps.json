@@ -47,7 +47,11 @@
     "backLabel": "Jobs",
     "title": "Jobs",
     "subtitle": "Each approved project creates its installation job: permit, installation, completion certificate and rebate claim.",
-    "empty": "No jobs to show."
+    "empty": "No jobs to show.",
+    "delete": "Delete",
+    "deleteTitle": "Delete the job “{{title}}”",
+    "deleteHint": "It leaves the list and nothing is erased: it stays cancelled with its reason and shows up when you filter by “Cancelled”.",
+    "deleteHintCase": "It leaves the list and nothing is erased: it stays cancelled with its reason, and its project moves to “Closed” with that same reason."
   },
   "status": {
     "planning": "To schedule",
@@ -232,7 +236,10 @@
     "canceledReason": "Canceled: {{reason}}",
     "fixResult": "Fix result",
     "recordResult": "Record result",
-    "viewProject": "View project"
+    "viewProject": "View project",
+    "notRequired": "Inspection not required",
+    "notRequiredPlural": "Not required",
+    "notRequiredConfirm": "Mark this inspection as not required? It leaves “To do”."
   },
   "detail": {
     "loading": "Loading...",
