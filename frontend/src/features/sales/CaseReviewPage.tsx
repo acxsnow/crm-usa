@@ -14,6 +14,7 @@ import { formatDateTime } from "@/lib/format";
 import { SignatureImage } from "./CaseFormPage";
 import { ApprovalDays } from "./ApprovalDays";
 import { CasePrograms } from "./CasePrograms";
+import { CloseCase } from "./CloseCase";
 import { ImportedBadge, ImportedFiles, ImportedNotes, ImportedProgram } from "./ImportedCaseSections";
 import {
   caseEvents,
@@ -457,39 +458,3 @@ function Decision({ caseId, stage, substatus, pendientes, rechazados, onDone }: 
 // Etapas en las que se ve y se agenda la inspección eléctrica (las de `field_ops/electrical.py`).
 const ELECTRICAL_STAGES = ["new_prospect", "pending_approval", "on_hold", "approved", "permit_in_progress"];
 
-/** Cierre administrativo (desde cualquier etapa, con `cases.close_admin`). Pide motivo. */
-function CloseCase({ caseId, onDone }: { caseId: string; onDone: () => void }) {
-  const { t } = useTranslation("sales");
-  const [abierto, setAbierto] = useState(false);
-  const [motivo, setMotivo] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const cerrar = useMutation({
-    mutationFn: () => transitionCase(caseId, { to_stage: "closed", reason: motivo }),
-    onSuccess: () => { setAbierto(false); setMotivo(""); setError(null); onDone(); },
-    onError: (e) => setError(apiErrorMessage(e)),
-  });
-  return (
-    <article className="acta review-close">
-      <h2>{t("caseReview.closeTitle")}</h2>
-      {!abierto ? (
-        <>
-          <p className="review-hint">{t("caseReview.closeHint")}</p>
-          <button type="button" className="acta-btn is-quiet review-danger" onClick={() => setAbierto(true)}>{t("caseReview.closeOpen")}</button>
-        </>
-      ) : (
-        <form className="review-form" onSubmit={(e) => { e.preventDefault(); cerrar.mutate(); }}>
-          <div className="form-field">
-            <label className="form-label" htmlFor="close-motivo">{t("caseReview.closeReason")}</label>
-            <textarea id="close-motivo" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} autoFocus />
-          </div>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="acta-actions">
-            <button type="submit" className="acta-btn is-line review-danger" disabled={!motivo.trim() || cerrar.isPending}>
-              {cerrar.isPending ? t("caseReview.closing") : t("caseReview.confirmClose")}</button>
-            <button type="button" className="acta-btn is-quiet" onClick={() => setAbierto(false)}>{t("common.cancel")}</button>
-          </div>
-        </form>
-      )}
-    </article>
-  );
-}

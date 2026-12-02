@@ -200,7 +200,9 @@
     "continueAnyway": "Seguir sin completarlos ›",
     "previous": "‹ Anterior",
     "saveAndReview": "Guardar y revisar",
-    "saveAndContinue": "Guardar y seguir"
+    "saveAndContinue": "Guardar y seguir",
+    "closeHint": "¿La puerta se registró por error o el cliente no siguió? Ciérralo con el motivo; queda en el historial y sale del tablero.",
+    "closed": "Expediente cerrado."
   },
   "choose": {
     "noProgramForm": "Este expediente no tiene programa ni formulario: se creó antes del formulario por programa o por otra vía.",

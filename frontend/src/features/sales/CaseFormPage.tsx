@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
@@ -17,6 +17,7 @@ import { toast } from "@/lib/toast";
 import { formatDateTime } from "@/lib/format";
 import { useGeolocation } from "@/lib/useGeolocation";
 import { CasePrograms } from "./CasePrograms";
+import { CloseCase } from "./CloseCase";
 import type { Evaluation } from "@/types/programs";
 import {
   acceptTerms,
@@ -49,7 +50,9 @@ export function CaseFormPage() {
   // La evaluación en vivo exige `programs.read`. Contabilidad y Gerencia solo
   // consultan el formulario: les basta la evaluación que trae el servidor, y
   // pedirla en vivo les daba 403 (QA-REG-10).
-  const evaluaEnVivo = useAuth().hasPermission("programs.read");
+  const { hasPermission } = useAuth();
+  const evaluaEnVivo = hasPermission("programs.read");
+  const navigate = useNavigate();
   const geo = useGeolocation();
   useEffect(() => { geo.request(); }, [geo.request]);
   // Sin recargar al volver a la ventana: abrir la cámara o el selector de
@@ -238,6 +241,13 @@ export function CaseFormPage() {
           {!form.editable && !form.manual_editable && <p className="acta-note">{t("form.alreadySent")}</p>}
           {form.manual_editable && <p className="acta-note">{t("form.manualImported")}</p>}
         </header>
+
+        {/* La puerta se abrió por error o no siguió: el vendedor (el suyo) o
+            Administración lo cierran con motivo sin salir del formulario. */}
+        {c.stage_code === "new_prospect" && (hasPermission("cases.close_admin") || hasPermission("cases.create")) && (
+          <CloseCase caseId={caseId!} hint={t("form.closeHint")}
+            onDone={() => { toast(t("form.closed")); navigate(hasPermission("cases.read_all") ? "/cases" : "/sales"); }} />
+        )}
 
         <ol className="preview-steps sales-steps">
           {evaluacion.steps.map((s, n) => { const listo = s.complete && !sinGuardar.has(s.code); return (
