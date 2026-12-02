@@ -345,7 +345,9 @@ async def transition(
     `stages.SYSTEM_ACTOR`."""
     desde = case.stage_code
     _require_stage_permission(
-        to_stage=to_stage, actor_id=actor_id, actor_permissions=actor_permissions, case=case
+        to_stage=to_stage, actor_id=actor_id, actor_permissions=actor_permissions, case=case,
+        required=(stages.permission_for_move(desde, to_stage, actor_permissions)
+                  if to_stage in stages.STAGES else None),
     )
     if not stages.is_allowed(desde, to_stage):
         raise InvalidInputError(

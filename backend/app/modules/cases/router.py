@@ -194,7 +194,9 @@ async def transition_case(
     # le pide a quien sí puede cerrar o rechazar.
     from app.modules.cases import stages as _stages
 
-    puede = _stages.STAGE_PERMISSION.get(payload.to_stage) in get_effective_permissions(current_user)
+    permisos = get_effective_permissions(current_user)
+    puede = payload.to_stage in _stages.STAGES and (
+        _stages.permission_for_move(case.stage_code, payload.to_stage, permisos) in permisos)
     if puede and payload.to_stage in ("closed", "rejected") and not (payload.reason or "").strip():
         # Cerrar o rechazar sin motivo deja el historial sin explicación: es lo
         # primero que se pregunta en un reclamo o en el reporte de rechazos.
