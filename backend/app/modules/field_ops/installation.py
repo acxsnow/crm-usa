@@ -570,6 +570,10 @@ def _can_install(user) -> bool:
     return INSTALLER_PERMISSIONS <= get_effective_permissions(user)
 
 
+def _is_admin(user) -> bool:
+    return any(ur.role.code == "organization_admin" for ur in user.roles)
+
+
 async def list_installers(db, *, organization_id) -> list[User]:
     usuarios = (
         await db.execute(
@@ -579,7 +583,11 @@ async def list_installers(db, *, organization_id) -> list[User]:
             .order_by(User.full_name)
         )
     ).scalars().all()
-    return [u for u in usuarios if _can_install(u)]
+    # El Administrador tiene todos los permisos, así que también "puede
+    # instalar", pero no sale a campo: no se ofrece como técnico ni ocupa una
+    # fila en Despacho (1 dic 2026, salían todos los administradores). Si ya
+    # tiene una obra a su nombre, Despacho le agrega la fila (`board.py`).
+    return [u for u in usuarios if _can_install(u) and not _is_admin(u)]
 
 
 async def _require_installer(db, *, organization_id, technician_id) -> None:

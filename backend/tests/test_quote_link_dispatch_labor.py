@@ -270,3 +270,26 @@ def test_plantillas_de_pedestal_con_las_cifras_del_cliente():
     linea = lambda nombre, cat: next(l for t in DEFAULT_TEMPLATES if t["name"] == nombre for l in t["lines"] if l["category"] == cat)  # noqa: E731
     assert linea("Pedestal (rebate) con personal propio", "labor")["value"] == "600"
     assert linea("Pedestal (rebate) con subcontratista", "contractor")["value"] == "1000"
+
+
+async def test_el_administrador_no_sale_como_tecnico_salvo_con_obra(app_client, db, seeded_org, admin,
+                                                                     active_admin_user, active_technician_user):
+    """1 dic 2026: Despacho mostraba a todos los administradores como técnicos
+    (el rol tiene todos los permisos). Solo sale si ya tiene una obra."""
+    org = seeded_org["org"].id
+    hoy = datetime.now(timezone.utc).date()
+    rango = {"date_from": hoy.isoformat(), "date_to": (hoy + timedelta(days=6)).isoformat()}
+    tablero = (await app_client.get(f"{API}/dispatch/board", headers=admin, params=rango)).json()
+    filas = {t["id"] for t in tablero["technicians"]}
+    assert str(active_technician_user.id) in filas and str(active_admin_user.id) not in filas
+    tecnicos = (await app_client.get(f"{API}/dispatch/technicians", headers=admin)).json()
+    assert str(active_admin_user.id) not in {t["id"] for t in tecnicos}
+
+    # Una obra que ya quedó a su nombre no desaparece del tablero.
+    _, obra = await approved_case_with_project(db, org)
+    obra.primary_technician_user_id = active_admin_user.id
+    obra.scheduled_date = hoy
+    await db.commit()
+    tablero = (await app_client.get(f"{API}/dispatch/board", headers=admin, params=rango)).json()
+    fila = next(t for t in tablero["technicians"] if t["id"] == str(active_admin_user.id))
+    assert [j["project_id"] for j in fila["jobs"][hoy.isoformat()]] == [str(obra.id)]
