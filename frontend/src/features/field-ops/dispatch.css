@@ -59,3 +59,16 @@
 .dispatch-job .dispatch-conflict { color: var(--red); font-weight: 600; }
 .dispatch-times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .dispatch-times .schedule-time-hint { grid-column: 1 / -1; margin: 0; }
+
+/* Calendario de obras agendadas, cada una una sola vez (pedido del cliente, 3 dic 2026). */
+.dispatch-calendar { display: grid; grid-template-columns: repeat(7, minmax(118px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+.dispatch-calendar.is-day { grid-template-columns: minmax(0, 1fr); }
+.dispatch-day { display: grid; align-content: start; gap: 6px; min-width: 0; min-height: 160px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.dispatch-day.is-today { background: var(--info-wash, #eff8ff); }
+.dispatch-day h3 { margin: 0 0 2px; font-size: 0.8125rem; font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
+.dispatch-day .dispatch-job { margin-bottom: 0; cursor: pointer; font-size: 0.8125rem; }
+.dispatch-empty { margin: 0; font-size: 0.75rem; color: var(--ink-faint); }
+.dispatch-remove { display: grid; gap: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
+.dispatch-remove small { color: var(--ink-soft); }
+@media (max-width: 767px) { .dispatch-calendar { grid-template-columns: minmax(0, 1fr); overflow-x: visible; } }
+.dispatch-remove .acta-btn.is-danger { color: var(--red-dark, #b42318); border-color: var(--red-dark, #b42318); }

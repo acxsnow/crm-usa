@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_organization_id, require_any_permission, require_permission
 from app.db.session import get_db
+from app.modules.crm.models import Customer
 from app.modules.field_ops import checklist as checklist_service
 from app.modules.field_ops import service as field_ops_service
 from app.modules.field_ops.access import can_work, get_visible_project, scope_projects_stmt
@@ -52,7 +53,12 @@ async def list_projects(
         stmt = stmt.where(Project.status != ProjectStatus.cancelled)
     if q:
         like = contains_pattern(q)
-        stmt = stmt.where((Project.title.ilike(like, escape=LIKE_ESCAPE)) | (Project.address_street.ilike(like, escape=LIKE_ESCAPE)))
+        # También por el nombre del cliente, que es lo que encabeza la fila (3 dic 2026).
+        por_cliente = select(Customer.id).where(Customer.organization_id == organization_id,
+                                                Customer.legal_name.ilike(like, escape=LIKE_ESCAPE))
+        stmt = stmt.where((Project.title.ilike(like, escape=LIKE_ESCAPE))
+                          | (Project.address_street.ilike(like, escape=LIKE_ESCAPE))
+                          | (Project.customer_id.in_(por_cliente)))
     if technician_id:
         stmt = stmt.where(Project.primary_technician_user_id == technician_id)
     limit, offset = pagination

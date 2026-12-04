@@ -74,6 +74,7 @@ class ProjectResponse(AddressSchema):
     installation_conditions: list[str] = []
     equipment_confirmed_at: datetime | None = None
     case_number: str | None = None
+    customer_name: str | None = None
     # La cotización de la obra (trabajo particular): su identificador cuando
     # no hay expediente.
     quote_id: uuid.UUID | None = None

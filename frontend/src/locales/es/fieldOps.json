@@ -35,7 +35,7 @@
   },
   "projects": {
     "search": "Buscar",
-    "searchPlaceholder": "Título o dirección",
+    "searchPlaceholder": "Cliente, título o dirección",
     "status": "Estado",
     "technician": "Técnico",
     "colJob": "Proyecto",
@@ -154,7 +154,7 @@
   "dispatch": {
     "eyebrow": "Operación de campo",
     "title": "Despacho",
-    "description": "Planea los próximos días por técnico: arrastra una obra de «Sin agendar» a su celda, toca una obra para elegir técnico y fecha, o toca una celda vacía para elegir qué obra va ahí.",
+    "description": "Las obras agendadas en su calendario, cada una una sola vez. Toca una obra para cambiarle el técnico, la fecha o el horario, o para quitarla de la agenda. Las obras se agendan desde la obra.",
     "previous": "Anterior",
     "next": "Siguiente",
     "today": "Hoy",
@@ -181,7 +181,13 @@
     "close": "Cerrar",
     "crew": "Técnicos que van con el responsable",
     "asHelper": "Va de ayudante",
-    "withCrew": "Con {{names}}"
+    "withCrew": "Con {{names}}",
+    "lead": "Técnico: {{name}}",
+    "noLead": "Sin técnico",
+    "noJobs": "Sin obras agendadas",
+    "unschedule": "Quitar de la agenda",
+    "unscheduleHint": "La obra vuelve a «Por agendar» y se agenda de nuevo desde la obra.",
+    "unscheduledDone": "Obra quitada de la agenda."
   },
   "electrical": {
     "amperageOther": "Otro / no se sabe",

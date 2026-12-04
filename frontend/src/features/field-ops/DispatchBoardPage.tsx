@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { apiClient } from "@/lib/apiClient";
 import { toast } from "@/lib/toast";
-import { formatDateWith, formatTime } from "@/lib/format";
+import { formatDateWith } from "@/lib/format";
 import {
   apiErrorMessage, checkScheduleConflicts, hhmm, isScheduleConflict, localISODate, scheduleInstallation,
   type ScheduleConflict, type ScheduleInput,
@@ -53,12 +53,14 @@ const lunes = (iso: string) => {
   return sumar(iso, -((d.getDay() + 6) % 7));
 };
 const cabecera = (iso: string) => formatDateWith(iso, { weekday: "short", day: "numeric", month: "short" });
-const hora = (iso: string) => formatTime(iso);
 
 /**
- * Despacho (como el «Dispatch» de Housecall Pro): una fila por técnico y una
- * columna por día, con su turno de la malla. Se arrastra una obra a la celda,
- * o se toca para elegir técnico y fecha (en el celular no hay arrastre).
+ * Despacho: el calendario de las obras agendadas, una columna por día y cada
+ * obra una sola vez, con su técnico y su equipo en la tarjeta. Pedido del
+ * cliente (3 dic 2026): sin filas por técnico (la obra con equipo salía
+ * repetida) y sin la bandeja «Sin agendar» con arrastre (lo arrastrado no se
+ * podía quitar). Al tocar una obra se cambia técnico, fecha, horario y equipo,
+ * o se quita de la agenda; las obras se agendan desde la obra.
  */
 export function DispatchBoardPage() {
   const { t } = useTranslation("fieldOps");
@@ -66,8 +68,6 @@ export function DispatchBoardPage() {
   const [vista, setVista] = useState<Vista>(() => (window.innerWidth < 768 ? "day" : "week"));
   const [ancla, setAncla] = useState(localISODate());
   const [abierta, setAbierta] = useState<Job | null>(null);
-  // Tocar una celda vacía: elegir qué obra sin agendar va ahí (cliente, 5 nov 2026).
-  const [celda, setCelda] = useState<{ technician: string; date: string } | null>(null);
   const desde = vista === "week" ? lunes(ancla) : ancla;
   const hasta = vista === "week" ? sumar(desde, 6) : ancla;
   const { data, isLoading, isError } = useQuery({
@@ -86,7 +86,7 @@ export function DispatchBoardPage() {
     mutationFn: ({ v, confirmado }: { v: Asignacion; confirmado?: boolean }) =>
       scheduleInstallation(v.job.project_id, { ...datos(v), allow_conflicts: Boolean(confirmado) }),
     onSuccess: () => {
-      setAbierta(null); setCelda(null); setChoque(null);
+      setAbierta(null); setChoque(null);
       return qc.invalidateQueries({ queryKey: ["dispatch-board"] });
     },
     onError: async (e, { v }) => {
@@ -99,16 +99,39 @@ export function DispatchBoardPage() {
       toast(apiErrorMessage(e));
     },
   });
-  const soltar = (e: React.DragEvent, technician: string, date: string) => {
-    e.preventDefault();
-    const crudo = e.dataTransfer.getData("application/json");
-    if (crudo) asignar.mutate({ v: { job: JSON.parse(crudo) as Job, technician, date } });
-  };
-  const sinTecnico = useMemo(() => Object.values(data?.unassigned_in_range ?? {}).flat(), [data]);
-  const bandeja = useMemo(() => {
-    const vistos = new Set(sinTecnico.map((j) => j.project_id));
-    return [...sinTecnico, ...(data?.unscheduled ?? []).filter((j) => !vistos.has(j.project_id))];
-  }, [data, sinTecnico]);
+  // Quitar de la agenda (3 dic 2026): vuelve a «Por agendar» y se agenda desde la obra.
+  const quitar = useMutation({
+    mutationFn: (job: Job) => apiClient.delete(`/projects/${job.project_id}/schedule`),
+    onSuccess: () => {
+      setAbierta(null);
+      toast(t("dispatch.unscheduledDone"));
+      return qc.invalidateQueries({ queryKey: ["dispatch-board"] });
+    },
+    onError: (e) => toast(apiErrorMessage(e)),
+  });
+  // Cada obra una sola vez por día (pedido del cliente, 3 dic 2026): la del
+  // responsable; la fila del ayudante es la misma obra repetida. Las agendadas
+  // sin técnico también salen.
+  const porDia = useMemo(() => {
+    const dias: Record<string, { job: Job; lead: string | null }[]> = {};
+    if (!data) return dias;
+    const nombres = new Map(data.technicians.map((x) => [x.id, x.name]));
+    for (const d of data.days) {
+      const vistos = new Set<string>();
+      const lista: { job: Job; lead: string | null }[] = [];
+      const poner = (j: Job) => {
+        if (vistos.has(j.project_id)) return;
+        vistos.add(j.project_id);
+        lista.push({ job: j, lead: j.technician_id ? nombres.get(j.technician_id) ?? null : null });
+      };
+      for (const tech of data.technicians) (tech.jobs[d] ?? []).filter((j) => j.role !== "helper").forEach(poner);
+      for (const tech of data.technicians) (tech.jobs[d] ?? []).forEach(poner);
+      (data.unassigned_in_range[d] ?? []).forEach(poner);
+      lista.sort((a, b) => (a.job.start_time ?? "").localeCompare(b.job.start_time ?? ""));
+      dias[d] = lista;
+    }
+    return dias;
+  }, [data]);
 
   return (
     <div className="dispatch-page">
@@ -131,51 +154,20 @@ export function DispatchBoardPage() {
       {isLoading && <p className="acta-empty">{t("dispatch.loading")}</p>}
       {isError && <p className="form-error" role="alert">{t("dispatch.loadFailed")}</p>}
       {data && (
-        <>
-          {data.technicians.length === 0 ? <p className="acta-empty">{t("dispatch.noTechnicians")}</p> : (
-            <div className="dispatch-scroll">
-              <table className="dispatch-grid">
-                <thead>
-                  <tr>
-                    <th scope="col">{t("dispatch.technician")}</th>
-                    {data.days.map((d) => <th scope="col" key={d} className={d === data.today ? "is-today" : undefined}>{cabecera(d)}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.technicians.map((tech) => (
-                    <tr key={tech.id}>
-                      <th scope="row">{tech.name}</th>
-                      {data.days.map((d) => (
-                        <td key={d} className={d === data.today ? "is-today" : undefined}
-                          onDragOver={(e) => e.preventDefault()} onDrop={(e) => soltar(e, tech.id, d)}
-                          onClick={() => setCelda({ technician: tech.id, date: d })}>
-                          {(tech.shifts[d] ?? []).map((s, i) => <small key={i} className="dispatch-shift">{hora(s.starts_at)} – {hora(s.ends_at)}</small>)}
-                          {(tech.jobs[d] ?? []).map((j) => <JobChip key={j.project_id} job={j} onOpen={setAbierta} />)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <section className="dispatch-tray" aria-labelledby="dispatch-sin-agendar">
-            <h3 id="dispatch-sin-agendar">{t("dispatch.unscheduled")} <span className="annex-count">{bandeja.length}</span></h3>
-            {bandeja.length === 0 ? <p className="acta-empty">{t("dispatch.allScheduled")}</p> : (
-              <div className="dispatch-tray-list">
-                {bandeja.map((j) => <JobChip key={j.project_id} job={j} onOpen={setAbierta} />)}
-              </div>
-            )}
-          </section>
-        </>
-      )}
-      {celda && data && (
-        <PickJobDialog jobs={bandeja} technician={data.technicians.find((x) => x.id === celda.technician)?.name ?? ""}
-          date={celda.date} saving={asignar.isPending} onClose={() => setCelda(null)}
-          onPick={(job) => asignar.mutate({ v: { job, technician: celda.technician, date: celda.date } })} />
+        <div className={`dispatch-calendar${vista === "day" ? " is-day" : ""}`}>
+          {data.days.map((d) => (
+            <section key={d} className={`dispatch-day${d === data.today ? " is-today" : ""}`} aria-label={cabecera(d)}>
+              <h3>{cabecera(d)}</h3>
+              {(porDia[d] ?? []).length === 0
+                ? <p className="dispatch-empty">{t("dispatch.noJobs")}</p>
+                : porDia[d].map(({ job, lead }) => <JobChip key={job.project_id} job={job} lead={lead} onOpen={setAbierta} />)}
+            </section>
+          ))}
+        </div>
       )}
       {abierta && data && (
         <AssignDialog job={abierta} technicians={data.technicians} defaultDate={ancla} saving={asignar.isPending}
+          removing={quitar.isPending} onRemove={() => quitar.mutate(abierta)}
           onClose={() => setAbierta(null)}
           onSave={(technician, date, helpers, start, end) =>
             asignar.mutate({ v: { job: abierta, technician, date, helpers, start, end } })} />
@@ -193,24 +185,20 @@ export function DispatchBoardPage() {
   );
 }
 
-function JobChip({ job, onOpen }: { job: Job; onOpen: (j: Job) => void }) {
+function JobChip({ job, lead, onOpen }: { job: Job; lead: string | null; onOpen: (j: Job) => void }) {
   const { t } = useTranslation("fieldOps");
   const horario = useSlotLabel();
-  // En la fila de un ayudante la obra se ve pero no se arrastra: moverla desde
-  // ahí cambiaría al responsable. Se mueve desde la fila del responsable.
-  const ayudante = job.role === "helper";
-  const equipo = job.crew ?? [];
+  const equipo = (job.crew ?? []).filter((m) => m.user_id !== job.technician_id);
   return (
-    <button type="button" draggable={!ayudante}
-      className={`dispatch-job${job.days_late ? " is-late" : ""}${ayudante ? " is-helper" : ""}${job.conflict ? " is-conflict" : ""}`}
-      onClick={(e) => { e.stopPropagation(); onOpen(job); }}
-      onDragStart={(e) => { if (!ayudante) e.dataTransfer.setData("application/json", JSON.stringify(job)); }}>
+    <button type="button"
+      className={`dispatch-job${job.days_late ? " is-late" : ""}${job.conflict ? " is-conflict" : ""}`}
+      onClick={() => onOpen(job)}>
       {job.scheduled_date && <small className="dispatch-slot">{horario(job.start_time, job.end_time)}</small>}
       <strong>{job.title}</strong>
       {job.address && <small>{job.address}</small>}
+      <small className="dispatch-crew">{lead ? t("dispatch.lead", { name: lead }) : t("dispatch.noLead")}</small>
       {job.conflict && <small className="dispatch-conflict">{t("schedule.conflictTag")}</small>}
-      {ayudante && <small className="dispatch-crew">{t("dispatch.asHelper")}</small>}
-      {!ayudante && equipo.length > 0 && (
+      {equipo.length > 0 && (
         <small className="dispatch-crew">{t("dispatch.withCrew", { names: equipo.map((m) => m.name ?? "—").join(", ") })}</small>
       )}
       {!!job.days_late && <small className="dispatch-late">{t("dispatch.lateBy", { count: job.days_late })}</small>}
@@ -218,11 +206,13 @@ function JobChip({ job, onOpen }: { job: Job; onOpen: (j: Job) => void }) {
   );
 }
 
-function AssignDialog({ job, technicians, defaultDate, saving, onClose, onSave }: {
+function AssignDialog({ job, technicians, defaultDate, saving, removing, onRemove, onClose, onSave }: {
   job: Job;
   technicians: Board["technicians"];
   defaultDate: string;
   saving: boolean;
+  removing: boolean;
+  onRemove: () => void;
   onClose: () => void;
   onSave: (technician: string, date: string, helpers: string[], start: string | null, end: string | null) => void;
 }) {
@@ -266,51 +256,20 @@ function AssignDialog({ job, technicians, defaultDate, saving, onClose, onSave }
             ))}
           </div>
         </fieldset>
+        {job.scheduled_date && (
+          <div className="dispatch-remove">
+            <button type="button" className="acta-btn is-danger" disabled={saving || removing} onClick={onRemove}>
+              {removing ? t("dispatch.saving") : t("dispatch.unschedule")}
+            </button>
+            <small>{t("dispatch.unscheduleHint")}</small>
+          </div>
+        )}
         <div className="acta-actions">
           <Link className="acta-btn is-quiet" to={`/projects/${job.project_id}`}>{t("dispatch.viewJob")}</Link>
           <button type="button" className="acta-btn" onClick={onClose}>{t("dispatch.cancel")}</button>
           <button type="submit" className="acta-btn is-primary" disabled={saving}>{saving ? t("dispatch.saving") : t("dispatch.schedule")}</button>
         </div>
       </form>
-    </div>
-  );
-}
-
-/** Qué obra sin agendar va en la celda que se tocó (técnico y día ya elegidos). */
-function PickJobDialog({ jobs, technician, date, saving, onClose, onPick }: {
-  jobs: Job[];
-  technician: string;
-  date: string;
-  saving: boolean;
-  onClose: () => void;
-  onPick: (job: Job) => void;
-}) {
-  const { t } = useTranslation("fieldOps");
-  return (
-    <div className="dispatch-dialog" role="dialog" aria-modal="true" aria-labelledby="dispatch-pick-title">
-      <div className="dispatch-dialog-card">
-        <h3 id="dispatch-pick-title">{technician} · {cabecera(date)}</h3>
-        {jobs.length === 0 ? (
-          <p className="acta-empty">
-            {t("dispatch.noUnscheduled")}
-          </p>
-        ) : (
-          <>
-            <p className="acta-lead">{t("dispatch.pickJob")}</p>
-            <div className="dispatch-tray-list">
-              {jobs.map((j) => (
-                <button key={j.project_id} type="button" className="dispatch-job" disabled={saving} onClick={() => onPick(j)}>
-                  <strong>{j.title}</strong>
-                  {j.address && <small>{j.address}</small>}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-        <div className="acta-actions">
-          <button type="button" className="acta-btn" onClick={onClose}>{t("dispatch.close")}</button>
-        </div>
-      </div>
     </div>
   );
 }

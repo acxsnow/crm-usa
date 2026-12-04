@@ -135,3 +135,25 @@ async def test_el_equipo_de_una_obra_en_curso_se_cambia_sin_mover_la_fecha_pasad
     assert cuerpo["helper_user_ids"] == [str(ayudante.id)]
     # Otra fecha pasada también se acepta: la obra se registra tarde (1 dic 2026).
     await _liberar(app_client, admin, project.id, active_technician_user.id, fecha=date.today() - timedelta(days=5))
+
+
+async def test_quitar_de_la_agenda_deja_la_obra_por_agendar_con_su_equipo(
+        app_client, db, seeded_org, active_admin_user, active_technician_user):
+    """Despacho, 3 dic 2026: lo agendado se puede quitar; responsable y equipo se quedan."""
+    ayudante = await _tecnico(db, seeded_org, "tech2@acme-demo.com", "Terry Technician")
+    _, project = await approved_case_with_project(db, seeded_org["org"].id)
+    admin = await headers_for(app_client, active_admin_user.email)
+    await _liberar(app_client, admin, project.id, active_technician_user.id, ayudantes=[ayudante.id])
+
+    r = await app_client.delete(f"{API}/projects/{project.id}/schedule", headers=admin)
+    assert r.status_code == 200, r.text
+    cuerpo = r.json()
+    assert cuerpo["scheduled_date"] is None and cuerpo["status"] == "planning"
+    assert cuerpo["primary_technician_user_id"] == str(active_technician_user.id)
+    assert cuerpo["helper_user_ids"] == [str(ayudante.id)]
+
+    # Ya no está agendada: quitarla otra vez avisa; el técnico no puede quitarla.
+    r = await app_client.delete(f"{API}/projects/{project.id}/schedule", headers=admin)
+    assert r.status_code == 409 and r.json()["code"] == "project_not_scheduled"
+    tecnico = await headers_for(app_client, active_technician_user.email)
+    assert (await app_client.delete(f"{API}/projects/{project.id}/schedule", headers=tecnico)).status_code == 403
