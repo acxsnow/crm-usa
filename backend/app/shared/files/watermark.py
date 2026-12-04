@@ -13,9 +13,26 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
+# Las fotos HEIC/HEIF (cámara de Samsung y iPhone) se aceptaban pero Pillow no
+# las abría: quedaban guardadas tal cual, sin marca, y el navegador las mostraba
+# en negro (producción, 4 dic 2026). Con el abridor de pillow-heif se leen y
+# salen convertidas a JPEG con su marca, como las demás.
+try:
+    from pillow_heif import register_heif_opener
+
+    register_heif_opener()
+except ImportError:  # pragma: no cover - la dependencia está en requirements.txt
+    pass
+
 # Image and video formats we know how to watermark. Other formats (PDF, etc.)
 # are outside the evidence upload allow-list.
-WATERMARKABLE_MIME_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp"}
+WATERMARKABLE_MIME_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif"}
+
+
+def jpeg_filename(filename: str | None, default: str) -> str:
+    """El nombre con extensión .jpg: lo que se guarda ya es JPEG (4 dic 2026)."""
+    base = (filename or default).rsplit(".", 1)[0] if "." in (filename or "") else (filename or default)
+    return f"{base}.jpg"
 VIDEO_MIME_TYPES = {"video/mp4", "video/quicktime", "video/webm", "video/mpeg"}
 
 

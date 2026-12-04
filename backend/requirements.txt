@@ -29,5 +29,7 @@ pytest-cov==7.1.0
 aiosqlite==0.20.0
 faker==28.4.1
 Pillow==13.0.0
+# Fotos HEIC/HEIF de la cámara (Samsung y iPhone): se convierten a JPEG al subir (4 dic 2026).
+pillow-heif==1.9.0
 reportlab==4.2.5
 ruff==0.8.6

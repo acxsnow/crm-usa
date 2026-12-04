@@ -33,6 +33,7 @@ from app.shared.files.watermark import (
     VIDEO_MIME_TYPES,
     WATERMARKABLE_MIME_TYPES,
     apply_gps_watermark,
+    jpeg_filename,
     apply_video_watermark,
 )
 from app.shared.i18n import N_, t, use_locale
@@ -373,7 +374,9 @@ async def upload_evidence(
 
     relative_path = save_bytes(
         organization_id=organization_id, subfolder=f"projects/{project_id}/evidence",
-        filename=(f"{file.filename.rsplit('.', 1)[0]}.mp4" if mime_type == "video/mp4" and file.filename else (file.filename or "evidence")), data=raw_bytes,
+        filename=(f"{file.filename.rsplit('.', 1)[0]}.mp4" if mime_type == "video/mp4" and file.filename
+                  else jpeg_filename(file.filename, "evidence") if watermarked and mime_type == "image/jpeg"
+                  else (file.filename or "evidence")), data=raw_bytes,
     )
 
     evidence = Evidence(
