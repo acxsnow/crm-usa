@@ -1,5 +1,6 @@
 /** API del módulo 2: el vendedor en la puerta. */
 import { apiClient } from "@/lib/apiClient";
+import { shrinkImage } from "@/lib/shrinkImage";
 import type { ConsentNotice } from "@/components/DataConsentNotice";
 import type { Case } from "@/features/cases/api";
 import type { DefinitionStep, Evaluation } from "@/types/programs";
@@ -76,7 +77,7 @@ export async function uploadCaseFile(caseId: string, fieldKey: string, file: Fil
   coords?: { latitude: number; longitude: number } | null): Promise<string> {
   const form = new FormData();
   form.append("field_key", fieldKey);
-  form.append("file", file);
+  form.append("file", await shrinkImage(file));
   form.append("captured_at", new Date().toISOString());
   if (coords) {
     form.append("latitude", String(coords.latitude));
@@ -167,7 +168,7 @@ export const reviewDocument = async (fileId: string, status: "accepted" | "rejec
 export async function uploadExtraDocument(caseId: string, label: string, file: File) {
   const form = new FormData();
   form.append("label", label);
-  form.append("file", file);
+  form.append("file", await shrinkImage(file));
   return (await apiClient.post(`/cases/${caseId}/documents`, form, { headers: { "Content-Type": "multipart/form-data" } })).data;
 }
 
