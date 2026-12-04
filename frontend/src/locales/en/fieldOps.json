@@ -154,7 +154,7 @@
   "dispatch": {
     "eyebrow": "Field operations",
     "title": "Dispatch",
-    "description": "Plan the next few days by technician: drag a job from “Unscheduled” into its cell, tap a job to choose the technician and date, or tap an empty cell to choose which job goes there.",
+    "description": "Scheduled jobs on their calendar, each one only once. Tap a job to change its technician, date or time, or to remove it from the schedule. Jobs are scheduled from the job itself.",
     "previous": "Previous",
     "next": "Next",
     "today": "Today",
@@ -181,7 +181,13 @@
     "close": "Close",
     "crew": "Technicians going with the lead",
     "asHelper": "Helping",
-    "withCrew": "With {{names}}"
+    "withCrew": "With {{names}}",
+    "lead": "Technician: {{name}}",
+    "noLead": "No technician",
+    "noJobs": "No scheduled jobs",
+    "unschedule": "Remove from schedule",
+    "unscheduleHint": "The job goes back to “To schedule” and is scheduled again from the job.",
+    "unscheduledDone": "Job removed from the schedule."
   },
   "electrical": {
     "amperageOther": "Other / unknown",

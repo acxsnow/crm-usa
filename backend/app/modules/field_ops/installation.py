@@ -418,6 +418,31 @@ async def schedule_installation(
     return await _reload(db, project_id_)
 
 
+async def unschedule_installation(db, *, organization_id, user, project_id) -> Project:
+    """Quita la obra de la agenda (pedido del cliente, 3 dic 2026): sin fecha ni
+    horario, vuelve a «Por agendar». El responsable y el equipo se quedan, para
+    agendarla de nuevo desde la obra sin elegirlos otra vez."""
+    project = await get_visible_project(db, organization_id=organization_id, user=user, project_id=project_id)
+    ensure_installation_open(project)
+    if project.scheduled_date is None:
+        raise ConflictError("La obra no está agendada.", code="project_not_scheduled")
+    antes = {"scheduled_date": project.scheduled_date.isoformat(),
+             "start_time": _hhmm(project.scheduled_start_time) if project.scheduled_start_time else None,
+             "end_time": _hhmm(project.scheduled_end_time) if project.scheduled_end_time else None}
+    project.scheduled_date = None
+    project.scheduled_start_time = project.scheduled_end_time = None
+    if project.status == ProjectStatus.scheduled:
+        project.status = ProjectStatus.planning
+    await record_audit_event(
+        db, organization_id=organization_id, actor_user_id=user.id,
+        action="projects.installation_unscheduled", entity_type="Project", entity_id=str(project.id),
+        before_data=antes, after_data={"scheduled_date": None},
+    )
+    project_id_ = project.id
+    await db.commit()
+    return await _reload(db, project_id_)
+
+
 def _validar_rango(date_from: date | None, date_to: date | None, maximo: int) -> None:
     if date_from is None or date_to is None:
         raise InvalidInputError("Indica la fecha inicial y la final.", code="agenda_range_required")

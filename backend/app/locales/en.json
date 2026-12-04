@@ -871,6 +871,7 @@
   "La obra está cancelada; ya no se registra nada en ella.": "The job is canceled; nothing more can be recorded on it.",
   "La obra no existe.": "The job doesn't exist.",
   "La obra no tiene una visita agendada: no hay visita que marcar como fallida.": "The job has no scheduled visit: there is no visit to mark as failed.",
+  "La obra no está agendada.": "The job is not scheduled.",
   "La obra todavía no llega al límite de visitas fallidas: se agenda normalmente.": "The job hasn't reached the failed-visit limit yet: schedule it normally.",
   "La obra ya está cancelada.": "The job is already canceled.",
   "La obra ya está cerrada: no se pide material para ella.": "The job is already closed: no material can be requested for it.",

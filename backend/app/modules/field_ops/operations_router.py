@@ -150,6 +150,18 @@ async def schedule_project_installation(
     )
 
 
+@router.delete("/projects/{project_id}/schedule", response_model=ProjectResponse)
+async def unschedule_project_installation(
+    project_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("dispatch.manage")),
+):
+    """Quitar la obra de la agenda desde Despacho (3 dic 2026)."""
+    return await installation_service.unschedule_installation(
+        db, organization_id=organization_id, user=current_user, project_id=project_id)
+
+
 def _times(payload: ScheduleInstallationRequest) -> dict:
     """El horario solo cambia si vino en la petición (mover de día no lo toca)."""
     if not {"start_time", "end_time"} & payload.model_fields_set:

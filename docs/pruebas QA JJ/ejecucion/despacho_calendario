@@ -1,0 +1,76 @@
+{
+ "DESPACHO-CALENDARIO-COMPUTADOR": [
+  {
+   "check": "[computador] La obra con equipo sale una sola vez",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "[computador] Sin bandeja «Sin agendar» ni «Va de ayudante»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sin columna de técnicos",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La tarjeta dice el técnico y el equipo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sin página más ancha que la pantalla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Quitada: ya no sale en el calendario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Quitada: la obra queda sin fecha y con su equipo",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "DESPACHO-CALENDARIO-CELULAR": [
+  {
+   "check": "[celular] La obra con equipo sale una sola vez",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "[celular] Sin bandeja «Sin agendar» ni «Va de ayudante»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sin columna de técnicos",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La tarjeta dice el técnico y el equipo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sin página más ancha que la pantalla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Quitada: ya no sale en el calendario",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Quitada: la obra queda sin fecha y con su equipo",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}
