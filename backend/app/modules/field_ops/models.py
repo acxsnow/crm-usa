@@ -90,6 +90,10 @@ class Project(UUIDPKMixin, TimestampMixin, OrgScopedMixin, PropertyAddressMixin,
     # que la sesión asíncrona no intente una carga perezosa al serializar.
     case: Mapped["Case | None"] = relationship("Case", lazy="selectin", viewonly=True)
 
+    # El nombre del cliente encabeza la obra en el listado (pedido de
+    # Administración, 3 dic 2026): es como la reconocen, no por el número.
+    customer: Mapped["Customer"] = relationship("Customer", lazy="selectin", viewonly=True)
+
     # Historial de confirmaciones y devoluciones del acta (módulo 6, D6.6).
     reviews: Mapped[list["ProjectReview"]] = relationship(
         "ProjectReview", lazy="selectin", order_by="ProjectReview.created_at", viewonly=True
@@ -132,6 +136,10 @@ class Project(UUIDPKMixin, TimestampMixin, OrgScopedMixin, PropertyAddressMixin,
     @property
     def case_number(self) -> str | None:
         return self.case.case_number if self.case else None
+
+    @property
+    def customer_name(self) -> str | None:
+        return self.customer.legal_name if self.customer else None
 
     @property
     def _source_quote(self):

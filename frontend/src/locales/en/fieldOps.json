@@ -35,7 +35,7 @@
   },
   "projects": {
     "search": "Search",
-    "searchPlaceholder": "Title or address",
+    "searchPlaceholder": "Customer, title or address",
     "status": "Status",
     "technician": "Technician",
     "colJob": "Job",

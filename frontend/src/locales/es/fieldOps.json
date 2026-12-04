@@ -35,7 +35,7 @@
   },
   "projects": {
     "search": "Buscar",
-    "searchPlaceholder": "Título o dirección",
+    "searchPlaceholder": "Cliente, título o dirección",
     "status": "Estado",
     "technician": "Técnico",
     "colJob": "Proyecto",
