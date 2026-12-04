@@ -1,5 +1,6 @@
 /** API de gastos de campo, proveedores y pagos, conciliación, rentabilidad, reportes y permisos. */
 import { apiClient } from "@/lib/apiClient";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { formatMoney } from "@/lib/format";
 
 export type Dict = Record<string, string>;
@@ -21,7 +22,7 @@ export const expenseCatalogs = async () =>
 export async function createExpense(data: ExpenseInput, receipt: File) {
   const f = new FormData();
   f.append("data", JSON.stringify(data));
-  f.append("receipt", receipt);
+  f.append("receipt", await shrinkImage(receipt));
   return (await apiClient.post<Expense>("/expenses", f, { headers: { "Content-Type": "multipart/form-data" } })).data;
 }
 export const deleteExpense = async (id: string) => (await apiClient.delete(`/expenses/${id}`)).data;
@@ -93,14 +94,14 @@ export const importSuppliers = async (text: string) =>
 export async function uploadSupplierDocument(id: string, kind: string, file: File, expires_on?: string) {
   const f = new FormData();
   f.append("kind", kind);
-  f.append("file", file);
+  f.append("file", await shrinkImage(file));
   if (expires_on) f.append("expires_on", expires_on);
   return (await apiClient.post(`/payables/suppliers/${id}/documents`, f, { headers: { "Content-Type": "multipart/form-data" } })).data;
 }
 export async function createInvoice(data: Record<string, unknown>, file?: File | null) {
   const f = new FormData();
   f.append("data", JSON.stringify(data));
-  if (file) f.append("file", file);
+  if (file) f.append("file", await shrinkImage(file));
   return (await apiClient.post<SupplierInvoice>("/payables/invoices", f, { headers: { "Content-Type": "multipart/form-data" } })).data;
 }
 export const approveInvoice = async (id: string, notes?: string) =>
@@ -114,7 +115,7 @@ export const openInvoices = async (supplierId: string) => (await apiClient.get<S
 export async function recordPayment(data: Record<string, unknown>, file?: File | null) {
   const f = new FormData();
   f.append("data", JSON.stringify(data));
-  if (file) f.append("file", file);
+  if (file) f.append("file", await shrinkImage(file));
   return (await apiClient.post<SupplierPayment>("/payables/payments", f, { headers: { "Content-Type": "multipart/form-data" } })).data;
 }
 export const payablesAging = async () => (await apiClient.get<Aging>("/payables/aging")).data;

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/apiClient";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { fetchPage, type Page } from "@/lib/pagination";
 import type {
   Attestation,
@@ -172,7 +173,7 @@ export async function listProjectEvidence(projectId: string): Promise<Evidence[]
 /** Documento de la radicación del permiso (`permits.manage`, lo usa Administración). */
 export async function uploadPermitDocument(projectId: string, file: File, category: string): Promise<Evidence> {
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", await shrinkImage(file));
   formData.append("category", category);
   const res = await apiClient.post<Evidence>(`/projects/${projectId}/permit-documents`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
@@ -190,7 +191,7 @@ export async function uploadEvidence(
   options: { category?: string; latitude?: number; longitude?: number; checklistItemId?: string }
 ): Promise<Evidence> {
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", await shrinkImage(file));
   // Sin categoría, el backend usa la del ítem del checklist o la genérica.
   if (options.category) formData.append("category", options.category);
   if (options.latitude !== undefined) formData.append("latitude", String(options.latitude));
@@ -268,7 +269,7 @@ export async function fetchAttestationPdfObjectUrl(attestationId: string): Promi
 /** El permiso cerrado, para cobrar (cliente, 5 nov 2026). Queda como evidencia «permit_signed». */
 export async function uploadClosedPermit(projectId: string, file: File): Promise<Evidence> {
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", await shrinkImage(file));
   const res = await apiClient.post<Evidence>(`/projects/${projectId}/closed-permit`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });

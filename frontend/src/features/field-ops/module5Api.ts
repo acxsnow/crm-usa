@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import i18n from "@/i18n";
 import { apiClient } from "@/lib/apiClient";
+import { shrinkImage } from "@/lib/shrinkImage";
 import type {
   AgendaRow,
   CancellationCheck,
@@ -131,7 +132,7 @@ export async function recordInspectionResult(
 /** Aprobar la inspección exige el permiso firmado por el inspector (módulo 6). */
 export async function uploadSignedPermit(inspectionId: string, file: File): Promise<void> {
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", await shrinkImage(file));
   await apiClient.post(`/inspections/${inspectionId}/signed-permit`, form, {
     headers: { "Content-Type": "multipart/form-data" },
   });

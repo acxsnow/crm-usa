@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/apiClient";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { fetchPage, type Page } from "@/lib/pagination";
 import type { FinanceDashboard, Invoice, InvoiceAttachment } from "@/types/billing";
 
@@ -46,7 +47,7 @@ export async function getFinanceDashboard(): Promise<FinanceDashboard> {
 
 export async function uploadInvoiceAttachment(invoiceId: string, file: File): Promise<InvoiceAttachment> {
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", await shrinkImage(file));
   const res = await apiClient.post<InvoiceAttachment>(`/invoices/${invoiceId}/attachments`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
