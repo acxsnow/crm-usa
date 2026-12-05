@@ -224,6 +224,9 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
               {uploadMutation.isPending ? t("evidence.uploading") : t("evidence.upload")}
             </button>
           </div>
+          <p className="annex-note">
+            {DOCUMENT_CATEGORIES.has(category) ? t("evidence.allowedDocs") : t("evidence.allowedPhotos")}
+          </p>
           {uploadError && <p className="form-error" role="alert">{uploadError}</p>}
         </form>
       )}

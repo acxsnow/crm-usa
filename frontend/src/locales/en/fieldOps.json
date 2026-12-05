@@ -692,6 +692,8 @@
     "upload": "Upload photo",
     "gpsDenied": "Location not granted: files will be marked “no GPS”.",
     "gpsAuto": "GPS location and time are recorded automatically on every file.",
+    "allowedPhotos": "Allowed files: photos (JPG, PNG, HEIC) and videos (MP4, MOV), up to 15 MB. For a PDF choose a document: Additional documents, Hand-signed paperwork or the permit ones.",
+    "allowedDocs": "Allowed files: PDF, photos (JPG, PNG, HEIC) and videos (MP4, MOV), up to 15 MB.",
     "none": "There are no job photos yet.",
     "openPdf": "Open PDF"
   },

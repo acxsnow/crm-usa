@@ -42,7 +42,7 @@ EVIDENCE_CATEGORIES: dict[str, str] = {
     "permit_application": N_("Formulario de radicación del permiso"),
     # Informes y demás papeles en PDF que se suben desde la oficina (5 dic 2026:
     # el jefe no podía subir el informe de la obra en «Fotos adicionales»).
-    "other_document": N_("Otro documento (PDF)"),
+    "other_document": N_("Documentos adicionales"),
 }
 
 # Papeles que pueden llegar escaneados en PDF además de foto.
