@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { getHomeLayout, listProjectEvidence, uploadEvidence, updateChecklistItem } from "@/features/field-ops/api";
+import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { EvidenceCard, EvidenceViewer } from "@/features/field-ops/components/ProjectEvidencePanel";
 import { apiErrorMessage, useFieldCatalogs, useRefreshProject } from "@/features/field-ops/module5Api";
 import { formatDateTimeWith } from "@/lib/format";
@@ -178,9 +179,25 @@ function ChecklistLine({ number, item, photos, layoutHint, applies, conditionLab
   const links: { label: string; onClick: () => void }[] = [];
   if (actionable && !askingReason && !editingNote) {
     if (!resolved && item.allows_not_applicable) links.push({ label: t("checklist.notApplicableHere"), onClick: () => setAskingReason(true) });
-    if (!resolved && item.requires_evidence) links.push({ label: t("checklist.confirmNoPhoto"), onClick: () => update.mutate({ is_complete: true }) });
+    if (!resolved && item.requires_evidence) {
+      links.push({ label: photos.length ? t("checklist.confirm") : t("checklist.confirmNoPhoto"), onClick: () => update.mutate({ is_complete: true }) });
+    }
     links.push({ label: item.note ? t("checklist.editNote") : t("checklist.addNote"), onClick: () => { setNote(item.note ?? ""); setEditingNote(true); } });
-    if (resolved) links.push({ label: t("checklist.undo"), onClick: () => update.mutate({ is_complete: false }) });
+    // Deshacer deja la línea como al principio: sin marca y sin sus fotos.
+    if (resolved || photos.length) links.push({ label: t("checklist.undo"), onClick: () => void deshacer() });
+  }
+
+  async function deshacer() {
+    if (photos.length) {
+      const ok = await confirmAction({
+        title: t("checklist.undoTitle"),
+        message: t("checklist.undoPhotos", { count: photos.length }),
+        confirmLabel: t("checklist.undo"),
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    update.mutate({ is_complete: false });
   }
 
   const elegirFotos = (lista: FileList | null) => {

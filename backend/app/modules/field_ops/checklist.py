@@ -118,6 +118,7 @@ async def update_checklist_item(
                              code="checklist_item_by_other")
 
     ahora = datetime.now(timezone.utc)
+    quitadas: list[str] = []
     if note_sent:
         item.note = (note or "").strip() or None
     if note_sent and is_complete is None and not_applicable is None:
@@ -163,6 +164,15 @@ async def update_checklist_item(
         item.not_applicable_reason = None
         item.completed_at = None
         item.completed_by_user_id = None
+        # «Deshacer» deja la línea como al principio, también sin sus fotos
+        # (prueba del cliente, 4 dic 2026: las fotos se quedaban y el técnico no
+        # tiene permiso de borrar evidencias). Se marcan borradas, el archivo no
+        # se pierde y queda en la auditoría.
+        fotos = (await db.execute(select(Evidence).where(
+            Evidence.checklist_item_id == item.id, Evidence.deleted_at.is_(None)))).scalars().all()
+        for foto in fotos:
+            foto.deleted_at = ahora
+        quitadas = [str(f.id) for f in fotos]
 
     await record_audit_event(
         db, organization_id=organization_id, actor_user_id=user.id,
@@ -171,6 +181,7 @@ async def update_checklist_item(
             "is_complete": item.is_complete,
             "not_applicable": item.not_applicable,
             "reason": item.not_applicable_reason,
+            **({"evidence_removed": quitadas} if quitadas else {}),
         },
     )
     await db.commit()
