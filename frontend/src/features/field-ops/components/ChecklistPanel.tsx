@@ -10,8 +10,8 @@ import { apiErrorMessage, useFieldCatalogs, useRefreshProject } from "@/features
 import { formatDateTimeWith } from "@/lib/format";
 import type { Evidence, Project, ProjectChecklistItem } from "@/types/fieldOps";
 
-/** Hasta 20 fotos por línea (una por unidad instalada); el servidor tiene el mismo tope. */
-export const MAX_PHOTOS_PER_LINE = 20; // 10 → 20 el 5 dic 2026 (pedido de Mariana)
+/** Hasta 10 fotos por línea (una por unidad instalada); el servidor tiene el mismo tope. */
+export const MAX_PHOTOS_PER_LINE = 10;
 
 interface Props {
   project: Project;

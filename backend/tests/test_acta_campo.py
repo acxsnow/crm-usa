@@ -1,7 +1,7 @@
 """Pedidos del cliente del 1 dic 2026 sobre el acta de campo:
 
 - PDF en los documentos (permiso firmado, permiso radicado, formulario de radicación);
-- hasta 20 fotos (10 hasta el 5 dic) por línea del checklist;
+- hasta 10 fotos por línea del checklist;
 - observación en cada línea y la distribución que anotó el vendedor;
 - líneas nuevas (unidad exterior y papelería de utilidades) en plantillas y obras abiertas;
 - el calendario con la instalación agendada y la ficha de la obra.
@@ -78,11 +78,11 @@ async def test_el_permiso_firmado_por_el_inspector_se_sube_en_pdf(app_client, db
     assert r.json()["category"] == "permit_signed"
 
 
-async def test_una_linea_admite_hasta_veinte_fotos(app_client, db, seeded_org, active_technician_user):
+async def test_una_linea_admite_hasta_diez_fotos(app_client, db, seeded_org, active_technician_user):
     _, project = await approved_case_with_project(db, seeded_org["org"].id, technician_id=active_technician_user.id)
     h = await headers_for(app_client, active_technician_user.email)
     linea = next(i for i in await checklist_items(db, project.id) if i.requires_evidence)
-    for _ in range(20):
+    for _ in range(10):
         r = await _subir(app_client, h, project.id, data={"checklist_item_id": str(linea.id)})
         assert r.status_code == 201, r.text
     r = await _subir(app_client, h, project.id, data={"checklist_item_id": str(linea.id)})
