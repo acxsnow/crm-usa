@@ -229,3 +229,26 @@ async def test_an_organization_with_the_pre_module_5_template_gets_the_new_check
     items = await checklist_items(db, project.id)
     assert not any("Firma de atestación" in i.label for i in items)
     assert any(i.evidence_category == "outdoor_label" for i in items)
+
+
+async def test_deshacer_una_linea_quita_sus_fotos(app_client, db, seeded_org, active_technician_user):
+    """Prueba del cliente (4 dic 2026): «Deshacer» dejaba las fotos y el técnico
+    no puede borrarlas. Ahora la línea vuelve a como estaba al principio."""
+    _, project = await approved_case_with_project(db, seeded_org["org"].id, technician_id=active_technician_user.id)
+    item = item_by_label(await checklist_items(db, project.id), "Etiqueta exterior")
+    tecnico = await headers_for(app_client, "tech@acme-demo.com")
+    for nombre in ("uno.jpg", "dos.jpg"):
+        r = await app_client.post(f"/api/v1/projects/{project.id}/evidence", headers=tecnico,
+                                  files={"file": (nombre, jpeg_bytes(), "image/jpeg")},
+                                  data={"checklist_item_id": str(item.id)})
+        assert r.status_code == 201, r.text
+    r = await app_client.patch(f"/api/v1/checklist-items/{item.id}", json={"is_complete": True}, headers=tecnico)
+    assert r.status_code == 200, r.text
+
+    r = await app_client.patch(f"/api/v1/checklist-items/{item.id}", json={"is_complete": False}, headers=tecnico)
+    assert r.status_code == 200, r.text
+    assert r.json()["is_complete"] is False
+
+    fotos = (await app_client.get(f"/api/v1/projects/{project.id}/evidence", headers=tecnico)).json()
+    lista = fotos["items"] if isinstance(fotos, dict) else fotos
+    assert not [f for f in lista if f.get("checklist_item_id") == str(item.id)]

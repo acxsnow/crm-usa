@@ -101,3 +101,23 @@ async def test_with_the_switch_the_manual_path_lets_a_filed_permit_through(app_c
     case = await case_service.transition(db, case=case, to_stage="ready_to_install", actor_id=uuid.uuid4(),
                                          actor_permissions=stages.SYSTEM_ACTOR)
     assert case.stage_code == "ready_to_install"
+
+
+async def test_aprobar_el_permiso_con_el_expediente_en_inspeccion_no_lo_devuelve(app_client, db, seeded_org,
+                                                                                 active_admin_staff_user, radicado_basta):
+    """Prueba del cliente (4 dic 2026): con el expediente ya en «Inspección
+    pendiente», guardar la aprobación de la ciudad daba «Solo una inspección
+    fallida devuelve el expediente a “Listo para instalar”» y no se guardaba."""
+    case, project = await approved_case_with_project(db, seeded_org["org"].id)
+    headers = await headers_for(app_client, active_admin_staff_user.email)
+    permiso = await _radicar(app_client, headers, project.id)
+    caso = await refreshed_case(db, case)
+    caso.stage_code = "inspection_pending"
+    await db.commit()
+
+    r = await app_client.patch(f"/api/v1/permits/{permiso['id']}", headers=headers,
+                               json={"status": "approved", "approved_on": str(HOY),
+                                     "expires_on": str(HOY + timedelta(days=30))})
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "approved"
+    assert (await refreshed_case(db, case)).stage_code == "inspection_pending"
