@@ -382,8 +382,12 @@ async def upload_item_image(item_id: uuid.UUID, file: UploadFile = File(...), db
 
     item = await wh.get_item(db, organization_id, item_id)
     data = await read_limited(file, MAX_ITEM_IMAGE_BYTES)
-    if sniff_mime(data) not in {"jpeg", "png", "webp"}:
-        raise InvalidInputError("La foto debe ser JPG, PNG o WebP.", code="item_image_type_not_allowed")
+    if sniff_mime(data) not in {"jpeg", "png", "webp", "heic"}:
+        raise InvalidInputError("La foto debe ser JPG, PNG, WebP o HEIC.", code="item_image_type_not_allowed")
+    if sniff_mime(data) == "heic":
+        from app.shared.files.viewable import to_viewable_jpeg
+
+        data = to_viewable_jpeg(data, "foto")[0]  # HEIC del celular -> JPEG antes de reducir
     miniatura = shrink_image(data)
     if miniatura is None:
         raise InvalidInputError("La foto no es una imagen válida.", code="item_image_invalid")

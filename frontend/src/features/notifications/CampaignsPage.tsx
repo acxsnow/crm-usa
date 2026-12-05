@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { DropLabel, FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -642,8 +643,10 @@ function OwnContacts() {
             placeholder={t("contacts.placeholder")} />
         </div>
         <div className="form-field">
-          <label className="form-label" htmlFor="oc-file">{t("contacts.csv")}</label>
-          <input id="oc-file" type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(e) => leerArchivo(e.target.files?.[0])} />
+          <span className="form-label">{t("contacts.csv")}</span>
+          <FileDrop className="file-drop" accept=".csv,.txt,text/csv,text/plain" shrink={false} onFile={leerArchivo}>
+            <DropLabel />
+          </FileDrop>
         </div>
         <div className="form-field">
           <label className="form-label" htmlFor="oc-src">{t("contacts.how")}</label>

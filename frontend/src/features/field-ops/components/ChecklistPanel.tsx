@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 
 import { getHomeLayout, listProjectEvidence, uploadEvidence, updateChecklistItem } from "@/features/field-ops/api";
 import { confirmAction } from "@/components/ui/ConfirmDialog";
@@ -205,8 +206,7 @@ function ChecklistLine({ number, item, photos, layoutHint, applies, conditionLab
     update.mutate({ is_complete: false });
   }
 
-  const elegirFotos = (lista: FileList | null) => {
-    const files = Array.from(lista ?? []);
+  const elegirFotos = (files: File[]) => {
     if (files.length > quedan) setError(t("checklist.tooManyPhotos", { max: MAX_PHOTOS_PER_LINE, left: quedan }));
     if (files.length) upload.mutate(files.slice(0, quedan));
   };
@@ -272,13 +272,11 @@ function ChecklistLine({ number, item, photos, layoutHint, applies, conditionLab
       <div className="acta-item-action">
         {resolved && applies && !puedeSubir && <span className="acta-check" aria-label={t("checklist.lineConfirmed")}>✓</span>}
         {puedeSubir && (
-          <label className="acta-btn is-line">
+          <FileDrop className="acta-btn is-line" multiple accept={`image/*,${HEIC_ACCEPT},video/mp4,video/quicktime,video/webm`}
+            disabled={upload.isPending} onFiles={elegirFotos}>
             <span aria-hidden="true">📷</span>{" "}
             {upload.isPending ? t("checklist.uploading") : photos.length ? t("checklist.addPhoto") : t("checklist.takePhoto")}
-            <input type="file" multiple accept="image/*,video/mp4,video/quicktime,video/webm" hidden
-              disabled={upload.isPending}
-              onChange={(e) => { elegirFotos(e.target.files); e.target.value = ""; }} />
-          </label>
+          </FileDrop>
         )}
       </div>
     </li>

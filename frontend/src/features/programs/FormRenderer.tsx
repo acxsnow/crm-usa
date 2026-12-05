@@ -1,5 +1,6 @@
-import { useState, type DragEvent } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import { formatDateTime } from "@/lib/format";
 
 import type { Evaluation, EvaluatedField } from "@/types/programs";
@@ -209,7 +210,7 @@ function FieldControl({ field: f, value, onChange, mediaPlaceholder, showMissing
 }
 
 
-const ACCEPT = { photo: "image/*", document: "image/*,application/pdf", video: "video/*" } as const;
+const ACCEPT = { photo: `image/*,${HEIC_ACCEPT}`, document: `image/*,${HEIC_ACCEPT},application/pdf`, video: "video/*" } as const;
 
 /** Foto, documento o video: abre la cámara del teléfono (o el selector) y
  * sube el archivo en el momento; la respuesta guarda su id. */
@@ -220,7 +221,6 @@ function MediaInput({ id, type, value, media, fieldKey, disabled, onChange }: {
   const { t } = useTranslation("programs");
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [arrastrando, setArrastrando] = useState(false);
   const nombre = value ? media.fileName(value) : undefined;
   const elegir = async (file: File | undefined) => {
     if (!file) return;
@@ -235,14 +235,6 @@ function MediaInput({ id, type, value, media, fieldKey, disabled, onChange }: {
       setSubiendo(false);
     }
   };
-  const soltar = async (e: DragEvent) => {
-    e.preventDefault();
-    setArrastrando(false);
-    if (disabled || subiendo) return;
-    const file = e.dataTransfer.files?.[0];
-    if (file) return elegir(file);
-    setError(t("renderer.dropOnlyFile"));
-  };
   const importados = (media.importedFiles ?? []).filter((f) =>
     type === "photo" ? f.kind === "photo" && (f.mime_type ?? "").startsWith("image/")
       : type === "document" && (f.kind === "document" || (f.mime_type ?? "").startsWith("image/")));
@@ -256,15 +248,12 @@ function MediaInput({ id, type, value, media, fieldKey, disabled, onChange }: {
   };
   return (
     <div className="form-media-wrap">
-      <label className={`form-media${value ? " is-on" : ""}${disabled ? " is-disabled" : ""}${arrastrando ? " is-dragging" : ""}`}
-        onDragOver={(e) => { e.preventDefault(); if (!disabled) setArrastrando(true); }}
-        onDragLeave={() => setArrastrando(false)} onDrop={soltar}>
-        <input id={id} type="file" className="visually-hidden" accept={ACCEPT[type]} disabled={disabled || subiendo}
-          {...(type === "photo" ? { capture: "environment" as const } : {})}
-          onChange={(e) => { elegir(e.target.files?.[0]); e.target.value = ""; }} />
+      <FileDrop id={id} className={`form-media${value ? " is-on" : ""}${disabled ? " is-disabled" : ""}`}
+        draggingClassName="is-dragging" accept={ACCEPT[type]} disabled={disabled || subiendo}
+        capture={type === "photo" ? "environment" : undefined} onFile={elegir}>
         {subiendo ? t("renderer.uploading") : value ? `✓ ${nombre ?? t("renderer.fileReady")}` : t(`renderer.media.${type}`)}
         <small>{value ? t("renderer.tapToReplace") : t("renderer.dropHere")}</small>
-      </label>
+      </FileDrop>
       {!value && importados.length > 0 && media.attachImported && (
         <select className="form-imported-file" disabled={disabled || subiendo}
           aria-label={t("renderer.importFromCompanycam")} defaultValue=""

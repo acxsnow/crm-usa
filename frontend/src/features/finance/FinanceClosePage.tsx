@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import { PaginatedTable } from "@/components/DataTable";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -138,7 +139,9 @@ function Recon() {
       <article className="acta">
         <form className="fin-inline fin-import" onSubmit={(e) => { e.preventDefault(); importar.mutate(); }}>
           <input aria-label={t("close.account")} value={cuenta} onChange={(e) => setCuenta(e.target.value)} placeholder={t("close.account")} />
-          <input aria-label={t("close.statementCsv")} type="file" accept=".csv,text/csv" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+          <FileDrop className={`file-drop${archivo ? " has-file" : ""}`} accept=".csv,text/csv" shrink={false} onFile={setArchivo}>
+            <strong>{archivo ? archivo.name : t("close.statementCsv")}</strong>
+          </FileDrop>
           <button type="submit" className="acta-btn is-primary" disabled={!archivo || importar.isPending}>{importar.isPending ? t("close.importing") : t("close.import")}</button>
         </form>
         <p className="notices-hint">{t("close.csvHelp")}</p>

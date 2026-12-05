@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,6 +20,7 @@ import {
 } from "./api";
 import { money, openInvoicePdf, shortDay } from "./billingApi";
 import { CollectPayment } from "@/features/payments/CollectPayment";
+import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 
 const PAGE_SIZE = 20;
 
@@ -141,7 +142,6 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   const [monto, setMonto] = useState("");
   const [fecha, setFecha] = useState(localISODate());
   const [ref, setRef] = useState("");
-  const archivo = useRef<HTMLInputElement>(null);
   const refresh = () => Promise.all([
     qc.invalidateQueries({ queryKey: ["invoices"] }), qc.invalidateQueries({ queryKey: ["finance-dashboard"] }),
   ]);
@@ -153,7 +153,7 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
   const enviada = useMutation({ mutationFn: () => markInvoiceSent(invoice.id), ...handlers });
   const subir = useMutation({
     mutationFn: (f: File) => uploadInvoiceAttachment(invoice.id, f),
-    ...handlers, onSettled: () => { if (archivo.current) archivo.current.value = ""; },
+    ...handlers,
   });
   const verAdjunto = async (id: string) => window.open(await fetchInvoiceAttachmentObjectUrl(id), "_blank", "noopener");
   const emitida = invoice.document_status === "issued";
@@ -209,11 +209,10 @@ function InvoiceDetail({ invoice }: { invoice: Invoice }) {
           <button key={a.id} type="button" className="billing-file" onClick={() => verAdjunto(a.id)}>{a.original_filename ?? t("invoices.file")}</button>
         ))}
         {hasPermission("invoices.update") && (
-          <label className="acta-btn is-line">
-            <input ref={archivo} type="file" accept="image/*,application/pdf" className="visually-hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) subir.mutate(f); }} />
+          <FileDrop className="acta-btn is-line" accept={`image/*,${HEIC_ACCEPT},application/pdf`} disabled={subir.isPending}
+            onFile={(f) => subir.mutate(f)}>
             {subir.isPending ? t("invoices.uploading") : t("invoices.attachVoucher")}
-          </label>
+          </FileDrop>
         )}
         {invoice.attachments.length === 0 && !hasPermission("invoices.update") && <span className="acta-empty">{t("invoices.noVouchers")}</span>}
       </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DropLabel, FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -293,8 +294,10 @@ function NewInvoice({ onClose }: { onClose: () => void }) {
           <input id="ni-ship" inputMode="decimal" placeholder="0.00" value={envio} onChange={(e) => setEnvio(e.target.value)} /></div>
       </div>
       <p className="notices-hint">{t("ap.totalLabel")} <strong>{money(totalCalc)}</strong></p>
-      <div className="form-field"><label className="form-label" htmlFor="ni-file">{t("ap.billFile")}</label>
-        <input id="ni-file" type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} /></div>
+      <div className="form-field"><span className="form-label">{t("ap.billFile")}</span>
+        <FileDrop className={`file-drop${archivo ? " has-file" : ""}`} accept={`image/*,${HEIC_ACCEPT},application/pdf`} onFile={setArchivo}>
+          <DropLabel file={archivo} />
+        </FileDrop></div>
       <label className="billing-check"><input type="checkbox" checked={pagadaYa} onChange={(e) => setPagadaYa(e.target.checked)} /> {t("ap.paidAtPurchase")}</label>
       {pagadaYa && (
         <select aria-label={t("ap.paymentMethod")} value={metodo} onChange={(e) => setMetodo(e.target.value)}>
@@ -401,8 +404,10 @@ function NewPayment({ onClose }: { onClose: () => void }) {
       <div className="fin-row">
         <div className="form-field"><label className="form-label" htmlFor="np-acc">{t("ap.fromAccount")}</label>
           <input id="np-acc" value={cuenta} placeholder={t("ap.fromAccountPlaceholder")} onChange={(e) => setCuenta(e.target.value)} /></div>
-        <div className="form-field"><label className="form-label" htmlFor="np-file">{t("ap.voucherOptional")}</label>
-          <input id="np-file" type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} /></div>
+        <div className="form-field"><span className="form-label">{t("ap.voucherOptional")}</span>
+          <FileDrop className={`file-drop${archivo ? " has-file" : ""}`} accept={`image/*,${HEIC_ACCEPT},application/pdf`} onFile={setArchivo}>
+            <DropLabel file={archivo} />
+          </FileDrop></div>
       </div>
       <p className="notices-hint">{t("ap.paymentTotal")} <strong>{money(total)}</strong></p>
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -528,7 +533,10 @@ function SupplierForm({ initial, onClose }: { initial: Partial<Supplier>; onClos
               {Object.entries(cat?.document_kinds ?? {}).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <input aria-label={t("ap.due")} type="date" value={doc.expires} onChange={(e) => setDoc({ ...doc, expires: e.target.value })} />
-            <input aria-label={t("ap.file")} type="file" accept="image/*,application/pdf" onChange={(e) => setDoc({ ...doc, file: e.target.files?.[0] ?? null })} />
+            <FileDrop className={`file-drop${doc.file ? " has-file" : ""}`} accept={`image/*,${HEIC_ACCEPT},application/pdf`}
+              onFile={(f) => setDoc({ ...doc, file: f })}>
+              <strong>{doc.file ? doc.file.name : t("ap.file")}</strong>
+            </FileDrop>
             <button type="button" className="acta-btn is-quiet" disabled={!doc.file || subir.isPending} onClick={() => subir.mutate()}>{t("ap.upload")}</button>
           </div>
         </div>
@@ -554,7 +562,9 @@ function ImportSuppliers({ onClose }: { onClose: () => void }) {
   return (
     <div className="fin-box fin-form">
       <p className="acta-lead">{t("ap.importHelp")}</p>
-      <input type="file" accept=".csv,text/csv" aria-label={t("ap.csvFile")} onChange={async (e) => { const f = e.target.files?.[0]; if (f) setTexto(await f.text()); }} />
+      <FileDrop className="file-drop" accept=".csv,text/csv" shrink={false} onFile={async (f) => setTexto(await f.text())}>
+        <strong>{t("ap.csvFile")}</strong>
+      </FileDrop>
       <textarea rows={4} aria-label={t("ap.csvContent")} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={t("ap.csvPlaceholder")} />
       {error && <p className="form-error" role="alert">{error}</p>}
       {msg && <p className="info-banner" role="status">{msg}</p>}

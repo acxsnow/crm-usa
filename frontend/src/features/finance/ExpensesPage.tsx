@@ -24,6 +24,7 @@ import {
 } from "./api";
 import { ProjectPicker, Tabs, fecha } from "./common";
 import { askText, confirmAction } from "@/components/ui/ConfirmDialog";
+import { DropLabel, FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 
 type Tab = "mine" | "review" | "all";
 const CHIP: Record<Expense["status"], string> = { submitted: "is-preparing", approved: "is-accepted", rejected: "is-rejected", reimbursed: "is-paid" };
@@ -102,8 +103,11 @@ function MyExpenses() {
           <div className="form-field"><label className="form-label" htmlFor="ex-desc">{t("expenses.description")}</label>
             <input id="ex-desc" value={f.description} maxLength={500} placeholder={t("expenses.descriptionPlaceholder")} onChange={(e) => setF({ ...f, description: e.target.value })} required /></div>
           <ProjectPicker id="ex-proj" value={f.project_id} onChange={(id) => setF({ ...f, project_id: id })} />
-          <div className="form-field"><label className="form-label" htmlFor="ex-rec">{t("expenses.receipt")}</label>
-            <input id="ex-rec" type="file" accept="image/*,application/pdf" capture="environment" onChange={(e) => setRecibo(e.target.files?.[0] ?? null)} required /></div>
+          <div className="form-field"><span className="form-label">{t("expenses.receipt")}</span>
+            <FileDrop className={`file-drop${recibo ? " has-file" : ""}`} accept={`image/*,${HEIC_ACCEPT},application/pdf`}
+              capture="environment" onFile={setRecibo}>
+              <DropLabel file={recibo} />
+            </FileDrop></div>
           {error && <p className="form-error" role="alert">{error}</p>}
           {aviso && <p className="info-banner" role="status">{aviso}</p>}
           <button type="submit" className="acta-btn is-primary fin-submit" disabled={crear.isPending || !recibo || !f.amount || f.description.trim().length < 3}>

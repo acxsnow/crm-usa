@@ -83,6 +83,10 @@ async def create(db: AsyncSession, *, organization_id, user, data: dict, receipt
         raise InvalidInputError("Sube la foto o el PDF del recibo.", code="receipt_required")
     contenido, nombre, mime = receipt
     mime = check_type(contenido, mime, RECEIPT_MIME)
+    from app.shared.files.viewable import to_viewable_jpeg
+
+    nb, nm, nn = to_viewable_jpeg(contenido, nombre)  # HEIC del celular -> JPEG para que se vea
+    contenido, mime, nombre = nb, nm or mime, nn or nombre
     e = Expense(organization_id=organization_id, user_id=user.id, project_id=data.get("project_id"),
                 expense_date=data["expense_date"], category=data["category"], amount=monto,
                 description=data["description"].strip(), payment_method=data["payment_method"], status="submitted")

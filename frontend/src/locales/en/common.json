@@ -75,6 +75,7 @@
   },
   "file": {
     "cannotDisplay": "This file can't be displayed here. Use “Download”.",
+    "dropOrChoose": "Drop a file here or click to choose one",
     "defaultName": "file",
     "view": "View file"
   },

@@ -185,6 +185,10 @@ async def add_supplier_document(db, *, organization_id, user, supplier_id, kind,
     if kind not in SUPPLIER_DOC_KINDS:
         raise InvalidInputError("Tipo de documento desconocido.", code="invalid_document_kind")
     mime = check_type(data, mime, FILE_MIME)
+    from app.shared.files.viewable import to_viewable_jpeg
+
+    nb, nm, nn = to_viewable_jpeg(data, filename)  # HEIC del celular -> JPEG para que se vea
+    data, mime, filename = nb, nm or mime, nn or filename
     d = SupplierDocument(organization_id=organization_id, supplier_id=s.id, kind=kind, expires_on=expires_on,
                          mime_type=mime, original_filename=filename, uploaded_by_user_id=user.id,
                          file_path=save_bytes(organization_id=organization_id, subfolder=f"suppliers/{s.id}",
@@ -297,6 +301,10 @@ async def create_invoice(db: AsyncSession, *, organization_id, user, data: dict,
     if file:
         contenido, nombre, mime = file
         inv.file_mime = check_type(contenido, mime, FILE_MIME)
+        from app.shared.files.viewable import to_viewable_jpeg
+
+        nb, nm, nn = to_viewable_jpeg(contenido, nombre)  # HEIC del celular -> JPEG para que se vea
+        contenido, nombre, inv.file_mime = nb, nn or nombre, nm or inv.file_mime
         inv.file_path = save_bytes(organization_id=organization_id, subfolder=f"supplier-invoices/{inv.id}",
                                    filename=nombre or numero, data=contenido)
     if data.get("paid_now"):
@@ -448,6 +456,10 @@ async def record_payment(db, *, organization_id, user, data: dict, file: tuple |
     if file:
         contenido, nombre, mime = file
         pago.file_mime = check_type(contenido, mime, FILE_MIME)
+        from app.shared.files.viewable import to_viewable_jpeg
+
+        nb, nm, nn = to_viewable_jpeg(contenido, nombre)  # HEIC del celular -> JPEG para que se vea
+        contenido, nombre, pago.file_mime = nb, nn or nombre, nm or pago.file_mime
         pago.file_path = save_bytes(organization_id=organization_id, subfolder=f"supplier-payments/{pago.id}",
                                     filename=nombre or "comprobante", data=contenido)
     for iid in tocadas:

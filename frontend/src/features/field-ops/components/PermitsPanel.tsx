@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 
 import { DOCUMENT_ACCEPT, listProjectEvidence, uploadPermitDocument } from "@/features/field-ops/api";
 import { EvidenceCard, EvidenceViewer } from "@/features/field-ops/components/ProjectEvidencePanel";
@@ -212,11 +213,10 @@ function PermitFilingDocs({ projectId, canUpload }: { projectId: string; canUplo
               <div className="annex-thumbs">{lista.map((ev) => <EvidenceCard key={ev.id} evidence={ev} onOpen={setViendo} />)}</div>
             )}
             {canUpload && (
-              <label className="acta-btn">
+              <FileDrop className="acta-btn" accept={`${DOCUMENT_ACCEPT},${HEIC_ACCEPT}`} disabled={subir.isPending}
+                onFile={(f) => subir.mutate({ file: f, category: cat })}>
                 {subir.isPending && subir.variables?.category === cat ? t("permits.docs.uploading") : t("permits.docs.upload")}
-                <input type="file" hidden accept={DOCUMENT_ACCEPT} disabled={subir.isPending}
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) subir.mutate({ file: f, category: cat }); e.target.value = ""; }} />
-              </label>
+              </FileDrop>
             )}
           </div>
         );

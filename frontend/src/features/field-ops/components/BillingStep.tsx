@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
+import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -213,11 +214,10 @@ function ClosedPermit({ projectId, canUpload }: { projectId: string; canUpload: 
         ? <Trans i18nKey="billing.permitUploaded" ns="fieldOps" values={{ date: shortDay(subido[subido.length - 1].captured_at ?? subido[subido.length - 1].created_at) }} components={{ strong: <strong /> }} />
         : <Trans i18nKey="billing.permitMissing" ns="fieldOps" components={{ strong: <strong /> }} />}
       {canUpload && (
-        <label className="acta-btn closed-permit-upload">
+        <FileDrop className="acta-btn closed-permit-upload" accept={`image/*,${HEIC_ACCEPT}`} capture="environment"
+          disabled={subir.isPending} onFile={(f) => subir.mutate(f)}>
           {subir.isPending ? t("billing.uploading") : subido.length ? t("billing.uploadAnother") : t("billing.uploadPermit")}
-          <input type="file" hidden accept="image/*" capture="environment" disabled={subir.isPending}
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) subir.mutate(f); e.target.value = ""; }} />
-        </label>
+        </FileDrop>
       )}
       {error && <p className="form-error" role="alert">{error}</p>}
     </div>
