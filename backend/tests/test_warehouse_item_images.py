@@ -222,3 +222,34 @@ async def test_update_encola_solo_si_cambia_nombre_y_no_es_manual(app_client, h,
     body["name"] = "Otro nombre"
     await app_client.put(f"{API}/warehouse/items/{item['id']}", json=body, headers=h)
     assert not _sin_cola
+
+
+def test_url_segura_solo_openverse_https(monkeypatch):
+    # DNS simulado: api.openverse.org resuelve a IP pública; el resto no se consulta.
+    monkeypatch.setattr(search.socket, "getaddrinfo",
+                        lambda host, port, **kw: [(2, 1, 6, "", ("151.101.0.1", 443))])
+    assert search._url_is_safe("https://api.openverse.org/v1/images/x/thumb/") is True
+    # Host ajeno (posible SSRF a servicio interno) -> rechazado
+    assert search._url_is_safe("https://169.254.169.254/latest/meta-data/") is False
+    assert search._url_is_safe("https://evil.test/a.jpg") is False
+    # HTTP sin cifrar -> rechazado
+    assert search._url_is_safe("http://api.openverse.org/x.jpg") is False
+
+
+def test_url_segura_rechaza_ip_privada(monkeypatch):
+    # Aunque el host esté permitido, si resuelve a IP privada/local -> rechazado
+    monkeypatch.setattr(search.socket, "getaddrinfo",
+                        lambda host, port, **kw: [(2, 1, 6, "", ("127.0.0.1", 443))])
+    assert search._url_is_safe("https://api.openverse.org/x.jpg") is False
+
+
+def test_shrink_rechaza_bomba_descompresion(monkeypatch):
+    from PIL import Image
+
+    class _Fake:
+        width = 100_000
+        height = 100_000  # 10.000 MP, muy por encima del tope
+        def load(self):  # no debe llegar aquí
+            raise AssertionError("load() no debe ejecutarse con imagen gigante")
+    monkeypatch.setattr(Image, "open", lambda *a, **kw: _Fake())
+    assert search.shrink_image(b"loquesea") is None
