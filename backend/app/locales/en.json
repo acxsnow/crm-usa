@@ -1605,6 +1605,7 @@
   "Ese documento no es de la radicación del permiso.": "That document is not part of the permit filing.",
   "Permiso radicado (sin firma del inspector)": "Permit as filed (not yet signed by the inspector)",
   "Formulario de radicación del permiso": "Permit application form",
+  "Otro documento (PDF)": "Other document (PDF)",
   "Foto de la unidad exterior": "Photo of the outdoor unit",
   "Esta línea ya tiene {maximo} fotos, que es el máximo.": "This line already has {maximo} photos, which is the maximum.",
   "Aquí van fotos o videos. Los PDF se aceptan en los documentos: permiso radicado, formulario de radicación, permiso firmado por el inspector y papelería firmada a mano.": "Only photos or videos go here. PDFs are accepted for documents: the filed permit, the permit application, the inspector-signed permit and the hand-signed paperwork.",
