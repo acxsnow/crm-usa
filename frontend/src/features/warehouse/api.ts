@@ -62,6 +62,8 @@ export interface WarehouseItem {
   has_image: boolean;
   image_license?: string | null;
   image_attribution?: string | null;
+  /** Cambia al reemplazar/quitar la foto: refresca la miniatura sin recargar. */
+  image_version?: number;
   /** Ruta de la API; la imagen se baja con `fetchItemImageBlobUrl` (lleva el token). */
   image_url?: string | null;
 }
@@ -841,8 +843,9 @@ export const setItemActive = async (id: string, active: boolean) =>
 // ---------------------------------------------------------------------------
 
 /** Baja la foto con la sesión puesta; quien la usa revoca el object URL. */
-export async function fetchItemImageBlobUrl(itemId: string): Promise<string> {
-  const r = await apiClient.get(`/warehouse/items/${itemId}/image`, { responseType: "blob" });
+export async function fetchItemImageBlobUrl(itemId: string, version?: number): Promise<string> {
+  const r = await apiClient.get(`/warehouse/items/${itemId}/image`, {
+    responseType: "blob", params: version ? { v: version } : undefined });
   return URL.createObjectURL(r.data);
 }
 /** Pide buscar la foto (corre en segundo plano). */

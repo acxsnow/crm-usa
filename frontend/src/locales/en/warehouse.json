@@ -185,6 +185,7 @@
     "upload": "Upload file",
     "photo": "Reference photo",
     "noPhoto": "No photo",
+    "photoZoom": "Click to enlarge",
     "photoSearch": "Search photo",
     "photoUpload": "Upload photo",
     "photoRemove": "Remove photo",
