@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { DropLabel, FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 
 import "../billing/billing.css";
 import "../programs/programs.css";
@@ -318,8 +319,10 @@ function ExtraDocument({ caseId, onDone }: { caseId: string; onDone: () => void 
         <input id="extra-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("caseReview.docNamePlaceholder")} />
       </div>
       <div className="form-field">
-        <label className="form-label" htmlFor="extra-file">{t("caseReview.docFile")}</label>
-        <input id="extra-file" type="file" accept="image/*,application/pdf" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+        <span className="form-label">{t("caseReview.docFile")}</span>
+        <FileDrop className={`file-drop${archivo ? " has-file" : ""}`} accept={`image/*,${HEIC_ACCEPT},application/pdf`} onFile={setArchivo}>
+          <DropLabel file={archivo} />
+        </FileDrop>
       </div>
       {error && <p className="form-error-text" role="alert">{error}</p>}
       <div className="acta-actions">

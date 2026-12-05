@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 
 import {
   apiErrorMessage,
@@ -103,11 +104,9 @@ function InspectionRow({ inspection, attempt, resultLabel, canManage, onError, o
       {inspection.observations && <p className="page-subtitle">{inspection.observations}</p>}
       {canManage && inspection.result === "pending" && (
         <div className="acta-signed-permit">
-          <label className="acta-btn is-line">
-            <input type="file" accept="image/*,application/pdf" className="visually-hidden"
-              onChange={(e) => { const f = e.target.files?.[0]; if (f) upload.mutate(f); e.target.value = ""; }} />
+          <FileDrop className="acta-btn is-line" accept={`image/*,${HEIC_ACCEPT},application/pdf`} onFile={(f) => upload.mutate(f)}>
             {upload.isPending ? t("inspections.uploading") : permisoSubido ? t("inspections.changePermit") : t("inspections.uploadPermit")}
-          </label>
+          </FileDrop>
           <span className="acta-empty">
             {permisoSubido ? `✓ ${permisoSubido}` : t("inspections.permitHint")}
           </span>

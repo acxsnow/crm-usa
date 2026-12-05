@@ -4517,3 +4517,26 @@ a.ui-person:hover .ui-person-name { color: var(--red); }
 .password-match.is-ok { color: var(--ok); }
 .password-match.is-bad { color: var(--red); }
 .user-password-panel .new-password { max-width: 26rem; }
+
+/* Punto de subida común (FileDrop): elegir o arrastrar y soltar. */
+.file-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  border: 1.5px dashed var(--line-input);
+  border-radius: var(--radius-lg);
+  background: var(--card-soft);
+  color: var(--ink);
+  font-size: 0.85rem;
+  text-align: center;
+  cursor: pointer;
+}
+.file-drop strong { font-weight: 600; overflow-wrap: anywhere; }
+.file-drop:hover,
+.file-drop.is-over { border-color: var(--red); background: var(--red-wash); }
+.file-drop.has-file { border-style: solid; border-color: var(--ok); background: var(--ok-wash); }
+.file-drop:focus-within { outline: 2px solid var(--red); outline-offset: 2px; }
+.acta-btn.is-over,
+.acta-link.is-over { outline: 2px dashed var(--red); outline-offset: 2px; }

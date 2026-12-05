@@ -219,13 +219,17 @@ async def upload_invoice_attachment(
     # Tamaño mientras se recibe y tipo real por contenido (SEG-01, SEG-02).
     raw_bytes = await read_limited(file, billing_service.MAX_ATTACHMENT_SIZE_BYTES)
     check_type(raw_bytes, file.content_type, billing_service.ALLOWED_ATTACHMENT_MIME_TYPES)
+    from app.shared.files.viewable import to_viewable_jpeg
+
+    nb, nm, nn = to_viewable_jpeg(raw_bytes, file.filename)  # HEIC del celular -> JPEG para que se vea
+    data_final, mime_final, name_final = nb, nm or file.content_type, nn or file.filename
     relative_path = save_bytes(
         organization_id=organization_id, subfolder=f"invoices/{invoice_id}/attachments",
-        filename=file.filename or "attachment", data=raw_bytes,
+        filename=name_final or "attachment", data=data_final,
     )
     attachment = InvoiceAttachment(
-        invoice_id=invoice_id, file_path=relative_path, original_filename=file.filename,
-        mime_type=file.content_type, size_bytes=len(raw_bytes), uploaded_by_user_id=current_user.id,
+        invoice_id=invoice_id, file_path=relative_path, original_filename=name_final,
+        mime_type=mime_final, size_bytes=len(data_final), uploaded_by_user_id=current_user.id,
     )
     db.add(attachment)
     await db.commit()

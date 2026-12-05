@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { DOCUMENT_ACCEPT, deleteEvidence, fetchEvidenceObjectUrl, listProjectEvidencePage, uploadEvidence } from "../api";
@@ -159,7 +160,6 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
   const [selectedEvidence, setSelectedEvidence] = useState<Evidence | null>(null);
   const [category, setCategory] = useState<EvidenceCategory>("additional_photo");
   const [file, setFile] = useState<File | null>(null);
-  const [dragging, setDragging] = useState(false);
 
   const { data: evidenceData } = useQuery({
     queryKey: ["project-evidence", projectId, evidencePage],
@@ -191,26 +191,10 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
             if (file) uploadMutation.mutate();
           }}
         >
-          <label
-            className={`annex-drop ${dragging ? "is-over" : ""} ${file ? "has-file" : ""}`}
-            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragging(false);
-              const dropped = e.dataTransfer.files?.[0];
-              if (dropped) setFile(dropped);
-            }}
-          >
-            <input
-              type="file"
-              hidden
-              accept={DOCUMENT_ACCEPT}
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            />
+          <FileDrop className={`annex-drop ${file ? "has-file" : ""}`} accept={`${DOCUMENT_ACCEPT},${HEIC_ACCEPT}`} onFile={setFile}>
             <strong>{file ? file.name : t("evidence.drop")}</strong>
             <span className="annex-drop-icons"><CameraIcon size={26} /> <span>{t("evidence.or")}</span> <VideoIcon size={26} /></span>
-          </label>
+          </FileDrop>
 
           <div className="annex-evidence-controls">
             <label htmlFor="evidencia-categoria" className="visually-hidden">{t("evidence.category")}</label>

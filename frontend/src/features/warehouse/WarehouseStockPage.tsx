@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import { formatMoney } from "@/lib/format";
 
 import "../billing/billing.css";
@@ -50,8 +51,6 @@ export function WarehouseStockPage() {
   const puedeMover = hasPermission("warehouse.manage");
   const qc = useQueryClient();
   const [aviso, setAviso] = useState<{ ok: boolean; text: string } | null>(null);
-  const subirRef = useRef<HTMLInputElement>(null);
-  const [subirA, setSubirA] = useState<string | null>(null);
   const refrescar = () => qc.invalidateQueries({ queryKey: warehouseKeys.stock });
   const fallo = (e: unknown) => setAviso({ ok: false, text: apiErrorMessage(e) });
   const barrido = useMutation({
@@ -120,12 +119,6 @@ export function WarehouseStockPage() {
       </header>
 
       {aviso && <p className={aviso.ok ? "info-banner" : "form-error"} role={aviso.ok ? "status" : "alert"}>{aviso.text}</p>}
-      <input ref={subirRef} type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label={t("stock.photoUpload")}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file && subirA) subirFoto.mutate({ id: subirA, file });
-          e.target.value = "";
-        }} />
       {importar && <ImportCatalog onClose={() => setImportar(false)} />}
       {mover && (
         <StockMoveForm key={`${mover.item.id}-${mover.mode}`} mode={mover.mode} onClose={() => setMover(null)}
@@ -173,7 +166,8 @@ export function WarehouseStockPage() {
                   disabled={Number(i.total_quantity) <= 0}>{t("stock.transfer")}</RowAction>
                 <RowAction onClick={() => { setMover({ item: i, mode: "ajuste" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t("stock.adjust")}</RowAction>
                 <RowAction onClick={() => buscar.mutate(i.id)}>{t("stock.photoSearch")}</RowAction>
-                <RowAction onClick={() => { setSubirA(i.id); subirRef.current?.click(); }}>{t("stock.photoUpload")}</RowAction>
+                <FileDrop className="acta-link" accept={`image/jpeg,image/png,image/webp,${HEIC_ACCEPT}`} shrink={false}
+                  onFile={(file) => subirFoto.mutate({ id: i.id, file })}>{t("stock.photoUpload")}</FileDrop>
                 {i.has_image && <RowAction onClick={() => quitarFoto.mutate(i.id)}>{t("stock.photoRemove")}</RowAction>}
               </RowActions>
             ) }] : []),
