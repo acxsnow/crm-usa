@@ -172,15 +172,20 @@ function ChecklistLine({ number, item, photos, layoutHint, applies, conditionLab
   const estado = !applies ? "is-inactive" : item.is_complete ? "is-confirmed" : item.not_applicable ? "is-na" : "is-open";
   const actionable = !disabled && applies;
   const quedan = MAX_PHOTOS_PER_LINE - photos.length;
-  const puedeSubir = actionable && item.requires_evidence && !item.not_applicable && quedan > 0 && !askingReason;
+  // La foto es opcional en toda línea; antes solo salía en las que la exigen.
+  const puedeSubir = actionable && !item.not_applicable && quedan > 0 && !askingReason;
 
   // Lo secundario (No aplica, confirmar sin foto, observación, deshacer) va
   // como enlaces bajo el texto; la columna derecha tiene siempre UNA acción.
   const links: { label: string; onClick: () => void }[] = [];
   if (actionable && !askingReason && !editingNote) {
     if (!resolved && item.allows_not_applicable) links.push({ label: t("checklist.notApplicableHere"), onClick: () => setAskingReason(true) });
-    if (!resolved && item.requires_evidence) {
-      links.push({ label: photos.length ? t("checklist.confirm") : t("checklist.confirmNoPhoto"), onClick: () => update.mutate({ is_complete: true }) });
+    if (!resolved) {
+      // La foto va a la derecha; aquí el confirmar. En las líneas con foto
+      // obligatoria sin foto subida, se avisa que confirma sin ella.
+      const label = item.requires_evidence && photos.length === 0
+        ? t("checklist.confirmNoPhoto") : t("checklist.confirm");
+      links.push({ label, onClick: () => update.mutate({ is_complete: true }) });
     }
     links.push({ label: item.note ? t("checklist.editNote") : t("checklist.addNote"), onClick: () => { setNote(item.note ?? ""); setEditingNote(true); } });
     // Deshacer deja la línea como al principio: sin marca y sin sus fotos.
@@ -266,7 +271,7 @@ function ChecklistLine({ number, item, photos, layoutHint, applies, conditionLab
 
       <div className="acta-item-action">
         {resolved && applies && !puedeSubir && <span className="acta-check" aria-label={t("checklist.lineConfirmed")}>✓</span>}
-        {puedeSubir ? (
+        {puedeSubir && (
           <label className="acta-btn is-line">
             <span aria-hidden="true">📷</span>{" "}
             {upload.isPending ? t("checklist.uploading") : photos.length ? t("checklist.addPhoto") : t("checklist.takePhoto")}
@@ -274,11 +279,6 @@ function ChecklistLine({ number, item, photos, layoutHint, applies, conditionLab
               disabled={upload.isPending}
               onChange={(e) => { elegirFotos(e.target.files); e.target.value = ""; }} />
           </label>
-        ) : actionable && !resolved && !askingReason && !item.requires_evidence && (
-          <button type="button" className="acta-btn is-line" disabled={update.isPending}
-            onClick={() => update.mutate({ is_complete: true })}>
-            {t("checklist.confirm")}
-          </button>
         )}
       </div>
     </li>
