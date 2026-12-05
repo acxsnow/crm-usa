@@ -137,6 +137,14 @@ class Settings(BaseSettings):
     # La descarga de CompanyCam se detiene si quedan menos GB libres en el disco.
     COMPANYCAM_MIN_FREE_GB: float = 2.0
 
+    # Foto de referencia de los artículos de bodega (Openverse, sin token).
+    # Solo licencias CC0 y dominio público: no hay que mostrar atribución.
+    WAREHOUSE_IMAGE_LICENSES: str = "cc0,pdm"
+    WAREHOUSE_IMAGE_MAX_KB: int = 300
+    # Opcionales: Openverse anónimo basta; con credenciales sube el límite.
+    OPENVERSE_CLIENT_ID: str = ""
+    OPENVERSE_CLIENT_SECRET: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

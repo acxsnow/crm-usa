@@ -5,10 +5,12 @@ Todo lo que mueve un saldo pasa por `record_movement`. Nadie escribe
 desincronizar, y la regla «el mismo movimiento no se aplica dos veces» vive en
 un solo lugar (la clave `source_key`).
 """
+import os
 import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
+import structlog
 from sqlalchemy import and_, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
@@ -34,9 +36,12 @@ from app.modules.warehouse.models import (
 from app.shared import events as domain_events
 from app.shared.audit import record_audit_event
 from app.shared.decimals import to_quantity
+from app.shared.files import storage
 from app.shared.i18n import N_, t
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
 from app.shared.text_search import LIKE_ESCAPE, contains_pattern
+
+logger = structlog.get_logger(__name__)
 
 Q2 = Decimal("0.01")
 
@@ -870,7 +875,93 @@ def item_out(item: WarehouseItem, totals: dict | None = None, labels: dict[str, 
         "total_quantity": str(_q(total)), "by_location": datos["by_location"],
         "below_minimum": bajo_minimo,
         "value": str(to_money(to_money(item.unit_cost) * _q(total))),
+        **image_out(item),
     }
+
+
+# ---------------------------------------------------------------------------
+# Foto de referencia del artículo
+# ---------------------------------------------------------------------------
+
+def image_out(item: WarehouseItem) -> dict:
+    """Lo que ve la pantalla de la foto. Nunca la ruta cruda del disco."""
+    tiene = bool(item.image_path)
+    return {"image_status": item.image_status or "none", "has_image": tiene,
+            "image_license": item.image_license if tiene else None,
+            "image_attribution": item.image_attribution if tiene else None,
+            "image_url": f"/warehouse/items/{item.id}/image" if tiene else None}
+
+
+def _remove_stored_image(path: str | None) -> None:
+    if not path:
+        return
+    try:
+        os.remove(storage.absolute_path(path))
+    except Exception:  # ya no estaba o la ruta no es válida: nada que borrar
+        pass
+
+
+async def set_item_image(db: AsyncSession, item: WarehouseItem, *, path: str, source_url: str | None,
+                         license: str | None, attribution: str | None, status: str) -> WarehouseItem:
+    """Guarda la foto nueva y borra del disco la anterior (sin archivos huérfanos)."""
+    anterior = item.image_path
+    item.image_path, item.image_source_url = path, source_url
+    item.image_license, item.image_attribution = license, attribution
+    item.image_status, item.image_fetched_at = status, datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(item)
+    if anterior and anterior != path:
+        _remove_stored_image(anterior)
+    return item
+
+
+async def clear_item_image(db: AsyncSession, item: WarehouseItem, *, deliberate: bool) -> WarehouseItem:
+    """Quita la foto. `deliberate=True` (la quitó una persona): queda en `manual`
+    sin ruta para que la búsqueda automática no la reponga."""
+    anterior = item.image_path
+    item.image_path = item.image_source_url = item.image_license = item.image_attribution = None
+    item.image_status = "manual" if deliberate else "none"
+    item.image_fetched_at = datetime.now(timezone.utc)
+    await db.commit()
+    await db.refresh(item)
+    _remove_stored_image(anterior)
+    return item
+
+
+def enqueue_item_image_fetch(organization_id, item_id, *, force: bool = False) -> None:
+    """Encola la búsqueda de foto; sin broker no rompe el guardado del artículo."""
+    try:
+        from app.workers.tasks import warehouse_fetch_item_image_task
+
+        warehouse_fetch_item_image_task.apply_async(args=[str(organization_id), str(item_id), force], retry=False)
+    except Exception as exc:
+        logger.warning("warehouse.image_enqueue_failed", error=type(exc).__name__)
+
+
+async def fetch_item_image(db: AsyncSession, organization_id, item_id, *, force: bool = False) -> str:
+    """Busca y guarda la foto de un artículo. Devuelve el estado resultante.
+    Idempotente: no toca un artículo con foto o en `manual` salvo `force`."""
+    from app.modules.warehouse import image_search as search
+
+    item = (await db.execute(select(WarehouseItem).where(
+        WarehouseItem.organization_id == organization_id, WarehouseItem.id == item_id))).scalar_one_or_none()
+    if item is None:
+        return "missing"
+    if not force and (item.image_path or item.image_status == "manual"):
+        return item.image_status
+    hallazgo = await search.search_image(search.build_query(item))
+    datos = await search.download_image(hallazgo["image_url"]) if hallazgo else None
+    if datos is None:
+        if item.image_path:  # con `force` y sin resultado nuevo se conserva la foto actual
+            return item.image_status
+        item.image_status, item.image_fetched_at = "failed", datetime.now(timezone.utc)
+        await db.commit()
+        return "failed"
+    ruta = storage.save_bytes(organization_id=organization_id, subfolder="warehouse_items",
+                              filename="foto.jpg", data=datos)
+    await set_item_image(db, item, path=ruta, source_url=hallazgo.get("foreign_landing_url") or hallazgo["image_url"],
+                         license=hallazgo.get("license"), attribution=hallazgo.get("attribution"), status="found")
+    return "found"
 
 
 def movement_out(m: WarehouseMovement, *, item_name=None, unit_label=None, location_name=None) -> dict:

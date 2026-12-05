@@ -57,6 +57,13 @@ export interface WarehouseItem {
   by_location: StockAtLocation[];
   below_minimum: boolean;
   value: string;
+  /** Foto de referencia: none | found | failed | manual. */
+  image_status: string;
+  has_image: boolean;
+  image_license?: string | null;
+  image_attribution?: string | null;
+  /** Ruta de la API; la imagen se baja con `fetchItemImageBlobUrl` (lleva el token). */
+  image_url?: string | null;
 }
 
 /** Un movimiento del libro: la entrada, la salida, el traslado o el ajuste. */
@@ -828,3 +835,26 @@ export const findInactiveItem = async (sku: string | null | undefined, name: str
 /** Inactiva o vuelve a activar un artículo (con existencias no se inactiva). */
 export const setItemActive = async (id: string, active: boolean) =>
   (await apiClient.post<WarehouseItem>(`/warehouse/items/${id}/${active ? "activate" : "deactivate"}`)).data;
+
+// ---------------------------------------------------------------------------
+// Foto de referencia del artículo
+// ---------------------------------------------------------------------------
+
+/** Baja la foto con la sesión puesta; quien la usa revoca el object URL. */
+export async function fetchItemImageBlobUrl(itemId: string): Promise<string> {
+  const r = await apiClient.get(`/warehouse/items/${itemId}/image`, { responseType: "blob" });
+  return URL.createObjectURL(r.data);
+}
+/** Pide buscar la foto (corre en segundo plano). */
+export const searchItemImage = async (itemId: string) =>
+  (await apiClient.post<WarehouseItem>(`/warehouse/items/${itemId}/image/fetch`)).data;
+export const uploadItemImage = async (itemId: string, file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  return (await apiClient.post<WarehouseItem>(`/warehouse/items/${itemId}/image`, form)).data;
+};
+export const removeItemImage = async (itemId: string) =>
+  (await apiClient.delete<WarehouseItem>(`/warehouse/items/${itemId}/image`)).data;
+/** Barrido manual de los artículos activos sin foto. */
+export const backfillItemImages = async () =>
+  (await apiClient.post<{ queued: boolean }>("/warehouse/items/backfill-images")).data;
