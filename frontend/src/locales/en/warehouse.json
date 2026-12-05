@@ -182,7 +182,18 @@
     "row": "Row {{row}}: {{error}}",
     "moreRows": "…and {{count}} more rows with warnings.",
     "loading": "Loading…",
-    "upload": "Upload file"
+    "upload": "Upload file",
+    "photo": "Reference photo",
+    "noPhoto": "No photo",
+    "photoSearch": "Search photo",
+    "photoUpload": "Upload photo",
+    "photoRemove": "Remove photo",
+    "photoBackfill": "Search missing photos",
+    "photoBackfillQueued": "Photo search started. It runs in the background and may take a few minutes; refresh the list later.",
+    "photoBackfillFailed": "Could not start the photo search.",
+    "photoSearching": "Searching for a photo. It may take a few seconds; refresh the list to see it.",
+    "photoLicense": "License: {{license}}",
+    "photoFailed": "No photo found"
   },
   "calendar": {
     "weekOf": "Week of {{from}} to {{to}}",

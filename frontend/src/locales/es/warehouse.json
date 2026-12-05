@@ -182,7 +182,18 @@
     "row": "Fila {{row}}: {{error}}",
     "moreRows": "…y {{count}} filas más con aviso.",
     "loading": "Cargando…",
-    "upload": "Cargar archivo"
+    "upload": "Cargar archivo",
+    "photo": "Foto de referencia",
+    "noPhoto": "Sin foto",
+    "photoSearch": "Buscar foto",
+    "photoUpload": "Subir foto",
+    "photoRemove": "Quitar foto",
+    "photoBackfill": "Buscar fotos faltantes",
+    "photoBackfillQueued": "Empezó la búsqueda de fotos. Corre en segundo plano y puede tardar unos minutos; actualiza la lista más tarde.",
+    "photoBackfillFailed": "No se pudo iniciar la búsqueda de fotos.",
+    "photoSearching": "Buscando la foto. Puede tardar unos segundos; actualiza la lista para verla.",
+    "photoLicense": "Licencia: {{license}}",
+    "photoFailed": "No se encontró foto"
   },
   "calendar": {
     "weekOf": "Semana del {{from}} al {{to}}",

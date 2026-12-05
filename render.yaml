@@ -81,6 +81,15 @@ services:
         sync: false
       - key: QBO_WEBHOOK_VERIFIER_TOKEN
         sync: false
+      # Foto de referencia de artículos de bodega (Openverse, anónimo).
+      - key: WAREHOUSE_IMAGE_LICENSES
+        value: cc0,pdm
+      - key: WAREHOUSE_IMAGE_MAX_KB
+        value: "300"
+      - key: OPENVERSE_CLIENT_ID
+        sync: false
+      - key: OPENVERSE_CLIENT_SECRET
+        sync: false
       # QuickBooks sustituye la contabilidad interna; Plaid sigue activo por ahora.
       - key: ACCOUNTING_MODULE_ENABLED
         value: "false"

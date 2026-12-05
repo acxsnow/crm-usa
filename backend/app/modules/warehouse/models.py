@@ -105,6 +105,16 @@ class WarehouseItem(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     min_quantity: Mapped[Decimal | None] = mapped_column(QUANTITY)
     notes: Mapped[str | None] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Foto de referencia (miniatura reducida): ruta en el almacenamiento, de
+    # dónde salió, licencia y atribución. `image_status`: none | found | failed
+    # | manual («manual» = la subió o la quitó una persona; la búsqueda
+    # automática no la toca).
+    image_path: Mapped[str | None] = mapped_column(String(512))
+    image_source_url: Mapped[str | None] = mapped_column(String(1024))
+    image_license: Mapped[str | None] = mapped_column(String(40))
+    image_attribution: Mapped[str | None] = mapped_column(String(1024))
+    image_status: Mapped[str] = mapped_column(String(16), nullable=False, default="none", server_default="none")
+    image_fetched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     movements: Mapped[list["WarehouseMovement"]] = relationship(
         "WarehouseMovement", back_populates="item", lazy="raise")

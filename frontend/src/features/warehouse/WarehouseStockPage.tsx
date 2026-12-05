@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { formatMoney } from "@/lib/format";
@@ -15,8 +15,13 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
 import {
+  backfillItemImages,
+  fetchItemImageBlobUrl,
   importCatalog,
+  removeItemImage,
+  searchItemImage,
   stockSummary,
+  uploadItemImage,
   warehouseCatalogs,
   warehouseKeys,
   type ImportResult,
@@ -43,6 +48,32 @@ export function WarehouseStockPage() {
   // Traslado o ajuste del artículo elegido (26 nov 2026).
   const [mover, setMover] = useState<{ item: WarehouseItem; mode: "traslado" | "ajuste" } | null>(null);
   const puedeMover = hasPermission("warehouse.manage");
+  const qc = useQueryClient();
+  const [aviso, setAviso] = useState<{ ok: boolean; text: string } | null>(null);
+  const subirRef = useRef<HTMLInputElement>(null);
+  const [subirA, setSubirA] = useState<string | null>(null);
+  const refrescar = () => qc.invalidateQueries({ queryKey: warehouseKeys.stock });
+  const fallo = (e: unknown) => setAviso({ ok: false, text: apiErrorMessage(e) });
+  const barrido = useMutation({
+    mutationFn: backfillItemImages,
+    onSuccess: (r) => setAviso(r.queued ? { ok: true, text: t("stock.photoBackfillQueued") } : { ok: false, text: t("stock.photoBackfillFailed") }),
+    onError: fallo,
+  });
+  const buscar = useMutation({
+    mutationFn: searchItemImage,
+    onSuccess: () => setAviso({ ok: true, text: t("stock.photoSearching") }),
+    onError: fallo,
+  });
+  const subirFoto = useMutation({
+    mutationFn: ({ id, file }: { id: string; file: File }) => uploadItemImage(id, file),
+    onSuccess: () => { setAviso(null); refrescar(); },
+    onError: fallo,
+  });
+  const quitarFoto = useMutation({
+    mutationFn: removeItemImage,
+    onSuccess: () => { setAviso(null); refrescar(); },
+    onError: fallo,
+  });
 
   const params = {
     q: filtros.q || undefined,
@@ -74,6 +105,9 @@ export function WarehouseStockPage() {
           <div className="acta-actions">
             <Link className="acta-btn" to="/warehouse/receipts">{t("stock.receive")}</Link>
             {hasPermission("warehouse.count") && <Link className="acta-btn" to="/warehouse/counts">{t("stock.count")}</Link>}
+            <button type="button" className="acta-btn" disabled={barrido.isPending} onClick={() => barrido.mutate()}>
+              {t("stock.photoBackfill")}
+            </button>
             <button type="button" className="acta-btn is-primary" onClick={() => setImportar((v) => !v)}>
               {importar ? t("stock.close") : t("stock.import")}
             </button>
@@ -81,6 +115,13 @@ export function WarehouseStockPage() {
         )}
       </header>
 
+      {aviso && <p className={aviso.ok ? "info-banner" : "form-error"} role={aviso.ok ? "status" : "alert"}>{aviso.text}</p>}
+      <input ref={subirRef} type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label={t("stock.photoUpload")}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file && subirA) subirFoto.mutate({ id: subirA, file });
+          e.target.value = "";
+        }} />
       {importar && <ImportCatalog onClose={() => setImportar(false)} />}
       {mover && (
         <StockMoveForm key={`${mover.item.id}-${mover.mode}`} mode={mover.mode} onClose={() => setMover(null)}
@@ -101,11 +142,14 @@ export function WarehouseStockPage() {
           rowClassName={(i) => (i.below_minimum ? "fin-overdue" : undefined)}
           columns={[
             { key: "articulo", header: t("stock.item"), render: (i) => (
-              <>
-                <strong>{i.name}</strong>
-                <small>{[i.sku ? t("stock.ref", { sku: i.sku }) : null, i.supplier_name].filter(Boolean).join(" · ") || "—"}</small>
-                {i.has_serial && <small>{t("stock.serialized")}</small>}
-              </>
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                <ItemThumb item={i} />
+                <div>
+                  <strong>{i.name}</strong>
+                  <small>{[i.sku ? t("stock.ref", { sku: i.sku }) : null, i.supplier_name].filter(Boolean).join(" · ") || "—"}</small>
+                  {i.has_serial && <small>{t("stock.serialized")}</small>}
+                </div>
+              </div>
             ) },
             { key: "categoria", header: t("stock.category"), render: (i) => i.category_label },
             { key: "existencia", header: t("stock.stockLabel"), className: "mono", render: (i) => (
@@ -124,12 +168,38 @@ export function WarehouseStockPage() {
                 <RowAction onClick={() => { setMover({ item: i, mode: "traslado" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                   disabled={Number(i.total_quantity) <= 0}>{t("stock.transfer")}</RowAction>
                 <RowAction onClick={() => { setMover({ item: i, mode: "ajuste" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t("stock.adjust")}</RowAction>
+                <RowAction onClick={() => buscar.mutate(i.id)}>{t("stock.photoSearch")}</RowAction>
+                <RowAction onClick={() => { setSubirA(i.id); subirRef.current?.click(); }}>{t("stock.photoUpload")}</RowAction>
+                {i.has_image && <RowAction onClick={() => quitarFoto.mutate(i.id)}>{t("stock.photoRemove")}</RowAction>}
               </RowActions>
             ) }] : []),
           ]} />
       </article>
     </div>
   );
+}
+
+/** Miniatura de referencia: baja la foto con la sesión (blob) y revoca el URL al salir. */
+function ItemThumb({ item }: { item: WarehouseItem }) {
+  const { t } = useTranslation("warehouse");
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!item.has_image) { setUrl(null); return; }
+    let vivo = true;
+    let obj: string | null = null;
+    fetchItemImageBlobUrl(item.id).then((u) => { obj = u; if (vivo) setUrl(u); else URL.revokeObjectURL(u); }).catch(() => undefined);
+    return () => { vivo = false; if (obj) URL.revokeObjectURL(obj); };
+  }, [item.id, item.has_image]);
+  const caja = { width: 40, height: 40, flex: "0 0 40px", borderRadius: 6, objectFit: "cover" as const };
+  return url
+    ? <img src={url} alt={t("stock.photo")} loading="lazy" style={caja}
+        title={item.image_license ? t("stock.photoLicense", { license: item.image_license }) : undefined} />
+    : <span role="img" aria-label={t("stock.noPhoto")} title={t("stock.noPhoto")}
+        style={{ ...caja, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "#eef0f3", color: "#8a93a0" }}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2" /><path d="m21 16-5-5-9 8" />
+        </svg>
+      </span>;
 }
 
 /**

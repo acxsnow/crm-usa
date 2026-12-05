@@ -298,6 +298,8 @@ async def create_item(payload: ItemIn, db: AsyncSession = Depends(get_db),
     from app.modules.quickbooks.service import enqueue_entity_sync
     await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Item",
                               local_id=item.id, updated_at=item.updated_at)
+    if item.image_status != "manual":
+        wh.enqueue_item_image_fetch(organization_id, item.id)
     return wh.item_out(item, labels=await cat_svc.category_labels(db, organization_id))
 
 
@@ -305,13 +307,100 @@ async def create_item(payload: ItemIn, db: AsyncSession = Depends(get_db),
 async def update_item(item_id: uuid.UUID, payload: ItemIn, db: AsyncSession = Depends(get_db),
                       organization_id: uuid.UUID = Depends(get_organization_id),
                       current_user: User = Depends(_manage)) -> dict:
+    previo = await wh.get_item(db, organization_id, item_id)
+    antes = (previo.name, previo.brand, previo.manufacturer_part)
     item = await wh.save_item(db, organization_id=organization_id, user=current_user, data=payload.model_dump(),
                               item_id=item_id)
     from app.modules.quickbooks.service import enqueue_entity_sync
     await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Item",
                               local_id=item.id, updated_at=item.updated_at)
+    if item.image_status != "manual" and antes != (item.name, item.brand, item.manufacturer_part):
+        wh.enqueue_item_image_fetch(organization_id, item.id)
     totales = await wh.totals_by_item(db, organization_id, [item.id])
     return wh.item_out(item, totales.get(item.id), await cat_svc.category_labels(db, organization_id))
+
+
+# ---------------------------------------------------------------------------
+# Foto de referencia del artículo
+# ---------------------------------------------------------------------------
+
+MAX_ITEM_IMAGE_BYTES = 8 * 1024 * 1024
+
+
+async def _item_out_con_totales(db, organization_id, item) -> dict:
+    totales = await wh.totals_by_item(db, organization_id, [item.id])
+    return wh.item_out(item, totales.get(item.id), await cat_svc.category_labels(db, organization_id))
+
+
+@router.post("/warehouse/items/backfill-images")
+async def backfill_item_images(organization_id: uuid.UUID = Depends(get_organization_id),
+                               current_user: User = Depends(_manage)) -> dict:
+    """Barrido manual: busca la foto de los artículos activos que no tienen."""
+    from app.workers.tasks import warehouse_backfill_item_images_task
+
+    queued = True
+    try:
+        warehouse_backfill_item_images_task.apply_async(args=[str(organization_id)], retry=False)
+    except Exception:
+        queued = False
+    return {"queued": queued}
+
+
+@router.get("/warehouse/items/{item_id}/image")
+async def get_item_image(item_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+                         organization_id: uuid.UUID = Depends(get_organization_id),
+                         current_user: User = Depends(_catalog)):
+    from fastapi.responses import FileResponse
+
+    from app.shared.files.storage import absolute_path
+
+    item = await wh.get_item(db, organization_id, item_id)  # solo de la organización del token
+    if not item.image_path:
+        raise NotFoundError("El artículo no tiene foto.", code="warehouse_item_image_not_found")
+    ruta = absolute_path(item.image_path)
+    if not ruta.is_file():
+        raise NotFoundError("El artículo no tiene foto.", code="warehouse_item_image_not_found")
+    return FileResponse(str(ruta), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=300"})
+
+
+@router.post("/warehouse/items/{item_id}/image/fetch")
+async def fetch_item_image(item_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+                           organization_id: uuid.UUID = Depends(get_organization_id),
+                           current_user: User = Depends(_manage)) -> dict:
+    item = await wh.get_item(db, organization_id, item_id)
+    wh.enqueue_item_image_fetch(organization_id, item.id, force=True)
+    return await _item_out_con_totales(db, organization_id, item)
+
+
+@router.post("/warehouse/items/{item_id}/image")
+async def upload_item_image(item_id: uuid.UUID, file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
+                            organization_id: uuid.UUID = Depends(get_organization_id),
+                            current_user: User = Depends(_manage)) -> dict:
+    from app.modules.warehouse.image_search import shrink_image
+    from app.shared.files import storage
+    from app.shared.files.validation import sniff_mime
+
+    item = await wh.get_item(db, organization_id, item_id)
+    data = await read_limited(file, MAX_ITEM_IMAGE_BYTES)
+    if sniff_mime(data) not in {"jpeg", "png", "webp"}:
+        raise InvalidInputError("La foto debe ser JPG, PNG o WebP.", code="item_image_type_not_allowed")
+    miniatura = shrink_image(data)
+    if miniatura is None:
+        raise InvalidInputError("La foto no es una imagen válida.", code="item_image_invalid")
+    ruta = storage.save_bytes(organization_id=organization_id, subfolder="warehouse_items",
+                              filename="foto.jpg", data=miniatura)
+    item = await wh.set_item_image(db, item, path=ruta, source_url=None, license=None, attribution=None,
+                                   status="manual")
+    return await _item_out_con_totales(db, organization_id, item)
+
+
+@router.delete("/warehouse/items/{item_id}/image")
+async def delete_item_image(item_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+                            organization_id: uuid.UUID = Depends(get_organization_id),
+                            current_user: User = Depends(_manage)) -> dict:
+    item = await wh.get_item(db, organization_id, item_id)
+    item = await wh.clear_item_image(db, item, deliberate=True)
+    return await _item_out_con_totales(db, organization_id, item)
 
 
 # ---------------------------------------------------------------------------
