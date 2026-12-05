@@ -49,7 +49,7 @@ ALLOWED_EVIDENCE_MIME_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/we
 MAX_EVIDENCE_SIZE_BYTES = 15 * 1024 * 1024  # 15 MB per evidence item
 # Desde el 1 dic 2026 cada línea del checklist admite hasta 10 fotos (una por
 # unidad instalada), así que el techo por obra sube en proporción.
-MAX_EVIDENCE_PER_PROJECT = 200
+MAX_EVIDENCE_PER_PROJECT = 500  # 200 → 500 el 5 dic 2026 (Mariana: más capacidad en el paso 5)
 MAX_EVIDENCE_PER_CHECKLIST_ITEM = 10
 # Los papeles (permiso radicado, formulario de radicación, permiso firmado por
 # el inspector y papelería de utilidades) suelen llegar escaneados en PDF.
