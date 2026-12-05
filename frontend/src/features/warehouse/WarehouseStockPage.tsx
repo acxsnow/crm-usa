@@ -61,7 +61,11 @@ export function WarehouseStockPage() {
   });
   const buscar = useMutation({
     mutationFn: searchItemImage,
-    onSuccess: () => setAviso({ ok: true, text: t("stock.photoSearching") }),
+    onSuccess: () => {
+      setAviso({ ok: true, text: t("stock.photoSearching") });
+      // La búsqueda corre en Celery; refresca al terminar, sin recargar la página.
+      [3000, 7000, 12000].forEach((ms) => setTimeout(refrescar, ms));
+    },
     onError: fallo,
   });
   const subirFoto = useMutation({
@@ -183,23 +187,46 @@ export function WarehouseStockPage() {
 function ItemThumb({ item }: { item: WarehouseItem }) {
   const { t } = useTranslation("warehouse");
   const [url, setUrl] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(false);
   useEffect(() => {
     if (!item.has_image) { setUrl(null); return; }
     let vivo = true;
     let obj: string | null = null;
-    fetchItemImageBlobUrl(item.id).then((u) => { obj = u; if (vivo) setUrl(u); else URL.revokeObjectURL(u); }).catch(() => undefined);
+    fetchItemImageBlobUrl(item.id, item.image_version).then((u) => { obj = u; if (vivo) setUrl(u); else URL.revokeObjectURL(u); }).catch(() => undefined);
     return () => { vivo = false; if (obj) URL.revokeObjectURL(obj); };
-  }, [item.id, item.has_image]);
-  const caja = { width: 40, height: 40, flex: "0 0 40px", borderRadius: 6, objectFit: "cover" as const };
-  return url
-    ? <img src={url} alt={t("stock.photo")} loading="lazy" style={caja}
-        title={item.image_license ? t("stock.photoLicense", { license: item.image_license }) : undefined} />
-    : <span role="img" aria-label={t("stock.noPhoto")} title={t("stock.noPhoto")}
+  }, [item.id, item.has_image, item.image_version]);
+  useEffect(() => {
+    if (!zoom) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setZoom(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [zoom]);
+  const caja = { width: 72, height: 72, flex: "0 0 72px", borderRadius: 8, objectFit: "cover" as const };
+  if (!url) {
+    return <span role="img" aria-label={t("stock.noPhoto")} title={t("stock.noPhoto")}
         style={{ ...caja, display: "inline-flex", alignItems: "center", justifyContent: "center", background: "#eef0f3", color: "#8a93a0" }}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
           <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2" /><path d="m21 16-5-5-9 8" />
         </svg>
       </span>;
+  }
+  return (
+    <>
+      <button type="button" onClick={() => setZoom(true)} title={t("stock.photoZoom")}
+        style={{ padding: 0, border: 0, background: "transparent", cursor: "zoom-in", lineHeight: 0, borderRadius: 8 }}>
+        <img src={url} alt={t("stock.photo")} loading="lazy" style={caja}
+          title={item.image_license ? t("stock.photoLicense", { license: item.image_license }) : undefined} />
+      </button>
+      {zoom && (
+        <div role="dialog" aria-modal="true" aria-label={t("stock.photoZoom")} onClick={() => setZoom(false)}
+          style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,.8)", display: "flex",
+            alignItems: "center", justifyContent: "center", padding: 24, cursor: "zoom-out" }}>
+          <img src={url} alt={t("stock.photo")}
+            style={{ maxWidth: "90vw", maxHeight: "90vh", borderRadius: 8, boxShadow: "0 8px 40px rgba(0,0,0,.5)" }} />
+        </div>
+      )}
+    </>
+  );
 }
 
 /**

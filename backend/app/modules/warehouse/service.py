@@ -886,9 +886,13 @@ def item_out(item: WarehouseItem, totals: dict | None = None, labels: dict[str, 
 def image_out(item: WarehouseItem) -> dict:
     """Lo que ve la pantalla de la foto. Nunca la ruta cruda del disco."""
     tiene = bool(item.image_path)
+    # image_version cambia al reemplazar/quitar la foto: la pantalla refresca la
+    # miniatura sin recargar y rompe la caché del navegador.
+    version = int(item.image_fetched_at.timestamp()) if item.image_fetched_at else 0
     return {"image_status": item.image_status or "none", "has_image": tiene,
             "image_license": item.image_license if tiene else None,
             "image_attribution": item.image_attribution if tiene else None,
+            "image_version": version,
             "image_url": f"/warehouse/items/{item.id}/image" if tiene else None}
 
 
