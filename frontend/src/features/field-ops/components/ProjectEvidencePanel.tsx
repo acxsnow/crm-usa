@@ -161,7 +161,7 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
   const [evidencePage, setEvidencePage] = useState(1);
   const [selectedEvidence, setSelectedEvidence] = useState<Evidence | null>(null);
   const [category, setCategory] = useState<EvidenceCategory>("additional_photo");
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
 
   const { data: evidenceData } = useQuery({
     queryKey: ["project-evidence", projectId, evidencePage],
@@ -170,27 +170,40 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
   const evidence = evidenceData?.items ?? [];
 
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [subidos, setSubidos] = useState(0);
+  // Varios archivos a la vez (5 dic 2026, Mariana: «que se puedan subir
+  // bastantes cosas»), uno detrás de otro para no saturar la señal. Si uno
+  // falla, se para ahí y quedan en la lista los que faltan.
   const uploadMutation = useMutation({
-    mutationFn: () => uploadEvidence(projectId, file!, { category, latitude: coords?.latitude, longitude: coords?.longitude }),
-    meta: { silent: true },
-    onSuccess: () => {
-      setUploadError(null);
-      queryClient.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false });
-      setFile(null);
+    mutationFn: async () => {
+      setSubidos(0);
+      for (const f of files) {
+        try {
+          await uploadEvidence(projectId, f, { category, latitude: coords?.latitude, longitude: coords?.longitude });
+        } catch (err) {
+          throw new Error(`${f.name}: ${apiErrorMessage(err)}`);
+        }
+        setFiles((resto) => resto.filter((x) => x !== f));
+        setSubidos((n) => n + 1);
+      }
     },
+    meta: { silent: true },
+    onSuccess: () => setUploadError(null),
     // Antes no se mostraba nada y parecía que «Subir evidencia» no hacía nada
     // (5 dic 2026: un PDF en «Fotos adicionales»).
-    onError: (err) => setUploadError(apiErrorMessage(err)),
+    onError: (err) => setUploadError(err instanceof Error ? err.message : apiErrorMessage(err)),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false }),
   });
 
   // Un PDF solo entra en las categorías de documentos: si la elegida no lo
-  // acepta, se pasa sola a «Otro documento (PDF)».
-  const elegirArchivo = (f: File | null) => {
-    setFile(f);
+  // acepta, se pasa sola a «Documentos adicionales».
+  const elegirArchivos = (fs: File[]) => {
+    setFiles(fs);
     setUploadError(null);
-    const esPdfArchivo = !!f && (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
-    if (esPdfArchivo && !DOCUMENT_CATEGORIES.has(category)) setCategory("other_document");
+    const hayPdf = fs.some((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+    if (hayPdf && !DOCUMENT_CATEGORIES.has(category)) setCategory("other_document");
   };
+  const total = files.length + (uploadMutation.isPending ? subidos : 0);
 
   return (
     <section className="annex-section" aria-labelledby="anexo-evidencias">
@@ -205,11 +218,16 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
           className="annex-evidence"
           onSubmit={(e) => {
             e.preventDefault();
-            if (file) uploadMutation.mutate();
+            if (files.length) uploadMutation.mutate();
           }}
         >
-          <FileDrop className={`annex-drop ${file ? "has-file" : ""}`} accept={`${DOCUMENT_ACCEPT},${HEIC_ACCEPT}`} onFile={elegirArchivo}>
-            <strong>{file ? file.name : t("evidence.drop")}</strong>
+          <FileDrop className={`annex-drop ${files.length ? "has-file" : ""}`} accept={`${DOCUMENT_ACCEPT},${HEIC_ACCEPT}`}
+            multiple onFiles={elegirArchivos} disabled={uploadMutation.isPending}>
+            <strong>
+              {files.length === 0 ? t("evidence.drop")
+                : files.length === 1 ? files[0].name
+                  : t("evidence.selectedFiles", { count: files.length })}
+            </strong>
             <span className="annex-drop-icons"><CameraIcon size={26} /> <span>{t("evidence.or")}</span> <VideoIcon size={26} /></span>
           </FileDrop>
 
@@ -220,8 +238,8 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
                 <option key={code} value={code}>{label}</option>
               ))}
             </select>
-            <button type="submit" className="acta-btn is-primary" disabled={!file || uploadMutation.isPending}>
-              {uploadMutation.isPending ? t("evidence.uploading") : t("evidence.upload")}
+            <button type="submit" className="acta-btn is-primary" disabled={!files.length || uploadMutation.isPending}>
+              {uploadMutation.isPending ? t("evidence.uploadingProgress", { done: subidos + 1, total }) : t("evidence.upload")}
             </button>
           </div>
           <p className="annex-note">

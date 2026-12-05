@@ -165,8 +165,8 @@ export async function listProjectEvidencePage(projectId: string, page: number, p
 }
 
 export async function listProjectEvidence(projectId: string): Promise<Evidence[]> {
-  // El techo por obra es 200 (service.MAX_EVIDENCE_PER_PROJECT): una página las trae todas.
-  const res = await apiClient.get<Evidence[]>(`/projects/${projectId}/evidence`, { params: { limit: 200 } });
+  // El techo por obra es 500 (service.MAX_EVIDENCE_PER_PROJECT = pagination.MAX_LIMIT): una página las trae todas.
+  const res = await apiClient.get<Evidence[]>(`/projects/${projectId}/evidence`, { params: { limit: 500 } });
   return res.data;
 }
 
