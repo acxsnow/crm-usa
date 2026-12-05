@@ -67,7 +67,8 @@ def _may_enter(user, stage: str) -> bool:
 
 
 async def advance_case(
-    db: AsyncSession, *, project: Project, to_stage: str, user, reason: str | None = None
+    db: AsyncSession, *, project: Project, to_stage: str, user, reason: str | None = None,
+    allow_back: bool = False,
 ) -> bool:
     """Mueve el expediente del proyecto a `to_stage` si corresponde.
 
@@ -80,6 +81,13 @@ async def advance_case(
     if case is None or not stages.is_allowed(case.stage_code, to_stage):
         return False
     if case.stage_code == to_stage or not _may_enter(user, to_stage):
+        return False
+    # Un hecho de campo solo empuja hacia adelante (prueba del cliente, 4 dic
+    # 2026): aprobar el permiso con el expediente ya en «Inspección pendiente»
+    # intentaba devolverlo a «Listo para instalar» y la guarda lo frenaba, así
+    # que no se podía guardar la aprobación. Solo la inspección fallida regresa.
+    if not allow_back and case.stage_code in stages.STAGES and to_stage in stages.STAGES \
+            and stages.STAGES.index(to_stage) < stages.STAGES.index(case.stage_code):
         return False
     await case_service.transition(
         db, case=case, to_stage=to_stage, actor_id=user.id,

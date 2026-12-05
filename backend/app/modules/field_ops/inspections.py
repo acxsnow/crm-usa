@@ -167,7 +167,7 @@ async def record_inspection_result(
         # El efecto de la transición reabre el proyecto, así el camino manual y
         # este terminan igual.
         await advance_case(db, project=project, to_stage="ready_to_install", user=user,
-                           reason=f"Inspección fallida: {inspeccion.observations}")
+                           reason=f"Inspección fallida: {inspeccion.observations}", allow_back=True)
     await db.commit()
 
     domain_events.emit(
