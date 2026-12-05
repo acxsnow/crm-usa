@@ -13,6 +13,8 @@ import { formatDateTime, formatDateTimeWith } from "@/lib/format";
 import { type Evidence, type EvidenceCategory } from "@/types/fieldOps";
 
 const EVIDENCE_PAGE_SIZE = 12;
+/** Las que aceptan PDF (mismo conjunto que `DOCUMENT_EVIDENCE_CATEGORIES` del servidor). */
+const DOCUMENT_CATEGORIES = new Set(["permit_signed", "signed_paperwork", "permit_filed", "permit_application", "other_document"]);
 
 const esPdf = (ev: Evidence) => ev.mime_type === "application/pdf";
 
@@ -167,13 +169,28 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
   });
   const evidence = evidenceData?.items ?? [];
 
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const uploadMutation = useMutation({
     mutationFn: () => uploadEvidence(projectId, file!, { category, latitude: coords?.latitude, longitude: coords?.longitude }),
+    meta: { silent: true },
     onSuccess: () => {
+      setUploadError(null);
       queryClient.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false });
       setFile(null);
     },
+    // Antes no se mostraba nada y parecía que «Subir evidencia» no hacía nada
+    // (5 dic 2026: un PDF en «Fotos adicionales»).
+    onError: (err) => setUploadError(apiErrorMessage(err)),
   });
+
+  // Un PDF solo entra en las categorías de documentos: si la elegida no lo
+  // acepta, se pasa sola a «Otro documento (PDF)».
+  const elegirArchivo = (f: File | null) => {
+    setFile(f);
+    setUploadError(null);
+    const esPdfArchivo = !!f && (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+    if (esPdfArchivo && !DOCUMENT_CATEGORIES.has(category)) setCategory("other_document");
+  };
 
   return (
     <section className="annex-section" aria-labelledby="anexo-evidencias">
@@ -191,7 +208,7 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
             if (file) uploadMutation.mutate();
           }}
         >
-          <FileDrop className={`annex-drop ${file ? "has-file" : ""}`} accept={`${DOCUMENT_ACCEPT},${HEIC_ACCEPT}`} onFile={setFile}>
+          <FileDrop className={`annex-drop ${file ? "has-file" : ""}`} accept={`${DOCUMENT_ACCEPT},${HEIC_ACCEPT}`} onFile={elegirArchivo}>
             <strong>{file ? file.name : t("evidence.drop")}</strong>
             <span className="annex-drop-icons"><CameraIcon size={26} /> <span>{t("evidence.or")}</span> <VideoIcon size={26} /></span>
           </FileDrop>
@@ -207,6 +224,10 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
               {uploadMutation.isPending ? t("evidence.uploading") : t("evidence.upload")}
             </button>
           </div>
+          <p className="annex-note">
+            {DOCUMENT_CATEGORIES.has(category) ? t("evidence.allowedDocs") : t("evidence.allowedPhotos")}
+          </p>
+          {uploadError && <p className="form-error" role="alert">{uploadError}</p>}
         </form>
       )}
 

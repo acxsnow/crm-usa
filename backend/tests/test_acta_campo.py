@@ -216,3 +216,17 @@ async def test_las_lineas_de_fabrica_salen_en_el_idioma_de_quien_pide(
     es = (await app_client.get(f"{API}/projects/{project.id}/checklist",
                                headers={**h, "Accept-Language": "es"})).json()
     assert "Foto de la unidad exterior" in {i["label"] for i in es}
+
+
+async def test_un_informe_en_pdf_entra_como_otro_documento(app_client, db, seeded_org, active_admin_user):
+    """5 dic 2026: el jefe subía el informe de la obra en PDF en «Fotos
+    adicionales», el servidor lo rechazaba y la pantalla no decía nada."""
+    _, project = await approved_case_with_project(db, seeded_org["org"].id)
+    h = await headers_for(app_client, active_admin_user.email)
+    r = await _subir(app_client, h, project.id, data={"category": "other_document"}, nombre="FullReport.pdf",
+                     contenido=pdf_bytes(), tipo="application/pdf")
+    assert r.status_code == 201, r.text
+    assert (r.json()["category"], r.json()["mime_type"]) == ("other_document", "application/pdf")
+    r = await _subir(app_client, h, project.id, data={"category": "additional_photo"}, nombre="FullReport.pdf",
+                     contenido=pdf_bytes(), tipo="application/pdf")
+    assert (r.status_code, r.json()["code"]) == (400, "unsupported_evidence_type")

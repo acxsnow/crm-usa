@@ -40,10 +40,14 @@ EVIDENCE_CATEGORIES: dict[str, str] = {
     # formulario con el que se radicó.
     "permit_filed": N_("Permiso radicado (sin firma del inspector)"),
     "permit_application": N_("Formulario de radicación del permiso"),
+    # Informes y demás papeles en PDF que se suben desde la oficina (5 dic 2026:
+    # el jefe no podía subir el informe de la obra en «Fotos adicionales»).
+    "other_document": N_("Documentos adicionales"),
 }
 
 # Papeles que pueden llegar escaneados en PDF además de foto.
-DOCUMENT_EVIDENCE_CATEGORIES = frozenset({"permit_signed", "signed_paperwork", "permit_filed", "permit_application"})
+DOCUMENT_EVIDENCE_CATEGORIES = frozenset({"permit_signed", "signed_paperwork", "permit_filed", "permit_application",
+                                          "other_document"})
 
 # Condiciones de una instalación que vuelven obligatorios ciertos ítems del
 # checklist (requerimientos §8.3). Las marca quien conoce la casa.
