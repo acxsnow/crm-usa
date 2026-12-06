@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
+import { DropLabel, FileDrop, HEIC_ACCEPT, useFileDrop } from "@/components/FileDrop";
+import { shrinkImage } from "@/lib/shrinkImage";
 import { formatMoney } from "@/lib/format";
 
 import "../billing/billing.css";
@@ -30,6 +31,7 @@ import {
 } from "./api";
 
 const PAGE_SIZE = 25;
+const FOTO_ACCEPT = `image/jpeg,image/png,image/webp,${HEIC_ACCEPT}`;
 
 /**
  * Existencias de la bodega (Fase 0 del plan control-bodega).
@@ -58,8 +60,12 @@ export function WarehouseStockPage() {
     onSuccess: (r) => setAviso(r.queued ? { ok: true, text: t("stock.photoBackfillQueued") } : { ok: false, text: t("stock.photoBackfillFailed") }),
     onError: fallo,
   });
+  // Artículo con foto en curso (buscar o subir): bloquea sus acciones de foto.
+  const [fotoEnCurso, setFotoEnCurso] = useState<string | null>(null);
   const buscar = useMutation({
     mutationFn: searchItemImage,
+    onMutate: (id: string) => setFotoEnCurso(id),
+    onSettled: () => setFotoEnCurso(null),
     onSuccess: () => {
       setAviso({ ok: true, text: t("stock.photoSearching") });
       // La búsqueda corre en Celery; refresca al terminar, sin recargar la página.
@@ -69,6 +75,8 @@ export function WarehouseStockPage() {
   });
   const subirFoto = useMutation({
     mutationFn: ({ id, file }: { id: string; file: File }) => uploadItemImage(id, file),
+    onMutate: ({ id }) => setFotoEnCurso(id),
+    onSettled: () => setFotoEnCurso(null),
     onSuccess: () => { setAviso(null); refrescar(); },
     onError: fallo,
   });
@@ -127,9 +135,11 @@ export function WarehouseStockPage() {
 
       <div className="fin-kpis">
         <div className="fin-kpi"><small>{t("stock.activeItems")}</small><strong>{lista.total}</strong></div>
-        <div className={`fin-kpi${(resumen?.low_count ?? 0) > 0 ? " is-alert" : ""}`}>
+        <button type="button" aria-pressed={!!filtros.low_only}
+          className={`fin-kpi stock-kpi-btn${(resumen?.low_count ?? 0) > 0 ? " is-alert" : ""}${filtros.low_only ? " is-active" : ""}`}
+          onClick={() => setFiltros((f) => ({ ...f, low_only: f.low_only ? "" : "1" }))}>
           <small>{t("stock.atOrBelowMin")}</small><strong>{resumen?.low_count ?? 0}</strong>
-        </div>
+        </button>
       </div>
 
       <article className="acta">
@@ -139,14 +149,9 @@ export function WarehouseStockPage() {
           rowClassName={(i) => (i.below_minimum ? "fin-overdue" : undefined)}
           columns={[
             { key: "articulo", header: t("stock.item"), render: (i) => (
-              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                <ItemThumb item={i} />
-                <div>
-                  <strong>{i.name}</strong>
-                  <small>{[i.sku ? t("stock.ref", { sku: i.sku }) : null, i.supplier_name].filter(Boolean).join(" · ") || "—"}</small>
-                  {i.has_serial && <small>{t("stock.serialized")}</small>}
-                </div>
-              </div>
+              <ItemCell item={i} canUpload={puedeMover} accept={FOTO_ACCEPT}
+                onFile={async (file) => subirFoto.mutate({ id: i.id, file: await shrinkImage(file) })}
+                onReject={() => setAviso({ ok: false, text: t("stock.photoBadType") })} />
             ) },
             { key: "categoria", header: t("stock.category"), render: (i) => i.category_label },
             { key: "existencia", header: t("stock.stockLabel"), className: "mono", render: (i) => (
@@ -165,14 +170,36 @@ export function WarehouseStockPage() {
                 <RowAction onClick={() => { setMover({ item: i, mode: "traslado" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                   disabled={Number(i.total_quantity) <= 0}>{t("stock.transfer")}</RowAction>
                 <RowAction onClick={() => { setMover({ item: i, mode: "ajuste" }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{t("stock.adjust")}</RowAction>
-                <RowAction onClick={() => buscar.mutate(i.id)}>{t("stock.photoSearch")}</RowAction>
-                <FileDrop className="acta-link" accept={`image/jpeg,image/png,image/webp,${HEIC_ACCEPT}`} shrink={false}
+                <RowAction onClick={() => buscar.mutate(i.id)} disabled={fotoEnCurso === i.id}>{t("stock.photoSearch")}</RowAction>
+                <FileDrop className="acta-link" accept={FOTO_ACCEPT} disabled={fotoEnCurso === i.id}
                   onFile={(file) => subirFoto.mutate({ id: i.id, file })}>{t("stock.photoUpload")}</FileDrop>
                 {i.has_image && <RowAction onClick={() => quitarFoto.mutate(i.id)}>{t("stock.photoRemove")}</RowAction>}
               </RowActions>
             ) }] : []),
           ]} />
       </article>
+    </div>
+  );
+}
+
+/** Celda del artículo: miniatura + datos, y zona para soltar una foto sobre la fila. */
+function ItemCell({ item, canUpload, accept, onFile, onReject }: {
+  item: WarehouseItem; canUpload: boolean; accept: string;
+  onFile: (f: File) => void; onReject: () => void;
+}) {
+  const { t } = useTranslation("warehouse");
+  const { dragging, dropProps } = useFileDrop({
+    accept, disabled: !canUpload, onFiles: (fs) => (fs[0] ? onFile(fs[0]) : onReject()),
+  });
+  return (
+    <div className={"stock-item-cell" + (dragging && canUpload ? " is-over" : "")} {...(canUpload ? dropProps : {})}>
+      <ItemThumb item={item} />
+      <div className="stock-item-text">
+        <strong>{item.name}</strong>
+        <small>{[item.sku ? t("stock.ref", { sku: item.sku }) : null, item.supplier_name].filter(Boolean).join(" · ") || "—"}</small>
+        {item.has_serial && <small>{t("stock.serialized")}</small>}
+        {canUpload && dragging && <small className="stock-drop-hint">{t("stock.photoDragHint")}</small>}
+      </div>
     </div>
   );
 }
@@ -251,7 +278,8 @@ function ImportCatalog({ onClose }: { onClose: () => void }) {
       <p className="acta-lead">{t("stock.importLead")}</p>
       <div className="form-field">
         <label className="form-label" htmlFor="wh-file">{t("stock.file")}</label>
-        <input id="wh-file" type="file" accept=".xlsx" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
+        <FileDrop id="wh-file" accept=".xlsx" shrink={false} className={"file-drop" + (archivo ? " has-file" : "")}
+          onFile={(f) => setArchivo(f)}><DropLabel file={archivo} /></FileDrop>
       </div>
       <label className="billing-check">
         <input type="checkbox" checked={reemplazar} onChange={(e) => setReemplazar(e.target.checked)} />

@@ -1,9 +1,44 @@
-import { useState, type ReactNode } from "react";
+import { useState, type DragEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { shrinkImage } from "@/lib/shrinkImage";
 
 /** Fotos HEIC/HEIF del celular: el servidor las convierte a JPEG. */
 export const HEIC_ACCEPT = "image/heic,image/heif,.heic,.heif";
+
+/** ¿El archivo cumple el `accept` del input? (extensión, tipo/* o tipo exacto). */
+export function fileMatchesAccept(file: File, accept: string): boolean {
+  const tokens = accept.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (tokens.length === 0 || tokens.includes("*")) return true;
+  const name = file.name.toLowerCase();
+  const type = file.type.toLowerCase();
+  return tokens.some((tk) => {
+    if (tk.startsWith(".")) return name.endsWith(tk);
+    if (tk.endsWith("/*")) return type.startsWith(tk.slice(0, -1));
+    return type === tk;
+  });
+}
+
+/** Arrastrar y soltar reutilizable: filtra por `accept` y entrega los archivos válidos (o [] si ninguno). */
+export function useFileDrop({ accept, disabled = false, onFiles }: {
+  accept: string;
+  disabled?: boolean;
+  onFiles: (fs: File[]) => void;
+}) {
+  const [dragging, setDragging] = useState(false);
+  const dropProps = {
+    onDragOver: (e: DragEvent<HTMLElement>) => { if (disabled) return; e.preventDefault(); setDragging(true); },
+    onDragLeave: (e: DragEvent<HTMLElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+    },
+    onDrop: (e: DragEvent<HTMLElement>) => {
+      e.preventDefault();
+      setDragging(false);
+      if (disabled) return;
+      onFiles(Array.from(e.dataTransfer.files).filter((f) => fileMatchesAccept(f, accept)));
+    },
+  };
+  return { dragging, dropProps };
+}
 
 /**
  * Punto de subida común: elegir con el selector o arrastrar y soltar desde el
@@ -27,8 +62,6 @@ export function FileDrop({
   id?: string;
   name?: string;
 }) {
-  const [dragging, setDragging] = useState(false);
-
   const entregar = async (recibidos: File[]) => {
     let files = recibidos;
     if (files.length === 0) return;
@@ -38,17 +71,13 @@ export function FileDrop({
     if (onFile) onFile(files[0]);
   };
 
+  const { dragging, dropProps } = useFileDrop({
+    accept, disabled, onFiles: (fs) => { void entregar(fs); },
+  });
+
   const clase = [className, dragging ? draggingClassName : ""].filter(Boolean).join(" ");
   return (
-    <label className={clase || undefined}
-      onDragOver={(e) => { if (disabled) return; e.preventDefault(); setDragging(true); }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragging(false);
-        if (disabled) return;
-        void entregar(Array.from(e.dataTransfer.files));
-      }}>
+    <label className={clase || undefined} {...dropProps}>
       {children}
       <input type="file" hidden id={id} name={name} accept={accept} multiple={multiple} disabled={disabled}
         {...(capture ? { capture } : {})}
