@@ -181,7 +181,7 @@ export function RowAction({ variant = "link", className, ...props }: ButtonHTMLA
 export function ExpandToggle({ expanded, onToggle, children }: { expanded: boolean; onToggle: () => void; children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <button type="button" className="row-expand" aria-expanded={expanded} onClick={onToggle}>
+    <button type="button" className="row-expand" aria-label={t("table.toggleRow")} aria-expanded={expanded} onClick={onToggle}>
       {expanded ? t("actions.hide") : t("actions.view")} {children}<span aria-hidden="true">{expanded ? "▴" : "▾"}</span>
     </button>
   );

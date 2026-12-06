@@ -32,7 +32,8 @@
     "noResults": "No results to show.",
     "noResultsFor": "No results for “{{query}}”.",
     "nothingToPick": "Nothing to choose from.",
-    "all": "All"
+    "all": "All",
+    "loadingNamed": "Loading {{label}}"
   },
   "errors": {
     "saveFailed": "Couldn't save the changes. Try again.",
@@ -43,6 +44,7 @@
   },
   "table": {
     "filters": "Filters",
+    "toggleRow": "Expand or collapse row",
     "pageRange": "{{from}}–{{to}} of {{total}}",
     "searchFailed": "Search failed. Check your connection and try again."
   },

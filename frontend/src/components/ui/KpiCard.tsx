@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { Skeleton } from "./Skeleton";
 
 /**
@@ -15,13 +16,14 @@ export function KpiCard({ label, value, note, icon, loading, to }: {
   loading?: boolean;
   to?: string;
 }) {
+  const { t } = useTranslation();
   const cuerpo = (
     <>
       <div className="ui-kpi-head">
         {icon && <span className="ui-kpi-icon" aria-hidden="true">{icon}</span>}
         <span>{label}</span>
       </div>
-      {loading ? <Skeleton width="60%" height={30} label={`Cargando ${label}`} /> : <strong>{value}</strong>}
+      {loading ? <Skeleton width="60%" height={30} label={t("status.loadingNamed", { label })} /> : <strong>{value}</strong>}
       {note && <small>{note}</small>}
     </>
   );

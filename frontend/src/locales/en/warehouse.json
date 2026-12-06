@@ -194,7 +194,9 @@
     "photoBackfillFailed": "Could not start the photo search.",
     "photoSearching": "Searching for a photo. It may take a few seconds; refresh the list to see it.",
     "photoLicense": "License: {{license}}",
-    "photoFailed": "No photo found"
+    "photoFailed": "No photo found",
+    "photoDragHint": "Drag a photo here",
+    "photoBadType": "That file type is not allowed. Use JPG, PNG, WEBP or HEIC."
   },
   "calendar": {
     "weekOf": "Week of {{from}} to {{to}}",
