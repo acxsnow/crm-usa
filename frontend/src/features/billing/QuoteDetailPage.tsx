@@ -6,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import "./billing.css";
 import { useAuth } from "@/features/auth/AuthContext";
-import { listCustomers } from "@/features/crm/api";
 import { ActaSteps, type RecordStep, type StepState } from "@/features/field-ops/components/InstallationRecord";
 import { apiErrorMessage, localISODate } from "@/features/field-ops/module5Api";
 import { LINE_KIND_LABELS, type Invoice, type LineInput, type QuoteDetail } from "@/types/billing";
@@ -40,7 +39,6 @@ export function QuoteDetailPage() {
   const qc = useQueryClient();
   const { hasPermission } = useAuth();
   const { data: q } = useQuery({ queryKey: billingKeys.quote(quoteId!), queryFn: () => getQuote(quoteId!) });
-  const { data: customers } = useQuery({ queryKey: ["customers-all"], queryFn: listCustomers });
   const [error, setError] = useState<string | null>(null);
   const [lineas, setLineas] = useState<LineInput[]>([]);
   const [motivo, setMotivo] = useState("");
@@ -80,7 +78,7 @@ export function QuoteDetailPage() {
   const f = q.invoice;
   const emitida = f?.document_status === "issued";
   const pagada = emitida && f!.balance <= 0;
-  const cliente = customers?.find((c) => c.id === q.customer_id)?.legal_name ?? t("inbox.row.customer");
+  const cliente = q.customer_name ?? t("inbox.row.customer");
   const conOpciones = q.options.length > 0;
   const montoTitulo = conOpciones && !aceptada
     ? t("qd.from", { amount: money(Math.min(...q.options.map((o) => o.total))) }) : money(q.total);

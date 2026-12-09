@@ -248,6 +248,7 @@ export interface Quote {
   version: number;
   previous_version_id: string | null;
   customer_id: string;
+  customer_name: string | null;
   project_id: string | null;
   status: QuoteStatus;
   status_label: string;

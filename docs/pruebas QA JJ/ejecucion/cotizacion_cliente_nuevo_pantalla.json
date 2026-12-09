@@ -1,0 +1,66 @@
+{
+ "COTIZACION-CLIENTE-NUEVO-COMPUTADOR": [
+  {
+   "check": "[computador] El detalle dice el nombre del cliente",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nInicio\nOPERACIÓN COMERCIAL\nClientes\nMi día\nCampañas\nExpedientes\nPor revisar\nOPERACIÓN DE CAMPO\nObras\nMonitor de técnicos\nAgenda\nDespacho\nϟ\nInspecciones eléctricas\nCalendario de obras\nChecklists de instalación\nPermisos e inspecciones\nTURNOS Y ASISTENCIA\nMi turno\nMalla de turnos\nPanel de asi"
+  },
+  {
+   "check": "[computador] El listado dice el nombre del cliente",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La obra sale con la dirección del cliente",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nInicio\nOPERACIÓN COMERCIAL\nClientes\nMi día\nCampañas\nExpedientes\nPor revisar\nOPERACIÓN DE CAMPO\nObras\nMonitor de técnicos\nAgenda\nDespacho\nϟ\nInspecciones eléctricas\nCalendario de obras\nChecklists de instalación\nPermisos e inspecciones\nTURNOS Y ASISTENCIA\nMi turno\nMalla de turnos\nPanel de asi"
+  },
+  {
+   "check": "[computador] El nombre del artículo tiene ancho para leerse",
+   "ok": true,
+   "dato": "[160, 160, 160, 160, 160, 160, 160, 160, 160, 160]"
+  },
+  {
+   "check": "[computador] Sin página más ancha que la pantalla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sin errores de la página",
+   "ok": true,
+   "dato": "[\"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.\", \"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:"
+  }
+ ],
+ "COTIZACION-CLIENTE-NUEVO-CELULAR": [
+  {
+   "check": "[celular] El detalle dice el nombre del cliente",
+   "ok": true,
+   "dato": "☰\nMenú\n99+\nA\n‹\nVolver a cotizaciones\nservices heater isn't turning on\n$180.00\nCliente\nLeif Prueba 32104\nCotización\nCOT-2026-0034 · v1\nVigente hasta\n—\nObra\nVer obra\nArmar la cotización\n1 línea · $180.00 · enviada el 9 dic 2026\nCompletado\nRespuesta del cliente\nAceptada el 9 dic 2026\nCompletado\n3\nFactu"
+  },
+  {
+   "check": "[celular] El listado dice el nombre del cliente",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La obra sale con la dirección del cliente",
+   "ok": true,
+   "dato": "☰\nMenú\n99+\nA\n‹\nVolver a Proyectos\nActa de instalación\nCotización\nCOT-2026-0034\nDirección\n7560 Woodman Pl, spc 04\nTécnico\nSin asignar\nFecha\nSin agendar\n1\nPermiso municipal\nSin registrar · no frena la instalación\nPendiente\n2\nOrden liberada\nSin técnico ni fecha\nEn curso\nTécnico\nElige un técnico\nAndrés "
+  },
+  {
+   "check": "[celular] El nombre del artículo tiene ancho para leerse",
+   "ok": true,
+   "dato": "[207, 207, 207, 207, 209, 209, 209, 209, 209, 209]"
+  },
+  {
+   "check": "[celular] Sin página más ancha que la pantalla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sin errores de la página",
+   "ok": true,
+   "dato": "[\"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.\", \"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:"
+  }
+ ]
+}

@@ -486,6 +486,9 @@ class Quote(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
         "QuoteLine", back_populates="quote", cascade="all, delete-orphan",
         order_by="QuoteLine.sort_order", lazy="selectin",
     )
+    # El nombre del cliente viaja con la cotización (9 dic 2026): la pantalla lo
+    # buscaba en la primera página de clientes y un cliente nuevo salía «Cliente».
+    customer: Mapped["Customer"] = relationship("Customer", lazy="selectin", viewonly=True)  # noqa: F821
 
     def lines_for(self, option: str | None) -> list["QuoteLine"]:
         """Las líneas comunes más las de la opción (todas si no hay opciones)."""

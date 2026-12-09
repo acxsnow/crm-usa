@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { listCustomers } from "@/features/crm/api";
 import { CustomerSearch } from "@/features/crm/CustomerSearch";
 import type { Customer } from "@/types/crm";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
@@ -35,8 +34,7 @@ export function QuotesTab() {
     queryFn: () => listQuotesPage(page, PAGE_SIZE, activo.statuses.join(",") || undefined),
   });
   const { data: resumen } = useQuery({ queryKey: [...billingKeys.quotes, "summary"], queryFn: getQuotesSummary });
-  const { data: customers } = useQuery({ queryKey: ["customers-all"], queryFn: listCustomers });
-  const nombre = (id: string) => customers?.find((c) => c.id === id)?.legal_name ?? t("inbox.row.customer");
+  const nombre = (q: { customer_name: string | null }) => q.customer_name ?? t("inbox.row.customer");
   const visibles = data?.items ?? [];
   const contar = (st: QuoteStatus[]) =>
     Object.entries(resumen ?? {}).filter(([s]) => st.length === 0 || st.includes(s as QuoteStatus))
@@ -92,7 +90,7 @@ export function QuotesTab() {
               <li key={q.id}>
                 <Link to={`/invoices/quotes/${q.id}`} className="quote-row">
                   <span className="invoice-row-main">
-                    <strong>{nombre(q.customer_id)}</strong>
+                    <strong>{nombre(q)}</strong>
                     <span>{q.title ?? t("invoices.particularJob")} · <span className="money">{q.quote_number}</span> v{q.version}</span>
                   </span>
                   <span className="invoice-row-fig"><small>{t("lines.total")}</small><span className="money">{money(q.total)}</span></span>

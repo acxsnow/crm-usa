@@ -211,9 +211,24 @@ async def _new_project(db, quote: Quote) -> uuid.UUID:
     anterior = (await db.execute(select(Project).where(
         Project.organization_id == quote.organization_id, Project.customer_id == quote.customer_id,
         Project.address_street.is_not(None)).order_by(Project.created_at.desc()))).scalars().first()
+    if anterior is None:
+        # Sin obra previa, la del expediente más reciente del cliente.
+        from app.modules.cases.models import Case
+
+        anterior = (await db.execute(select(Case).where(
+            Case.organization_id == quote.organization_id, Case.customer_id == quote.customer_id,
+            Case.address_street.is_not(None)).order_by(Case.created_at.desc()))).scalars().first()
     direccion = {c: getattr(anterior, c) for c in ("address_street", "address_unit", "address_city",
                                                      "address_state", "address_zip", "latitude", "longitude")} \
         if anterior else {}
+    if not direccion:
+        # Cliente nuevo de trabajo particular (9 dic 2026): la obra salía sin
+        # dirección; se usa la del cliente, que es texto libre.
+        from app.modules.crm.models import Customer
+
+        cliente = await db.get(Customer, quote.customer_id)
+        if cliente is not None and (cliente.billing_address or "").strip():
+            direccion = {"address_street": cliente.billing_address.strip()[:255]}
     obra = Project(organization_id=quote.organization_id, customer_id=quote.customer_id,
                    title=quote.title or f"Trabajo {quote.quote_number}", project_type="particular",
                    status=ProjectStatus.planning, notes=f"Nace de la cotización {quote.quote_number}.", **direccion)

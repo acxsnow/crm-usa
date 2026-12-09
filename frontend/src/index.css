@@ -4552,7 +4552,8 @@ a.ui-person:hover .ui-person-name { color: var(--red); }
 .file-drop:focus-within { outline: 2px solid var(--red); outline-offset: 2px; }
 .stock-item-cell { display: flex; gap: 10px; align-items: center; border: 1.5px dashed transparent; border-radius: var(--radius-lg); }
 .stock-item-cell.is-over { border-color: var(--red); background: var(--red-wash); }
-.stock-item-text { min-width: 0; overflow-wrap: anywhere; }
+.stock-item-text { min-width: 160px; overflow-wrap: break-word; }
+.stock-item-text small { display: block; }
 .stock-drop-hint { color: var(--red); opacity: 0.8; }
 button.stock-kpi-btn { font: inherit; color: inherit; text-align: left; cursor: pointer; }
 button.stock-kpi-btn.is-active { outline: 2px solid var(--red); outline-offset: 1px; }

@@ -268,3 +268,25 @@ async def test_the_summary_counts_and_adds_up_by_status_and_several_statuses_can
     assert resumen["sent"]["count"] == 1
     r = await app_client.get("/api/v1/billing/quotes?status=draft,sent", headers=headers)
     assert r.headers["X-Total-Count"] == "3"
+
+
+async def test_un_cliente_nuevo_sale_con_su_nombre_y_la_obra_con_su_direccion(
+        app_client, db, seeded_org, active_admin_staff_user):
+    """9 dic 2026: con un cliente recién creado la cotización decía «Cliente» y
+    la obra salía sin dirección, porque no tenía obras ni expedientes antes."""
+    from app.modules.field_ops.models import Project
+
+    cliente = Customer(organization_id=seeded_org["org"].id, legal_name="Leif Johansen",
+                       billing_address="7560 Woodman Pl, spc 40")
+    db.add(cliente)
+    await db.commit()
+    headers = await headers_for(app_client, active_admin_staff_user.email)
+    q = await _cotizacion_enviada(app_client, headers, cliente.id)
+    assert q["customer_name"] == "Leif Johansen"
+    r = await app_client.post(f"/api/v1/billing/quotes/{q['id']}/accept", headers=headers)
+    assert r.status_code == 200, r.text
+    assert r.json()["quote"]["customer_name"] == "Leif Johansen"
+    listado = (await app_client.get("/api/v1/billing/quotes", headers=headers)).json()
+    assert [x["customer_name"] for x in listado if x["id"] == q["id"]] == ["Leif Johansen"]
+    obra = await db.get(Project, r.json()["quote"]["project_id"])
+    assert obra.address_street == "7560 Woodman Pl, spc 40"

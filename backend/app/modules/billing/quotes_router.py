@@ -108,6 +108,7 @@ class QuoteResponse(BaseModel):
     version: int
     previous_version_id: uuid.UUID | None
     customer_id: uuid.UUID
+    customer_name: str | None = None
     project_id: uuid.UUID | None
     status: str  # incluye "expired", calculado a la fecha de la organización
     status_label: str
@@ -149,6 +150,7 @@ def _quote(q, hoy: date) -> dict:
         )},
         "status": estado, "status_label": t(QUOTE_STATUS_LABELS[estado]),
         "options": q.option_totals, "has_public_link": bool(q.public_token_hash),
+        "customer_name": q.customer.legal_name if q.customer else None,
         "lines": [QuoteLineResponse.model_validate(l) for l in q.lines],
     }
 
