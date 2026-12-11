@@ -88,6 +88,10 @@ export async function uploadCaseFile(caseId: string, fieldKey: string, file: Fil
   return r.data.id;
 }
 
+export const deleteCaseFile = async (caseId: string, fileId: string) => {
+  await apiClient.delete(`/cases/${caseId}/files/${fileId}`);
+};
+
 export const getImportedFiles = async (caseId: string) =>
   (await apiClient.get<ImportedFile[]>(`/cases/${caseId}/imported-files`, { params: { limit: 200 } })).data;
 

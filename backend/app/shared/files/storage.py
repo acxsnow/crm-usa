@@ -70,3 +70,8 @@ def read_bytes(relative_path: str) -> bytes:
 
 def absolute_path(relative_path: str) -> Path:
     return _resolve_within_root(relative_path)
+
+
+def delete_bytes(relative_path: str) -> None:
+    """Borra el binario; si ya no está, no falla."""
+    _resolve_within_root(relative_path).unlink(missing_ok=True)

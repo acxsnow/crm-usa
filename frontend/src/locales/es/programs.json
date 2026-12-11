@@ -2,6 +2,9 @@
   "renderer": {
     "nothingHere": "Nada que responder en este paso con lo elegido.",
     "media": {
+      "addAnother": "Agregar otra",
+      "remove": "Quitar",
+      "photoCount": "{{n}} fotos",
       "photo": "Tomar foto",
       "document": "Subir documento",
       "video": "Grabar video",

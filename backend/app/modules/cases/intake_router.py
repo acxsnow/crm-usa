@@ -253,6 +253,15 @@ async def upload_file(case_id: uuid.UUID, field_key: str = Form(...), file: Uplo
             "mime_type": f.mime_type, "watermarked": f.watermarked}
 
 
+@router.delete("/cases/{case_id}/files/{file_id}", status_code=204)
+async def delete_file(case_id: uuid.UUID, file_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+                      organization_id: uuid.UUID = Depends(get_organization_id),
+                      current_user: User = Depends(_edit_form)) -> Response:
+    await intake.delete_file(db, organization_id=organization_id, user=current_user, case_id=case_id,
+                             file_id=file_id)
+    return Response(status_code=204)
+
+
 @router.post("/cases/{case_id}/imported-files/{file_id}/attach", status_code=201)
 async def attach_imported_file(case_id: uuid.UUID, file_id: uuid.UUID, payload: ImportedFileAttachIn,
                                db: AsyncSession = Depends(get_db),

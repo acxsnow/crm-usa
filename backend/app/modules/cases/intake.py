@@ -482,7 +482,11 @@ async def save_step(db, *, organization_id, user, case_id, step_code, answers: d
     for key, valor in answers.items():
         campo = campos[key]
         if campo["type"] in MEDIA_TYPES and valor not in engine.EMPTY:
-            await _require_file(db, case, key, valor)
+            if campo.get("multiple") and isinstance(valor, list) and len(valor) > (campo.get("max_files") or 10):
+                raise InvalidInputError("Este campo admite como máximo {max} archivos.",
+                                        code="too_many_field_files",
+                                        params={"max": campo.get("max_files") or 10})
+            await _require_file(db, case, key, valor, multiple=bool(campo.get("multiple")))
             continue
         error = engine.validate_value(campo, valor)
         if error:
@@ -502,14 +506,16 @@ async def save_step(db, *, organization_id, user, case_id, step_code, answers: d
     return await _get_case(db, organization_id, case.id)
 
 
-async def _require_file(db, case, key, valor) -> None:
-    try:
-        file_id = uuid.UUID(str(valor))
-    except ValueError:
-        raise InvalidInputError("El archivo adjunto no es válido.", code="invalid_file_reference") from None
-    f = await db.get(CaseFile, file_id)
-    if f is None or f.case_id != case.id or f.field_key != key:
-        raise InvalidInputError("El archivo no corresponde a este campo del expediente.", code="file_not_in_case")
+async def _require_file(db, case, key, valor, *, multiple: bool = False) -> None:
+    valores = (valor if isinstance(valor, list) else [valor]) if multiple else [valor]
+    for item in valores:
+        try:
+            file_id = uuid.UUID(str(item))
+        except ValueError:
+            raise InvalidInputError("El archivo adjunto no es válido.", code="invalid_file_reference") from None
+        f = await db.get(CaseFile, file_id)
+        if f is None or f.case_id != case.id or f.field_key != key:
+            raise InvalidInputError("El archivo no corresponde a este campo del expediente.", code="file_not_in_case")
 
 
 async def _apply_bindings(db, case: Case, campos: dict, respuestas: dict) -> None:
@@ -612,6 +618,27 @@ async def upload_file(db, *, organization_id, user, case_id, field_key, filename
     return f
 
 
+async def delete_file(db, *, organization_id, user, case_id, file_id) -> None:
+    """Borra un archivo subido a un campo del formulario (fila y binario). El
+    answer lo actualiza quien llama guardando el paso sin ese id."""
+    from app.shared.files.storage import delete_bytes
+
+    case = await _get_case(db, organization_id, case_id)
+    _require_owner(user, case)
+    _require_editable(case, user)
+    f = await db.get(CaseFile, file_id)
+    if (f is None or f.case_id != case.id or f.organization_id != organization_id
+            or f.field_key.startswith("companycam_")):
+        raise NotFoundError("El archivo no existe.", code="file_not_found")
+    ruta = f.file_path
+    await db.delete(f)
+    await db.commit()
+    # El binario se comparte con las referencias de formularios (CompanyCam): solo se borra si nadie más lo usa.
+    quedan = (await db.execute(select(CaseFile.id).where(CaseFile.file_path == ruta).limit(1))).first()
+    if quedan is None:
+        delete_bytes(ruta)
+
+
 async def attach_imported_file(db: AsyncSession, *, organization_id, user, case_id, file_id, field_key) -> CaseFile:
     """Usa un archivo local de CompanyCam como respuesta de un campo.
 
@@ -645,8 +672,15 @@ async def attach_imported_file(db: AsyncSession, *, organization_id, user, case_
     )
     db.add(referencia)
     await db.flush()
+    if campo.get("multiple"):
+        previas, _ = await current_answers(db, case)
+        previa = previas.get(field_key)
+        lista = [str(x) for x in (previa if isinstance(previa, list) else [previa] if previa else [])]
+        respuesta = [*lista, str(referencia.id)]
+    else:
+        respuesta = str(referencia.id)
     await save_step(db, organization_id=organization_id, user=user, case_id=case.id,
-                    step_code=paso["code"], answers={field_key: str(referencia.id)})
+                    step_code=paso["code"], answers={field_key: respuesta})
     await db.refresh(referencia)
     return referencia
 
