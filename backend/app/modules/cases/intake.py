@@ -18,6 +18,7 @@ from app.modules.cases import service as case_service
 from app.modules.cases.approval_clock import approval_wait, wait_context
 from app.modules.cases import stages
 from app.modules.cases.models import (
+    EXTRA_DOCUMENT_KEY,
     VISIT_RESULTS,
     VISIT_STEP,
     Case,
@@ -628,10 +629,25 @@ async def delete_file(db, *, organization_id, user, case_id, file_id) -> None:
     _require_editable(case, user)
     f = await db.get(CaseFile, file_id)
     if (f is None or f.case_id != case.id or f.organization_id != organization_id
-            or f.field_key.startswith("companycam_")):
+            or f.field_key.startswith("companycam_") or f.field_key == EXTRA_DOCUMENT_KEY):
         raise NotFoundError("El archivo no existe.", code="file_not_found")
+    # Mismo recorte que ver el archivo: quien no ve los sensibles no sabe que existe.
+    if not sees_sensitive_files(user, case) and f.field_key in await sensitive_keys(db, case):
+        raise NotFoundError("El archivo no existe.", code="file_not_found")
+    # Solo se borra un archivo de un campo de varios archivos (multiple). El de un solo archivo se reemplaza, no se borra suelto.
+    definicion = await _definition(db, case)
+    campo = next((c for s in definicion["steps"] for c in s["fields"] if c["key"] == f.field_key), None)
+    if campo is None or campo["type"] not in MEDIA_TYPES or not campo.get("multiple"):
+        raise InvalidInputError("Ese archivo no se puede borrar desde aquí.", code="field_not_deletable")
+    if f.review_status and f.review_status != "pending":
+        raise ConflictError("El archivo ya fue revisado y no se puede borrar.", code="file_already_reviewed")
     ruta = f.file_path
     await db.delete(f)
+    await record_audit_event(
+        db, organization_id=organization_id, actor_user_id=user.id,
+        action="cases.file_deleted", entity_type="case_file", entity_id=str(file_id),
+        before_data={"case_id": str(case.id), "field_key": f.field_key, "file_path": ruta},
+    )
     await db.commit()
     # El binario se comparte con las referencias de formularios (CompanyCam): solo se borra si nadie más lo usa.
     quedan = (await db.execute(select(CaseFile.id).where(CaseFile.file_path == ruta).limit(1))).first()
