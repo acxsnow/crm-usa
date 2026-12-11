@@ -20,7 +20,9 @@ import "./dispatch.css";
  */
 export interface ElectricalInspection {
   id: string;
-  case_id: string;
+  case_id: string | null;
+  independent_label: string | null;
+  independent_address: string | null;
   case_number: string | null;
   address: string | null;
   customer_name: string | null;
@@ -144,6 +146,60 @@ export function CaseElectricalInspection({ caseId, canSchedule }: { caseId: stri
   );
 }
 
+/** Inspección sin expediente: nombre y dirección propios. */
+function IndependentForm({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation("fieldOps");
+  const qc = useQueryClient();
+  const { data: tecnicos } = useInstallers(true);
+  const [tecnico, setTecnico] = useState("");
+  const [fecha, setFecha] = useState(localISODate());
+  const [nombre, setNombre] = useState("");
+  const [direccion, setDireccion] = useState("");
+  const [notas, setNotas] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const agendar = useMutation({
+    mutationFn: async () => (await apiClient.post("/electrical-inspections", {
+      technician_user_id: tecnico, scheduled_date: fecha, label: nombre, address: direccion,
+      notes: notas || null })).data,
+    onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: ["electrical-inspections"] }); onDone(); },
+    onError: (e) => setError(apiErrorMessage(e)),
+  });
+  return (
+    <form className="acta review-form" onSubmit={(e) => { e.preventDefault(); agendar.mutate(); }}>
+      <h2>{t("electrical.independentTitle")}</h2>
+      <div className="form-field">
+        <label className="form-label" htmlFor="eii-nombre">{t("electrical.independentName")}</label>
+        <input id="eii-nombre" required maxLength={200} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      </div>
+      <div className="form-field">
+        <label className="form-label" htmlFor="eii-direccion">{t("electrical.independentAddress")}</label>
+        <input id="eii-direccion" required maxLength={2000} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+      </div>
+      <div className="form-field">
+        <label className="form-label" htmlFor="eii-tecnico">{t("electrical.technician")}</label>
+        <select id="eii-tecnico" required value={tecnico} onChange={(e) => setTecnico(e.target.value)}>
+          <option value="">{t("electrical.choose")}</option>
+          {(tecnicos ?? []).map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}
+        </select>
+      </div>
+      <div className="form-field">
+        <label className="form-label" htmlFor="eii-fecha">{t("electrical.date")}</label>
+        <input id="eii-fecha" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} />
+      </div>
+      <div className="form-field">
+        <label className="form-label" htmlFor="eii-notas">{t("electrical.technicianNotes")} <span className="optional">{t("electrical.optional")}</span></label>
+        <input id="eii-notas" value={notas} onChange={(e) => setNotas(e.target.value)} />
+      </div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
+        <button type="submit" className="acta-btn is-primary" disabled={agendar.isPending || !tecnico}>
+          {agendar.isPending ? t("electrical.scheduling") : t("electrical.independentSave")}</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onDone}>{t("electrical.independentClose")}</button>
+      </div>
+    </form>
+  );
+}
+
 function ResultForm({ ins, onDone }: { ins: ElectricalInspection; onDone: () => void }) {
   const { t } = useTranslation("fieldOps");
   const [viabilidad, setViabilidad] = useState(ins.viability ?? "");
@@ -223,6 +279,7 @@ export function ElectricalInspectionsPage() {
   });
   const [estado, setEstado] = useState("scheduled");
   const [abierta, setAbierta] = useState<string | null>(null);
+  const [nuevaIndep, setNuevaIndep] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ["electrical-inspections", "list", estado],
     queryFn: async () => {
@@ -241,7 +298,12 @@ export function ElectricalInspectionsPage() {
           <option value="scheduled">{t("electrical.toDo")}</option><option value="done">{t("electrical.donePlural")}</option>
           <option value="cancelled">{t("electrical.canceledPlural")}</option><option value="not_required">{t("electrical.notRequiredPlural")}</option><option value="">{t("electrical.allPlural")}</option>
         </select>
+        {puedeDespachar && !nuevaIndep && (
+          <button type="button" className="acta-btn is-quiet" onClick={() => setNuevaIndep(true)}>
+            {t("electrical.scheduleIndependent")}</button>
+        )}
       </div>
+      {nuevaIndep && <IndependentForm onDone={() => setNuevaIndep(false)} />}
       {isLoading && <p className="acta-empty">{t("electrical.loading")}</p>}
       {lista?.length === 0 && <p className="acta-empty">{t("electrical.emptyFilter")}</p>}
       {data && data.total > data.items.length && (
@@ -252,9 +314,9 @@ export function ElectricalInspectionsPage() {
           <li key={i.id} className="acta electrical-item">
             <header>
               <div>
-                <strong>{i.customer_name ?? i.case_number}</strong>
+                <strong>{i.customer_name ?? i.independent_label ?? i.case_number}</strong>
                 <span>{i.address}</span>
-                <span>{dia(i.scheduled_date)} · {i.technician_name} · {i.case_number}</span>
+                <span>{dia(i.scheduled_date)} · {i.technician_name} · {i.case_number ?? t("electrical.independentTag")}</span>
               </div>
               <span className={`electrical-chip is-${i.status}`}>{i.status_label}</span>
             </header>
@@ -273,7 +335,7 @@ export function ElectricalInspectionsPage() {
                       onClick={() => { if (window.confirm(t("electrical.notRequiredConfirm"))) noRequiere.mutate(i.id); }}>
                       {t("electrical.notRequired")}</button>
                   )}
-                  {verExpediente && <Link className="acta-btn is-quiet" to={`/cases/${i.case_id}/review`}>{t("electrical.viewProject")}</Link>}
+                  {verExpediente && i.case_id && <Link className="acta-btn is-quiet" to={`/cases/${i.case_id}/review`}>{t("electrical.viewProject")}</Link>}
                 </div>
               ))}
           </li>

@@ -74,7 +74,7 @@ async def list_for_case(db: AsyncSession, *, organization_id, case_id) -> list[E
 
 def inspections_stmt(*, organization_id, user, status: str | None = None):
     """El técnico ve las suyas; quien despacha, todas. Con el expediente para la dirección."""
-    stmt = (select(ElectricalInspection, Case).join(Case, Case.id == ElectricalInspection.case_id)
+    stmt = (select(ElectricalInspection, Case).outerjoin(Case, Case.id == ElectricalInspection.case_id)
             .where(ElectricalInspection.organization_id == organization_id))
     if not _dispatches(user):
         stmt = stmt.where(ElectricalInspection.technician_user_id == user.id)
@@ -106,6 +106,34 @@ async def schedule(db: AsyncSession, *, organization_id, user, case_id, technici
     await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
                              action="electrical_inspections.scheduled", entity_type="ElectricalInspection",
                              entity_id=str(ins.id), after_data={"case_id": str(case.id),
+                                                               "technician": str(technician_id),
+                                                               "scheduled_date": scheduled_date.isoformat()})
+    await db.commit()
+    await db.refresh(ins)
+    return ins
+
+
+async def schedule_independent(db: AsyncSession, *, organization_id, user, technician_id, scheduled_date,
+                               label: str, address: str, notes: str | None = None) -> ElectricalInspection:
+    """Inspección sin expediente: nombre y dirección propios. Sin regla de etapa ni de «abierta»."""
+    from app.modules.field_ops.installation import _require_installer
+
+    nombre = (label or "").strip()
+    direccion = (address or "").strip()
+    if not nombre:
+        raise InvalidInputError("Escribe el nombre de la inspección.", code="independent_label_required")
+    if not direccion:
+        raise InvalidInputError("Escribe la dirección de la inspección.", code="independent_address_required")
+    await _require_installer(db, organization_id=organization_id, technician_id=technician_id)
+    ins = ElectricalInspection(organization_id=organization_id, case_id=None, independent_label=nombre,
+                               independent_address=direccion, technician_user_id=technician_id,
+                               scheduled_date=scheduled_date, notes=(notes or "").strip() or None,
+                               scheduled_by_user_id=user.id)
+    db.add(ins)
+    await db.flush()
+    await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
+                             action="electrical_inspections.scheduled", entity_type="ElectricalInspection",
+                             entity_id=str(ins.id), after_data={"case_id": None, "independent_label": nombre,
                                                                "technician": str(technician_id),
                                                                "scheduled_date": scheduled_date.isoformat()})
     await db.commit()

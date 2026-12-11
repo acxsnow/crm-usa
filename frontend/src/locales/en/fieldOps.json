@@ -190,6 +190,13 @@
     "unscheduledDone": "Job removed from the schedule."
   },
   "electrical": {
+    "scheduleIndependent": "Schedule independent inspection",
+    "independentTitle": "Independent inspection",
+    "independentName": "Name",
+    "independentAddress": "Address",
+    "independentSave": "Schedule",
+    "independentClose": "Close",
+    "independentTag": "Independent",
     "amperageOther": "Other / unknown",
     "viability": {
       "adequate": "Adequate",

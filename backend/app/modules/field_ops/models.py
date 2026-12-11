@@ -552,8 +552,11 @@ class ElectricalInspection(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
 
     __tablename__ = "electrical_inspections"
 
-    case_id: Mapped[uuid.UUID] = mapped_column(
-        GUID(), ForeignKey("cases.id", ondelete="CASCADE"), nullable=False, index=True)
+    case_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID(), ForeignKey("cases.id", ondelete="CASCADE"), index=True)
+    # Inspección independiente (sin expediente): nombre y dirección propios.
+    independent_label: Mapped[str | None] = mapped_column(String(200))
+    independent_address: Mapped[str | None] = mapped_column(Text)
     technician_user_id: Mapped[uuid.UUID] = mapped_column(GUID(), ForeignKey("users.id"), nullable=False, index=True)
     scheduled_date: Mapped[date] = mapped_column(Date, nullable=False)
     # scheduled → done | cancelled
