@@ -26,6 +26,14 @@ class ElectricalInspectionCreate(BaseModel):
     notes: str | None = Field(None, max_length=2000)
 
 
+class ElectricalInspectionIndependentCreate(BaseModel):
+    technician_user_id: uuid.UUID
+    scheduled_date: date
+    label: str = Field(..., max_length=200)
+    address: str = Field(..., max_length=2000)
+    notes: str | None = Field(None, max_length=2000)
+
+
 class ElectricalInspectionResult(BaseModel):
     viability: str
     panel_amperage: str | None = None
@@ -45,7 +53,9 @@ class ElectricalInspectionNotRequired(BaseModel):
 
 class ElectricalInspectionResponse(BaseModel):
     id: uuid.UUID
-    case_id: uuid.UUID
+    case_id: uuid.UUID | None = None
+    independent_label: str | None = None
+    independent_address: str | None = None
     case_number: str | None = None
     address: str | None = None
     customer_name: str | None = None
@@ -79,7 +89,8 @@ async def _out(db, filas) -> list[ElectricalInspectionResponse]:
         salida.append(ElectricalInspectionResponse(
             id=i.id, case_id=i.case_id, case_number=case.case_number if case else None,
             address=", ".join(x for x in (case.address_street, case.address_unit, case.address_city) if x)
-            if case else None,
+            if case else i.independent_address,
+            independent_label=i.independent_label, independent_address=i.independent_address,
             customer_name=clientes.get(case.customer_id) if case else None,
             technician_user_id=i.technician_user_id, technician_name=nombres.get(i.technician_user_id),
             scheduled_date=i.scheduled_date, status=i.status, status_label=t(svc.STATUS.get(i.status, i.status)),
@@ -91,7 +102,7 @@ async def _out(db, filas) -> list[ElectricalInspectionResponse]:
 
 
 async def _one(db, organization_id, ins) -> ElectricalInspectionResponse:
-    case = await svc._case(db, organization_id, ins.case_id)
+    case = await svc._case(db, organization_id, ins.case_id) if ins.case_id else None
     return (await _out(db, [(ins, case)]))[0]
 
 
@@ -188,4 +199,18 @@ async def electrical_inspection_not_required(
     """La casa no necesita la inspección eléctrica: sale de «Por hacer»."""
     ins = await svc.mark_not_required(db, organization_id=organization_id, user=current_user,
                                       inspection_id=inspection_id, reason=payload.reason)
+    return await _one(db, organization_id, ins)
+
+
+@router.post("/electrical-inspections", response_model=ElectricalInspectionResponse, status_code=201)
+async def schedule_independent_electrical_inspection(
+    payload: ElectricalInspectionIndependentCreate,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("dispatch.manage")),
+):
+    """Inspección sin expediente: lleva su propio nombre y dirección."""
+    ins = await svc.schedule_independent(
+        db, organization_id=organization_id, user=current_user, technician_id=payload.technician_user_id,
+        scheduled_date=payload.scheduled_date, label=payload.label, address=payload.address, notes=payload.notes)
     return await _one(db, organization_id, ins)

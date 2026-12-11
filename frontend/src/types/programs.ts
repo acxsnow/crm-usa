@@ -71,6 +71,9 @@ export interface DefinitionField {
   condition: Condition | null;
   internal: boolean;
   sensitive: boolean;
+  /** Campo de archivos con varias fotos: la respuesta es una lista de ids. */
+  multiple?: boolean;
+  max_files?: number | null;
 }
 
 export interface DefinitionStep {

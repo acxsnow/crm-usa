@@ -131,3 +131,51 @@ async def test_no_requiere_inspeccion_sale_de_por_hacer(app_client, db, seeded_o
     assert (await app_client.post(url, json={}, headers=adm)).status_code == 409
     # Se puede agendar otra si después sí hace falta.
     assert (await _agendar(app_client, adm, case.id, active_technician_user.id)).status_code == 201
+
+
+async def _independiente(app_client, headers, tecnico_id, **extra):
+    body = {"technician_user_id": str(tecnico_id), "scheduled_date": MANANA, "label": "Casa Pérez",
+            "address": "123 Main St, Phoenix", **extra}
+    return await app_client.post("/api/v1/electrical-inspections", json=body, headers=headers)
+
+
+async def test_independent_inspection_lifecycle(app_client, db, seeded_org, active_admin_staff_user,
+                                                active_technician_user):
+    case, _ = await approved_case_with_project(db, seeded_org["org"].id)
+    adm = await headers_for(app_client, active_admin_staff_user.email)
+    con_expediente = (await _agendar(app_client, adm, case.id, active_technician_user.id)).json()
+    r = await _independiente(app_client, adm, active_technician_user.id, notes="Portón azul")
+    assert r.status_code == 201, r.text
+    a = r.json()
+    assert (a["case_id"], a["case_number"], a["independent_label"], a["address"], a["status"]) == (
+        None, None, "Casa Pérez", "123 Main St, Phoenix", "scheduled")
+    # Dos independientes a la vez no chocan (no rige la regla de «una abierta»).
+    b = (await _independiente(app_client, adm, active_technician_user.id, label="Casa López")).json()
+    lista = (await app_client.get("/api/v1/electrical-inspections", headers=adm)).json()
+    assert {i["id"] for i in lista} == {con_expediente["id"], a["id"], b["id"]}
+    # Registrar resultado y cancelar.
+    tec = await headers_for(app_client, active_technician_user.email)
+    r = await app_client.post(f"/api/v1/electrical-inspections/{a['id']}/result", headers=tec,
+                              json={"viability": "adequate", "panel_amperage": "100"})
+    assert r.status_code == 200 and r.json()["status"] == "done" and r.json()["case_id"] is None
+    r = await app_client.post(f"/api/v1/electrical-inspections/{b['id']}/cancel", headers=adm,
+                              json={"reason": "El cliente no estaba"})
+    assert r.status_code == 200 and r.json()["status"] == "cancelled"
+    assert (await app_client.get(f"/api/v1/electrical-inspections/{a['id']}", headers=adm)).status_code == 200
+
+
+async def test_independent_inspection_validation_and_isolation(
+        app_client, db, seeded_org, active_admin_staff_user, active_technician_user, active_salesperson_user,
+        second_org_admin_user):
+    adm = await headers_for(app_client, active_admin_staff_user.email)
+    r = await _independiente(app_client, adm, active_technician_user.id, label="   ")
+    assert r.status_code == 400 and r.json()["code"] == "independent_label_required"
+    r = await _independiente(app_client, adm, active_technician_user.id, address="  ")
+    assert r.status_code == 400 and r.json()["code"] == "independent_address_required"
+    vendedor = await headers_for(app_client, active_salesperson_user.email)
+    assert (await _independiente(app_client, vendedor, active_technician_user.id)).status_code == 403
+    ins = (await _independiente(app_client, adm, active_technician_user.id)).json()
+    ajeno = await headers_for(app_client, second_org_admin_user.email)
+    assert (await app_client.get(f"/api/v1/electrical-inspections/{ins['id']}", headers=ajeno)).status_code == 404
+    assert ins["id"] not in {i["id"] for i in (await app_client.get("/api/v1/electrical-inspections",
+                                                                   headers=ajeno)).json()}

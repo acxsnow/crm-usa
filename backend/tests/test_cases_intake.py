@@ -214,6 +214,88 @@ async def test_files_are_checked_and_watermarked(app_client, db, seeded_org, act
     assert r.status_code == 400
 
 
+async def test_additional_photos_accepts_several_and_single_fields_stay_scalar(
+        app_client, db, seeded_org, active_salesperson_user):
+    from app.modules.cases.models import CaseFile
+    from app.modules.programs.engine import evaluate
+
+    tech = await _tech(db, seeded_org["org"].id)
+    headers = await headers_for(app_client, "vendedor@acme-demo.com")
+    caso = (await _abrir(app_client, headers, tech.id))["case"]
+    cid = caso["id"]
+    paso = lambda answers: app_client.put(f"/api/v1/cases/{cid}/steps/documents", json={"answers": answers},
+                                          headers=headers)
+    form = (await app_client.get(f"/api/v1/cases/{cid}/form", headers=headers)).json()
+    campo = next(f for st in form["definition"]["steps"] for f in st["fields"] if f["key"] == "docs.additional_photos")
+    assert campo["multiple"] is True and campo["max_files"] == 10
+    panel = next(f for st in form["definition"]["steps"] for f in st["fields"] if f["key"] == "docs.panel_photo")
+    assert panel["multiple"] is False
+
+    a = await _subir(app_client, headers, cid, "docs.additional_photos")
+    b = await _subir(app_client, headers, cid, "docs.additional_photos")
+    r = await paso({"docs.additional_photos": [a, b]})
+    assert r.status_code == 200, r.text
+    form = (await app_client.get(f"/api/v1/cases/{cid}/form", headers=headers)).json()
+    assert form["answers"]["docs.additional_photos"] == [a, b]
+    # Evaluación con campo requerido: lista con >=1 completa, vacía falta.
+    req = {**campo, "requirement": "required"}
+    definicion = {"steps": [{"code": "documents", "title": "Docs", "fields": [req]}]}
+    ev = evaluate(definicion, {"docs.additional_photos": [a]})
+    assert not ev["missing"]
+    assert evaluate(definicion, {"docs.additional_photos": []})["missing"]
+    # Un id ajeno al campo se rechaza; un escalar en campo múltiple se normaliza a lista de uno.
+    otro = await _subir(app_client, headers, cid, "docs.panel_photo")
+    assert (await paso({"docs.additional_photos": [a, otro]})).status_code == 400
+    assert (await paso({"docs.additional_photos": b})).status_code == 200
+    # Campo simple: sigue con escalar.
+    assert (await paso({"docs.panel_photo": otro})).status_code == 200
+    form = (await app_client.get(f"/api/v1/cases/{cid}/form", headers=headers)).json()
+    assert form["answers"]["docs.panel_photo"] == otro
+
+    # Tope por campo: la 11ª foto se rechaza.
+    ids = [a, b]
+    for _ in range(9):
+        ids.append(await _subir(app_client, headers, cid, "docs.additional_photos"))
+    assert len(ids) == 11
+    r = await paso({"docs.additional_photos": ids})
+    assert r.status_code == 400 and r.json()["code"] == "too_many_field_files"
+    assert (await paso({"docs.additional_photos": ids[:10]})).status_code == 200
+
+    # Borrar un archivo: el DELETE quita la fila y luego el paso se guarda sin ese id.
+    r = await app_client.delete(f"/api/v1/cases/{cid}/files/{ids[0]}", headers=headers)
+    assert r.status_code == 204, r.text
+    assert await db.get(CaseFile, __import__("uuid").UUID(ids[0])) is None
+    assert (await app_client.delete(f"/api/v1/cases/{cid}/files/{ids[0]}", headers=headers)).status_code == 404
+    assert (await paso({"docs.additional_photos": ids[1:10]})).status_code == 200
+    # Con el id borrado, el paso ya no lo acepta.
+    assert (await paso({"docs.additional_photos": ids[:10]})).status_code == 400
+
+
+async def test_attach_imported_file_appends_to_a_multiple_field(app_client, db, seeded_org, active_salesperson_user):
+    import uuid
+
+    from app.modules.cases.models import CaseFile
+
+    tech = await _tech(db, seeded_org["org"].id)
+    headers = await headers_for(app_client, "vendedor@acme-demo.com")
+    caso = (await _abrir(app_client, headers, tech.id))["case"]
+    cid = caso["id"]
+    a = await _subir(app_client, headers, cid, "docs.additional_photos")
+    r = await app_client.put(f"/api/v1/cases/{cid}/steps/documents",
+                             json={"answers": {"docs.additional_photos": [a]}}, headers=headers)
+    assert r.status_code == 200, r.text
+    original = CaseFile(organization_id=seeded_org["org"].id, case_id=uuid.UUID(cid), field_key="companycam_photo",
+                        file_path="cases/x/foto.jpg", original_filename="foto.jpg", mime_type="image/jpeg",
+                        size_bytes=10)
+    db.add(original)
+    await db.commit()
+    r = await app_client.post(f"/api/v1/cases/{cid}/imported-files/{original.id}/attach",
+                              json={"field_key": "docs.additional_photos"}, headers=headers)
+    assert r.status_code == 201, r.text
+    form = (await app_client.get(f"/api/v1/cases/{cid}/form", headers=headers)).json()
+    assert form["answers"]["docs.additional_photos"] == [a, r.json()["id"]]
+
+
 # ---------------------------------------------------------------------------
 # Términos, firma y envío (D2.6, D2.7)
 # ---------------------------------------------------------------------------

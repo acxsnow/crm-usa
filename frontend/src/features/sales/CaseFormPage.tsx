@@ -33,6 +33,7 @@ import {
   setCaseProgram,
   submitCase,
   uploadCaseFile,
+  deleteCaseFile,
 } from "./api";
 
 const REVIEW = "__review__";
@@ -189,8 +190,18 @@ export function CaseFormPage() {
       // El adjunto queda guardado en su paso en el momento: no depende de
       // tocar "Guardar y seguir" ni de no cambiar de paso.
       const paso = pasos.find((st) => st.fields.some((f) => f.key === key));
-      if (paso) await saveStep(caseId!, paso.code, { [key]: id }, geo.coords);
+      const multiple = paso?.fields.find((f) => f.key === key)?.multiple;
+      const previa = answers[key];
+      const valor = multiple ? [...(Array.isArray(previa) ? previa : previa ? [previa] : []), id] : id;
+      if (paso) await saveStep(caseId!, paso.code, { [key]: valor }, geo.coords);
       return id;
+    },
+    remove: async (fileId, key) => {
+      await deleteCaseFile(caseId!, fileId);
+      const paso = pasos.find((st) => st.fields.some((f) => f.key === key));
+      const previa = answers[key];
+      const resto = (Array.isArray(previa) ? previa : previa ? [previa] : []).filter((x) => x !== fileId);
+      if (paso) await saveStep(caseId!, paso.code, { [key]: resto }, geo.coords);
     },
     fileName: (id) => subidos[id] ?? form.files.find((f) => f.id === id)?.original_filename ?? undefined,
     open: openCaseFile,
@@ -204,7 +215,7 @@ export function CaseFormPage() {
   const rechazado = c.stage_code === "rejected";
   // Lo que Administración rechazó y sigue vigente: el vendedor lo reemplaza
   // en su paso y el nuevo archivo entra como pendiente (módulo 3).
-  const vigentes = new Set(Object.values(answers).filter((v): v is string => typeof v === "string"));
+  const vigentes = new Set(Object.values(answers).flatMap((v) => (Array.isArray(v) ? v : [v])).filter((v): v is string => typeof v === "string"));
   const rechazados = form.files.filter((f) => f.review_status === "rejected" && vigentes.has(f.id)).map((f) => {
     const st = pasos.find((x) => x.fields.some((fl) => fl.key === f.field_key));
     return { id: f.id, notes: f.review_notes, paso: st?.code ?? actual,

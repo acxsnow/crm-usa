@@ -79,6 +79,9 @@ async def _options(db: AsyncSession, organization_id, campos: dict) -> None:
                 CaseStepSubmission.step_code == "internal"))).scalars().all()
             if not any((a or {}).get("internal.result") == "does_not_qualify" for a in usadas):
                 resultado.options = [o for o in resultado.options if o["value"] != "does_not_qualify"]
+    fotos = campos.get("docs.additional_photos")
+    if fotos is not None and not (fotos.validation or {}).get("multiple"):
+        fotos.validation = {**(fotos.validation or {}), "multiple": True, "max_files": 10}
     _relabel(campos.get("home.residence_type"), {"condominium": "Multifamiliar"})
     elegibilidad = campos.get("eligibility.programs_tech")
     _add_options(elegibilidad, [{"value": "tax_1040", "label": "Taxes (1040)"}, {"value": "w2", "label": "W-2"},

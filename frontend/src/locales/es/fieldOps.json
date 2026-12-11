@@ -190,6 +190,13 @@
     "unscheduledDone": "Obra quitada de la agenda."
   },
   "electrical": {
+    "scheduleIndependent": "Agendar inspección independiente",
+    "independentTitle": "Inspección independiente",
+    "independentName": "Nombre",
+    "independentAddress": "Dirección",
+    "independentSave": "Agendar",
+    "independentClose": "Cerrar",
+    "independentTag": "Independiente",
     "amperageOther": "Otro / no se sabe",
     "viability": {
       "adequate": "Adecuada",

@@ -1614,5 +1614,9 @@
   "La foto debe ser JPG, PNG, WebP o HEIC.": "The photo must be a JPG, PNG, WebP or HEIC.",
   "La foto supera el límite de {mb} MB.": "The photo is larger than the {mb} MB limit.",
   "La foto no es una imagen válida.": "The photo is not a valid image.",
-  "El artículo no tiene foto.": "The item has no photo."
+  "El artículo no tiene foto.": "The item has no photo.",
+  "Escribe el nombre de la inspección.": "Enter the inspection name.",
+  "Escribe la dirección de la inspección.": "Enter the inspection address.",
+  "Este campo admite como máximo {max} archivos.": "This field accepts at most {max} files.",
+  "El archivo no es de este expediente.": "The file does not belong to this case."
 }

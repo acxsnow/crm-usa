@@ -427,6 +427,8 @@ async def version_definition(db, version: ProgramVersion) -> dict:
                     "type": c.field.field_type, "options": c.field.options, "validation": c.field.validation,
                     "binding": c.field.binding, "requirement": c.requirement, "condition": c.condition,
                     "internal": c.field.internal, "sensitive": c.field.sensitive,
+                    "multiple": bool((c.field.validation or {}).get("multiple")),
+                    "max_files": (c.field.validation or {}).get("max_files"),
                 } for c in paso.fields],
             })
     return {"version_id": str(version.id), "program_id": str(version.program_id), "version": version.version,

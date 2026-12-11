@@ -119,7 +119,8 @@ CATALOG: list[tuple] = [
     # Título y decal prueban lo mismo: basta uno de los dos (cliente, 5 nov 2026).
     ("docs.mobile_home_title_or_decal", "Título o decal de la casa móvil", "document", "Documentos",
      {"help": "Sube el título o el decal: con uno de los dos basta."}),
-    ("docs.additional_photos", "Fotos adicionales para el instalador", "photo", "Documentos", {}),
+    ("docs.additional_photos", "Fotos adicionales para el instalador", "photo", "Documentos",
+     {"validation": {"multiple": True, "max_files": 10}}),
     # --- Autorización (§3.5) ------------------------------------------------
     # «Nombre de quien firma» y no «Nombre del cliente»: con esa etiqueta se
     # confundía con «Nombre completo» (customer.full_name), que es el que crea

@@ -2,6 +2,9 @@
   "renderer": {
     "nothingHere": "Nothing to answer in this step with what was chosen.",
     "media": {
+      "addAnother": "Add another",
+      "remove": "Remove",
+      "photoCount": "{{n}} photos",
       "photo": "Take photo",
       "document": "Upload document",
       "video": "Record video",
