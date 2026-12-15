@@ -1,6 +1,7 @@
 import enum
 import uuid
 from datetime import date, datetime, time, timezone
+from decimal import Decimal
 
 from sqlalchemy import (
     JSON,
@@ -67,6 +68,12 @@ class Project(UUIDPKMixin, TimestampMixin, OrgScopedMixin, PropertyAddressMixin,
     completed_date: Mapped[date | None] = mapped_column(Date)
     primary_technician_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), index=True)
     notes: Mapped[str | None] = mapped_column(Text)
+    # Alcance del trabajo (14 dic 2026): texto libre que Administración y el
+    # técnico editan; se ve en el acta.
+    scope_of_work: Mapped[str | None] = mapped_column(Text)
+    # Notas internas para el técnico (14 dic 2026): las escribe y edita el equipo
+    # (técnico y Administración); NUNCA salen en el acta/PDF ni las ve el cliente.
+    technician_notes: Mapped[str | None] = mapped_column(Text)
     # Condiciones de ESTA casa que vuelven obligatorios ciertos ítems del
     # checklist (catálogo `INSTALLATION_CONDITIONS`, requerimientos §8.3).
     installation_conditions: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
@@ -470,6 +477,25 @@ class InstalledEquipment(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     # En qué unidad o espacio quedó (casa principal, espacio 14…).
     unit_label: Mapped[str | None] = mapped_column(String(100))
     notes: Mapped[str | None] = mapped_column(Text)
+    recorded_by_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID())
+
+
+class ProjectService(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
+    """Servicio que el técnico/Administración registra en una obra PARTICULAR
+    (reparar, mantenimiento, cambiar algo): nombre, precio y cantidad. Alimenta
+    el cobro cuando la oficina importa estos servicios al borrador de la factura
+    particular. `amount` lo calcula el servidor en Decimal, nunca el cliente."""
+
+    __tablename__ = "project_services"
+
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    service_code: Mapped[str | None] = mapped_column(String(50))
+    quantity: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=Decimal("1"))
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     recorded_by_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID())
 
 
