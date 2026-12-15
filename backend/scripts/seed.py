@@ -114,12 +114,20 @@ async def rename_primary_org(db, new_name: str) -> None:
     """Renombra la organización «Demo Organization» a la del cliente (ej. Delta HVAC).
     Idempotente: si ya tiene el nombre nuevo, no hace nada. Pensado para producción,
     donde la única organización real nació con ese nombre por el seed --demo-org."""
-    result = await db.execute(select(Organization).where(Organization.name == "Demo Organization"))
-    org = result.scalar_one_or_none()
-    if org is None:
+    result = await db.execute(
+        select(Organization).where(Organization.name == "Demo Organization")
+        .order_by(Organization.created_at)
+    )
+    orgs = result.scalars().all()
+    if not orgs:
         print(f"No hay organización «Demo Organization» que renombrar (¿ya es «{new_name}»?).")
         return
-    org.name = new_name
+    if len(orgs) > 1:
+        # No renombrar a ciegas si hay más de una: el arranque no debe fallar ni
+        # tocar la equivocada. Se resuelve a mano.
+        print(f"Aviso: {len(orgs)} organizaciones «Demo Organization»; no renombro ninguna.")
+        return
+    orgs[0].name = new_name
     print(f"Organización renombrada: «Demo Organization» -> «{new_name}».")
 
 
