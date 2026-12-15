@@ -146,11 +146,12 @@ export function CaseElectricalInspection({ caseId, canSchedule }: { caseId: stri
   );
 }
 
-/** Inspección sin expediente: nombre y dirección propios. */
-function IndependentForm({ onDone }: { onDone: () => void }) {
+/** Inspección sin expediente: nombre y dirección propios. `selfOnly`: el técnico
+ *  se agenda a sí mismo (sin elegir técnico; el servidor lo asigna). */
+function IndependentForm({ onDone, selfOnly }: { onDone: () => void; selfOnly: boolean }) {
   const { t } = useTranslation("fieldOps");
   const qc = useQueryClient();
-  const { data: tecnicos } = useInstallers(true);
+  const { data: tecnicos } = useInstallers(!selfOnly);
   const [tecnico, setTecnico] = useState("");
   const [fecha, setFecha] = useState(localISODate());
   const [nombre, setNombre] = useState("");
@@ -159,7 +160,7 @@ function IndependentForm({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const agendar = useMutation({
     mutationFn: async () => (await apiClient.post("/electrical-inspections", {
-      technician_user_id: tecnico, scheduled_date: fecha, label: nombre, address: direccion,
+      technician_user_id: selfOnly ? undefined : tecnico, scheduled_date: fecha, label: nombre, address: direccion,
       notes: notas || null })).data,
     onSuccess: () => { setError(null); void qc.invalidateQueries({ queryKey: ["electrical-inspections"] }); onDone(); },
     onError: (e) => setError(apiErrorMessage(e)),
@@ -175,13 +176,15 @@ function IndependentForm({ onDone }: { onDone: () => void }) {
         <label className="form-label" htmlFor="eii-direccion">{t("electrical.independentAddress")}</label>
         <input id="eii-direccion" required maxLength={2000} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
       </div>
-      <div className="form-field">
-        <label className="form-label" htmlFor="eii-tecnico">{t("electrical.technician")}</label>
-        <select id="eii-tecnico" required value={tecnico} onChange={(e) => setTecnico(e.target.value)}>
-          <option value="">{t("electrical.choose")}</option>
-          {(tecnicos ?? []).map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}
-        </select>
-      </div>
+      {!selfOnly && (
+        <div className="form-field">
+          <label className="form-label" htmlFor="eii-tecnico">{t("electrical.technician")}</label>
+          <select id="eii-tecnico" required value={tecnico} onChange={(e) => setTecnico(e.target.value)}>
+            <option value="">{t("electrical.choose")}</option>
+            {(tecnicos ?? []).map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}
+          </select>
+        </div>
+      )}
       <div className="form-field">
         <label className="form-label" htmlFor="eii-fecha">{t("electrical.date")}</label>
         <input id="eii-fecha" type="date" required value={fecha} onChange={(e) => setFecha(e.target.value)} />
@@ -192,7 +195,7 @@ function IndependentForm({ onDone }: { onDone: () => void }) {
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
-        <button type="submit" className="acta-btn is-primary" disabled={agendar.isPending || !tecnico}>
+        <button type="submit" className="acta-btn is-primary" disabled={agendar.isPending || (!selfOnly && !tecnico)}>
           {agendar.isPending ? t("electrical.scheduling") : t("electrical.independentSave")}</button>
         <button type="button" className="acta-btn is-quiet" onClick={onDone}>{t("electrical.independentClose")}</button>
       </div>
@@ -273,6 +276,9 @@ export function ElectricalInspectionsPage() {
   const verExpediente = hasPermission("cases.review");
   // La casa no necesita la visita (1 dic 2026): sale de «Por hacer».
   const puedeDespachar = hasPermission("dispatch.manage");
+  // El técnico se autoagenda una inspección independiente (15 dic 2026); quien
+  // despacha también agenda, eligiendo el técnico.
+  const puedeAgendarIndep = puedeDespachar || hasPermission("electrical_inspections.schedule");
   const noRequiere = useMutation({
     mutationFn: (id: string) => apiClient.post(`/electrical-inspections/${id}/not-required`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["electrical-inspections"] }),
@@ -298,12 +304,12 @@ export function ElectricalInspectionsPage() {
           <option value="scheduled">{t("electrical.toDo")}</option><option value="done">{t("electrical.donePlural")}</option>
           <option value="cancelled">{t("electrical.canceledPlural")}</option><option value="not_required">{t("electrical.notRequiredPlural")}</option><option value="">{t("electrical.allPlural")}</option>
         </select>
-        {puedeDespachar && !nuevaIndep && (
+        {puedeAgendarIndep && !nuevaIndep && (
           <button type="button" className="acta-btn is-quiet" onClick={() => setNuevaIndep(true)}>
             {t("electrical.scheduleIndependent")}</button>
         )}
       </div>
-      {nuevaIndep && <IndependentForm onDone={() => setNuevaIndep(false)} />}
+      {nuevaIndep && <IndependentForm selfOnly={!puedeDespachar} onDone={() => setNuevaIndep(false)} />}
       {isLoading && <p className="acta-empty">{t("electrical.loading")}</p>}
       {lista?.length === 0 && <p className="acta-empty">{t("electrical.emptyFilter")}</p>}
       {data && data.total > data.items.length && (

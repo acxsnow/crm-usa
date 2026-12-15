@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_organization_id, require_any_permission, require_permission
 from app.db.session import get_db
 from app.modules.field_ops import electrical as svc
+from app.shared.errors import InvalidInputError
 from app.modules.users.models import User
 from app.shared.pagination import paginate, paginate_list, pagination_params
 from app.shared.i18n import t
@@ -27,7 +28,7 @@ class ElectricalInspectionCreate(BaseModel):
 
 
 class ElectricalInspectionIndependentCreate(BaseModel):
-    technician_user_id: uuid.UUID
+    technician_user_id: uuid.UUID | None = None
     scheduled_date: date
     label: str = Field(..., max_length=200)
     address: str = Field(..., max_length=2000)
@@ -207,10 +208,18 @@ async def schedule_independent_electrical_inspection(
     payload: ElectricalInspectionIndependentCreate,
     db: AsyncSession = Depends(get_db),
     organization_id: uuid.UUID = Depends(get_organization_id),
-    current_user: User = Depends(require_permission("dispatch.manage")),
+    current_user: User = Depends(require_any_permission("dispatch.manage",
+                                                        "electrical_inspections.schedule")),
 ):
-    """Inspección sin expediente: lleva su propio nombre y dirección."""
+    """Inspección sin expediente: lleva su propio nombre y dirección. Quien despacha
+    elige el técnico; el técnico sin `dispatch.manage` solo se agenda a sí mismo."""
+    if svc._dispatches(current_user):
+        technician_id = payload.technician_user_id
+        if technician_id is None:
+            raise InvalidInputError("Elige el técnico de la inspección.", code="technician_required")
+    else:
+        technician_id = current_user.id
     ins = await svc.schedule_independent(
-        db, organization_id=organization_id, user=current_user, technician_id=payload.technician_user_id,
+        db, organization_id=organization_id, user=current_user, technician_id=technician_id,
         scheduled_date=payload.scheduled_date, label=payload.label, address=payload.address, notes=payload.notes)
     return await _one(db, organization_id, ins)
