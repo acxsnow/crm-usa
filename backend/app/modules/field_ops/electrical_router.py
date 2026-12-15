@@ -20,7 +20,8 @@ from app.shared.i18n import t
 
 router = APIRouter()
 
-_ver = require_any_permission("dispatch.manage", "cases.review", "cases.read_all", "checklists.complete")
+_ver = require_any_permission("dispatch.manage", "cases.review", "cases.read_all", "checklists.complete",
+                              "electrical_inspections.schedule")
 
 
 class ElectricalInspectionCreate(BaseModel):
@@ -81,7 +82,7 @@ class ElectricalInspectionResponse(BaseModel):
     case_number: str | None = None
     address: str | None = None
     customer_name: str | None = None
-    technician_user_id: uuid.UUID
+    technician_user_id: uuid.UUID | None = None
     technician_name: str | None = None
     scheduled_date: date
     status: str
@@ -233,16 +234,39 @@ async def schedule_independent_electrical_inspection(
                                                         "electrical_inspections.schedule")),
 ):
     """Inspección sin expediente: lleva su propio nombre y dirección. Quien despacha
-    elige el técnico; el técnico sin `dispatch.manage` solo se agenda a sí mismo."""
+    elige el técnico; el técnico se agenda a sí mismo; el vendedor la deja sin técnico
+    para que despacho la asigne (15 dic 2026)."""
+    from app.modules.field_ops.installation import _can_install
+
     if svc._dispatches(current_user):
         technician_id = payload.technician_user_id
         if technician_id is None:
             raise InvalidInputError("Elige el técnico de la inspección.", code="technician_required")
-    else:
+    elif _can_install(current_user):
         technician_id = current_user.id
+    else:
+        technician_id = None
     ins = await svc.schedule_independent(
         db, organization_id=organization_id, user=current_user, technician_id=technician_id,
         scheduled_date=payload.scheduled_date, label=payload.label, address=payload.address, notes=payload.notes)
+    return await _one(db, organization_id, ins)
+
+
+class ElectricalInspectionAssign(BaseModel):
+    technician_user_id: uuid.UUID
+
+
+@router.post("/electrical-inspections/{inspection_id}/assign", response_model=ElectricalInspectionResponse)
+async def assign_electrical_inspection_technician(
+    inspection_id: uuid.UUID,
+    payload: ElectricalInspectionAssign,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("dispatch.manage")),
+):
+    """Despacho asigna el técnico a una inspección que el vendedor dejó sin asignar."""
+    ins = await svc.assign_technician(db, organization_id=organization_id, user=current_user,
+                                      inspection_id=inspection_id, technician_id=payload.technician_user_id)
     return await _one(db, organization_id, ins)
 
 

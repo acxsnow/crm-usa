@@ -583,7 +583,8 @@ class ElectricalInspection(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     # Inspección independiente (sin expediente): nombre y dirección propios.
     independent_label: Mapped[str | None] = mapped_column(String(200))
     independent_address: Mapped[str | None] = mapped_column(Text)
-    technician_user_id: Mapped[uuid.UUID] = mapped_column(GUID(), ForeignKey("users.id"), nullable=False, index=True)
+    # Nullable: el vendedor agenda una independiente sin técnico; despacho lo asigna después (15 dic 2026).
+    technician_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("users.id"), index=True)
     scheduled_date: Mapped[date] = mapped_column(Date, nullable=False)
     # scheduled → done | cancelled
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="scheduled", server_default="scheduled")

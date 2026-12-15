@@ -204,6 +204,9 @@
     "filesRemove": "Remove",
     "filesRemoveConfirm": "Remove this attachment?",
     "independentTag": "Independent",
+    "unassigned": "Unassigned",
+    "assignTechnician": "Assign technician",
+    "assign": "Assign",
     "amperageOther": "Other / unknown",
     "viability": {
       "adequate": "Adequate",
