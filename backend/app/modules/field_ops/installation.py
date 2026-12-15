@@ -156,6 +156,7 @@ def _service_amounts(quantity, unit_price):
 
 async def add_service(db, *, organization_id, user, project_id, data: dict) -> ProjectService:
     project = await get_workable_project(db, organization_id=organization_id, user=user, project_id=project_id)
+    ensure_installation_open(project)
     if not _is_particular(project):
         raise InvalidInputError("Los servicios solo se agregan en trabajos particulares.",
                                 code="services_only_particular")
@@ -182,7 +183,11 @@ async def add_service(db, *, organization_id, user, project_id, data: dict) -> P
 async def update_service(db, *, organization_id, user, service_id, data: dict) -> ProjectService:
     servicio = await _owned(db, ProjectService, service_id, organization_id,
                             N_("El servicio no existe."), "service_not_found")
-    await get_workable_project(db, organization_id=organization_id, user=user, project_id=servicio.project_id)
+    project = await get_workable_project(db, organization_id=organization_id, user=user, project_id=servicio.project_id)
+    ensure_installation_open(project)
+    if not _is_particular(project):
+        raise InvalidInputError("Los servicios solo se agregan en trabajos particulares.",
+                                code="services_only_particular")
     if "description" in data:
         descripcion = (data["description"] or "").strip()
         if not descripcion:
@@ -207,7 +212,8 @@ async def update_service(db, *, organization_id, user, service_id, data: dict) -
 async def delete_service(db, *, organization_id, user, service_id) -> None:
     servicio = await _owned(db, ProjectService, service_id, organization_id,
                             N_("El servicio no existe."), "service_not_found")
-    await get_workable_project(db, organization_id=organization_id, user=user, project_id=servicio.project_id)
+    project = await get_workable_project(db, organization_id=organization_id, user=user, project_id=servicio.project_id)
+    ensure_installation_open(project)
     await record_audit_event(
         db, organization_id=organization_id, actor_user_id=user.id,
         action="project_service.deleted", entity_type="ProjectService", entity_id=str(servicio.id),
@@ -222,6 +228,7 @@ async def set_field_notes(db, *, organization_id, user, project_id,
     """Alcance del trabajo y notas internas del técnico. Las editan el técnico y
     Administración; `technician_notes` nunca sale en el acta/PDF ni para el cliente."""
     project = await get_workable_project(db, organization_id=organization_id, user=user, project_id=project_id)
+    ensure_installation_open(project)
     if scope_of_work is not _UNSET:
         texto = (scope_of_work or "").strip()
         project.scope_of_work = texto or None
