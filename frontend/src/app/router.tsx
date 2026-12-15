@@ -151,7 +151,7 @@ export const router = createBrowserRouter([
       {
         path: "electrical-inspections",
         element: (
-          <RequireAccess permission={["dispatch.manage", "checklists.complete"]} moduleLabel="electrical inspections">
+          <RequireAccess permission={["dispatch.manage", "checklists.complete", "electrical_inspections.schedule"]} moduleLabel="electrical inspections">
             <ElectricalInspectionsPage />
           </RequireAccess>
         ),
