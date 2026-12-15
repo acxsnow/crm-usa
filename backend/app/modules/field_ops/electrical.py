@@ -17,7 +17,7 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_effective_permissions
@@ -60,7 +60,8 @@ def _dispatches(user) -> bool:
 
 def ensure_can_see(ins: ElectricalInspection, user) -> None:
     permisos = get_effective_permissions(user)
-    if ins.technician_user_id == user.id or permisos & {"dispatch.manage", "cases.review", "cases.read_all"}:
+    if (ins.technician_user_id == user.id or ins.scheduled_by_user_id == user.id
+            or permisos & {"dispatch.manage", "cases.review", "cases.read_all"}):
         return
     raise ForbiddenError("Esta inspección eléctrica es de otro técnico.", code="electrical_inspection_forbidden")
 
@@ -77,7 +78,8 @@ def inspections_stmt(*, organization_id, user, status: str | None = None):
     stmt = (select(ElectricalInspection, Case).outerjoin(Case, Case.id == ElectricalInspection.case_id)
             .where(ElectricalInspection.organization_id == organization_id))
     if not _dispatches(user):
-        stmt = stmt.where(ElectricalInspection.technician_user_id == user.id)
+        stmt = stmt.where(or_(ElectricalInspection.technician_user_id == user.id,
+                              ElectricalInspection.scheduled_by_user_id == user.id))
     if status:
         stmt = stmt.where(ElectricalInspection.status == status)
     return stmt.order_by(ElectricalInspection.scheduled_date.desc(), ElectricalInspection.created_at.desc(),
@@ -124,7 +126,9 @@ async def schedule_independent(db: AsyncSession, *, organization_id, user, techn
         raise InvalidInputError("Escribe el nombre de la inspección.", code="independent_label_required")
     if not direccion:
         raise InvalidInputError("Escribe la dirección de la inspección.", code="independent_address_required")
-    await _require_installer(db, organization_id=organization_id, technician_id=technician_id)
+    # El vendedor la agenda sin técnico; despacho lo asigna después (`assign_technician`).
+    if technician_id is not None:
+        await _require_installer(db, organization_id=organization_id, technician_id=technician_id)
     ins = ElectricalInspection(organization_id=organization_id, case_id=None, independent_label=nombre,
                                independent_address=direccion, technician_user_id=technician_id,
                                scheduled_date=scheduled_date, notes=(notes or "").strip() or None,
@@ -134,8 +138,29 @@ async def schedule_independent(db: AsyncSession, *, organization_id, user, techn
     await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
                              action="electrical_inspections.scheduled", entity_type="ElectricalInspection",
                              entity_id=str(ins.id), after_data={"case_id": None, "independent_label": nombre,
-                                                               "technician": str(technician_id),
+                                                               "technician": str(technician_id) if technician_id else None,
                                                                "scheduled_date": scheduled_date.isoformat()})
+    await db.commit()
+    await db.refresh(ins)
+    return ins
+
+
+async def assign_technician(db: AsyncSession, *, organization_id, user, inspection_id,
+                            technician_id) -> ElectricalInspection:
+    """Despacho asigna el técnico a una inspección independiente que el vendedor dejó sin asignar."""
+    from app.modules.field_ops.installation import _require_installer
+
+    ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
+    if ins.status != "scheduled":
+        raise ConflictError("Solo una inspección agendada admite cambio de técnico.",
+                            code="electrical_inspection_not_scheduled")
+    await _require_installer(db, organization_id=organization_id, technician_id=technician_id)
+    antes = ins.technician_user_id
+    ins.technician_user_id = technician_id
+    await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
+                             action="electrical_inspections.technician_assigned", entity_type="ElectricalInspection",
+                             entity_id=str(ins.id), before_data={"technician": str(antes) if antes else None},
+                             after_data={"technician": str(technician_id)})
     await db.commit()
     await db.refresh(ins)
     return ins

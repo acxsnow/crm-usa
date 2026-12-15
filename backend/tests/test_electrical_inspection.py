@@ -179,3 +179,39 @@ async def test_independent_inspection_validation_and_isolation(
     assert (await app_client.get(f"/api/v1/electrical-inspections/{ins['id']}", headers=ajeno)).status_code == 404
     assert ins["id"] not in {i["id"] for i in (await app_client.get("/api/v1/electrical-inspections",
                                                                    headers=ajeno)).json()}
+
+
+async def test_salesperson_schedules_without_technician_and_dispatch_assigns(
+        app_client, db, seeded_org, active_admin_staff_user, active_technician_user, active_salesperson_user):
+    """El vendedor con `electrical_inspections.schedule` agenda sin técnico; despacho
+    lo asigna y ese técnico registra el resultado (15 dic 2026)."""
+    # Mateo le dio el permiso al vendedor por la pantalla de Roles/permisos.
+    seeded_org["roles"]["salesperson"].permissions.append(
+        seeded_org["permissions"]["electrical_inspections.schedule"])
+    await db.commit()
+    vendedor = await headers_for(app_client, active_salesperson_user.email)
+
+    r = await app_client.post("/api/v1/electrical-inspections", headers=vendedor, json={
+        "scheduled_date": MANANA, "label": "Casa Ruiz", "address": "9 Oak St, Mesa"})
+    assert r.status_code == 201, r.text
+    ins = r.json()
+    assert (ins["status"], ins["technician_user_id"], ins["technician_name"]) == ("scheduled", None, None)
+    # El vendedor ve la que agendó.
+    assert ins["id"] in {i["id"] for i in (await app_client.get("/api/v1/electrical-inspections",
+                                                               headers=vendedor)).json()}
+    # Pero no registra el resultado.
+    url = f"/api/v1/electrical-inspections/{ins['id']}/result"
+    assert (await app_client.post(url, headers=vendedor, json={"viability": "adequate"})).status_code == 403
+
+    adm = await headers_for(app_client, active_admin_staff_user.email)
+    asignar = f"/api/v1/electrical-inspections/{ins['id']}/assign"
+    # No se puede asignar a quien no instala (el propio vendedor).
+    r = await app_client.post(asignar, headers=adm, json={"technician_user_id": str(active_salesperson_user.id)})
+    assert r.status_code == 400 and r.json()["code"] == "user_cannot_install"
+    # Despacho asigna al técnico.
+    r = await app_client.post(asignar, headers=adm, json={"technician_user_id": str(active_technician_user.id)})
+    assert r.status_code == 200 and r.json()["technician_user_id"] == str(active_technician_user.id)
+    # Y el técnico asignado ya registra el resultado.
+    tec = await headers_for(app_client, active_technician_user.email)
+    r = await app_client.post(url, headers=tec, json={"viability": "adequate", "panel_amperage": "100"})
+    assert r.status_code == 200 and r.json()["status"] == "done"

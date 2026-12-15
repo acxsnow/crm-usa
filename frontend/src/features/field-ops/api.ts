@@ -251,6 +251,11 @@ export async function deleteInspectionFile(fileId: string): Promise<void> {
   await apiClient.delete(`/electrical-inspection-files/${fileId}`);
 }
 
+/** Despacho asigna el técnico a una inspección que el vendedor dejó sin asignar. */
+export async function assignInspectionTechnician(inspectionId: string, technicianUserId: string): Promise<void> {
+  await apiClient.post(`/electrical-inspections/${inspectionId}/assign`, { technician_user_id: technicianUserId });
+}
+
 export async function fetchInspectionFileObjectUrl(fileId: string): Promise<string> {
   const res = await apiClient.get(`/electrical-inspection-files/${fileId}/file`, { responseType: "blob" });
   return URL.createObjectURL(res.data);

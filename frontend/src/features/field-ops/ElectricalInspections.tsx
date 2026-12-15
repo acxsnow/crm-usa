@@ -11,7 +11,7 @@ import { apiClient } from "@/lib/apiClient";
 import { toast } from "@/lib/toast";
 import { formatDateWith } from "@/lib/format";
 import {
-  INSPECTION_FILE_ACCEPT, deleteInspectionFile, fetchInspectionFileObjectUrl,
+  INSPECTION_FILE_ACCEPT, assignInspectionTechnician, deleteInspectionFile, fetchInspectionFileObjectUrl,
   listInspectionFiles, uploadInspectionFile, type ElectricalInspectionFile,
 } from "./api";
 import { apiErrorMessage, localISODate, useInstallers } from "./module5Api";
@@ -124,7 +124,7 @@ export interface ElectricalInspection {
   case_number: string | null;
   address: string | null;
   customer_name: string | null;
-  technician_user_id: string;
+  technician_user_id: string | null;
   technician_name: string | null;
   scheduled_date: string;
   status: "scheduled" | "done" | "cancelled" | "not_required";
@@ -366,6 +366,32 @@ function ResultForm({ ins, onDone }: { ins: ElectricalInspection; onDone: () => 
   );
 }
 
+/** Despacho asigna el técnico a una inspección que el vendedor dejó sin asignar. */
+function AssignTechnician({ inspectionId }: { inspectionId: string }) {
+  const { t } = useTranslation("fieldOps");
+  const qc = useQueryClient();
+  const { data: tecnicos } = useInstallers(true);
+  const [tecnico, setTecnico] = useState("");
+  const asignar = useMutation({
+    mutationFn: () => assignInspectionTechnician(inspectionId, tecnico),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["electrical-inspections"] }),
+    onError: (e) => toast(apiErrorMessage(e)),
+  });
+  return (
+    <form className="electrical-assign" onSubmit={(e) => { e.preventDefault(); asignar.mutate(); }}>
+      <label className="form-label" htmlFor={`asig-${inspectionId}`}>{t("electrical.assignTechnician")}</label>
+      <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
+        <select id={`asig-${inspectionId}`} required value={tecnico} onChange={(e) => setTecnico(e.target.value)}>
+          <option value="">{t("electrical.choose")}</option>
+          {(tecnicos ?? []).map((x) => <option key={x.id} value={x.id}>{x.full_name}</option>)}
+        </select>
+        <button type="submit" className="acta-btn is-primary" disabled={!tecnico || asignar.isPending}>
+          {t("electrical.assign")}</button>
+      </div>
+    </form>
+  );
+}
+
 /** «Inspecciones eléctricas»: el técnico ve las suyas; quien despacha, todas. */
 export function ElectricalInspectionsPage() {
   const { t } = useTranslation("fieldOps");
@@ -423,7 +449,7 @@ export function ElectricalInspectionsPage() {
               <div>
                 <strong>{i.customer_name ?? i.independent_label ?? i.case_number}</strong>
                 <span>{i.address}</span>
-                <span>{dia(i.scheduled_date)} · {i.technician_name} · {i.case_number ?? t("electrical.independentTag")}</span>
+                <span>{dia(i.scheduled_date)} · {i.technician_name ?? t("electrical.unassigned")} · {i.case_number ?? t("electrical.independentTag")}</span>
               </div>
               <span className={`electrical-chip is-${i.status}`}>{i.status_label}</span>
             </header>
@@ -434,16 +460,23 @@ export function ElectricalInspectionsPage() {
             {i.status !== "cancelled" && i.status !== "not_required" && (abierta === i.id
               ? <ResultForm ins={i} onDone={() => { setAbierta(null); void qc.invalidateQueries({ queryKey: ["electrical-inspections"] }); }} />
               : (
-                <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
-                  <button type="button" className="acta-btn is-primary" onClick={() => setAbierta(i.id)}>
-                    {i.status === "done" ? t("electrical.fixResult") : t("electrical.recordResult")}</button>
-                  {i.status === "scheduled" && puedeDespachar && (
-                    <button type="button" className="acta-btn is-quiet" disabled={noRequiere.isPending}
-                      onClick={() => { if (window.confirm(t("electrical.notRequiredConfirm"))) noRequiere.mutate(i.id); }}>
-                      {t("electrical.notRequired")}</button>
+                <>
+                  {i.status === "scheduled" && !i.technician_user_id && puedeDespachar && (
+                    <AssignTechnician inspectionId={i.id} />
                   )}
-                  {verExpediente && i.case_id && <Link className="acta-btn is-quiet" to={`/cases/${i.case_id}/review`}>{t("electrical.viewProject")}</Link>}
-                </div>
+                  <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
+                    {puedeAdjuntar && i.technician_user_id && (
+                      <button type="button" className="acta-btn is-primary" onClick={() => setAbierta(i.id)}>
+                        {i.status === "done" ? t("electrical.fixResult") : t("electrical.recordResult")}</button>
+                    )}
+                    {i.status === "scheduled" && puedeDespachar && (
+                      <button type="button" className="acta-btn is-quiet" disabled={noRequiere.isPending}
+                        onClick={() => { if (window.confirm(t("electrical.notRequiredConfirm"))) noRequiere.mutate(i.id); }}>
+                        {t("electrical.notRequired")}</button>
+                    )}
+                    {verExpediente && i.case_id && <Link className="acta-btn is-quiet" to={`/cases/${i.case_id}/review`}>{t("electrical.viewProject")}</Link>}
+                  </div>
+                </>
               ))}
             <InspectionFiles inspectionId={i.id} canUpload={puedeAdjuntar && i.status !== "cancelled"} />
           </li>

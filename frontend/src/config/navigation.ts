@@ -116,7 +116,7 @@ const NAV_GROUPS: NavGroup[] = [
         labelKey: "items.electricalInspections",
         to: "/electrical-inspections",
         icon: "ϟ",
-        permission: ["dispatch.manage", "checklists.complete"],
+        permission: ["dispatch.manage", "checklists.complete", "electrical_inspections.schedule"],
       },
       // Quién estuvo en cada obra y qué se hizo cada día (plan bodega-cierre, fase 5).
       {
