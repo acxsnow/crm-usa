@@ -110,6 +110,19 @@ async def seed_system_permission_modules(db, permissions: dict[str, Permission])
     await db.flush()
 
 
+async def rename_primary_org(db, new_name: str) -> None:
+    """Renombra la organización «Demo Organization» a la del cliente (ej. Delta HVAC).
+    Idempotente: si ya tiene el nombre nuevo, no hace nada. Pensado para producción,
+    donde la única organización real nació con ese nombre por el seed --demo-org."""
+    result = await db.execute(select(Organization).where(Organization.name == "Demo Organization"))
+    org = result.scalar_one_or_none()
+    if org is None:
+        print(f"No hay organización «Demo Organization» que renombrar (¿ya es «{new_name}»?).")
+        return
+    org.name = new_name
+    print(f"Organización renombrada: «Demo Organization» -> «{new_name}».")
+
+
 async def seed_demo_organization(db, permissions: dict[str, Permission]) -> None:
     result = await db.execute(select(Organization).where(Organization.name == "Demo Organization"))
     org = result.scalar_one_or_none()
@@ -251,6 +264,11 @@ async def main() -> None:
         action="store_true",
         help="Crea un usuario activo por cada rol del PDF (solo desarrollo)",
     )
+    parser.add_argument(
+        "--rename-org",
+        metavar="NOMBRE",
+        help="Renombra la organización «Demo Organization» a este nombre (producción)",
+    )
     args = parser.parse_args()
 
     async with AsyncSessionLocal() as db:
@@ -261,9 +279,12 @@ async def main() -> None:
             await seed_demo_organization(db, permissions)
         if args.demo_users:
             await seed_demo_users(db)
+        if args.rename_org:
+            await rename_primary_org(db, args.rename_org)
         await db.commit()
-        if args.demo_org:
-            await seed_demo_programs(db)
+        # Programas y ajustes del formulario a TODAS las organizaciones, siempre
+        # (la del cliente en producción ya no arranca con --demo-org).
+        await seed_demo_programs(db)
     print("Seed complete.")
 
 

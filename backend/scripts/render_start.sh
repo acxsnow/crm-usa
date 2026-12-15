@@ -4,7 +4,7 @@
 # Si el servicio está dormido (plan gratis), las tareas tampoco corren.
 set -e
 alembic upgrade head
-python -m scripts.seed --demo-org
+python -m scripts.seed --rename-org "Delta HVAC"
 if [ "${RUN_EMBEDDED_WORKER:-true}" = "true" ]; then
   celery -A app.workers.celery_app worker --beat --pool=solo --loglevel=info --schedule=/tmp/celerybeat-schedule &
 fi
