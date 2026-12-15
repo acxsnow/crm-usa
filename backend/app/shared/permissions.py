@@ -87,6 +87,7 @@ PERMISSION_CATALOG: list[tuple[str, str]] = [
     # Agenda y despacho (PDF §5.1, "Field Service Dispatch")
     ("dispatch.manage", "Programar y despachar órdenes"),
     ("dispatch.read_own", "Ver la agenda propia"),
+    ("electrical_inspections.schedule", "Agendar una inspección eléctrica independiente"),
     ("dashboards.operations", "Ver el monitor de operación"),
     # Permisos e inspecciones (PDF §3.2 y §3.5)
     ("permits.manage", "Gestionar permisos municipales"),
@@ -249,7 +250,8 @@ DEFAULT_MODULES: dict[str, Module] = {
     ),
     "dispatch": Module(
         "Agenda y despacho",
-        ["dispatch.manage", "dispatch.read_own", "dashboards.operations"],
+        ["dispatch.manage", "dispatch.read_own", "dashboards.operations",
+         "electrical_inspections.schedule"],
     ),
     "permits": Module(
         "Permisos e inspecciones",
@@ -495,6 +497,9 @@ DEFAULT_ROLE_PERMISSIONS: dict[str, list[str]] = {
         "evidence.read_assigned",
         "equipment.manage",
         "dispatch.read_own",
+        # Se autoagenda una inspección eléctrica independiente (va a la dirección
+        # y la registra). No es `dispatch.manage`: no abre el despacho.
+        "electrical_inspections.schedule",
         "expenses.create_own",
         # Pide su salida de material y llena el diario del día; no ve saldos ni
         # costos (review focus del plan): el catálogo le llega sin costos por
