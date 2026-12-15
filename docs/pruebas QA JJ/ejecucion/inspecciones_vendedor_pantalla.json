@@ -1,0 +1,46 @@
+{
+ "INSPECCIONES-VENDEDOR-COMPUTADOR": [
+  {
+   "check": "[computador] El menú del vendedor trae Inspecciones eléctricas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Al tocarlo abre la pantalla",
+   "ok": true,
+   "dato": "https://localhost:5173/electrical-inspections"
+  },
+  {
+   "check": "[computador] Se ve la pantalla de inspecciones",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nInicio\nOPERACIÓN COMERCIAL\nClientes\nMi día\nExpedientes\nOPERACIÓN DE CAMPO\nϟ\nInspecciones eléctricas\nTURNOS Y ASISTENCIA\nMi turno\nFINANZAS\nGastos de campo\nADMINISTRACIÓN\nNotificaciones\n/\nEngl"
+  },
+  {
+   "check": "[computador] Sin errores de la página",
+   "ok": true,
+   "dato": "[\"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.\", \"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:"
+  }
+ ],
+ "INSPECCIONES-VENDEDOR-CELULAR": [
+  {
+   "check": "[celular] El menú del vendedor trae Inspecciones eléctricas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Al tocarlo abre la pantalla",
+   "ok": true,
+   "dato": "https://localhost:5173/electrical-inspections"
+  },
+  {
+   "check": "[celular] Se ve la pantalla de inspecciones",
+   "ok": true,
+   "dato": "☰\nMenú\nV\n\nOperación de campo\n\nInspecciones eléctricas\n\nLa visita antes de instalar: si la casa es viable y a qué beneficios aplica. Se agenda desde la revisión del expediente.\n\nPor hacer\nHechas\nCancel"
+  },
+  {
+   "check": "[celular] Sin errores de la página",
+   "ok": true,
+   "dato": "[\"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.\", \"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:"
+  }
+ ]
+}
