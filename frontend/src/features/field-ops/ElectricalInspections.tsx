@@ -1,16 +1,114 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/ui/PageHeader";
+import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import { useAuth } from "@/features/auth/AuthContext";
 import { apiClient } from "@/lib/apiClient";
 import { toast } from "@/lib/toast";
 import { formatDateWith } from "@/lib/format";
+import {
+  INSPECTION_FILE_ACCEPT, deleteInspectionFile, fetchInspectionFileObjectUrl,
+  listInspectionFiles, uploadInspectionFile, type ElectricalInspectionFile,
+} from "./api";
 import { apiErrorMessage, localISODate, useInstallers } from "./module5Api";
 import "./dispatch.css";
+
+/** GPS de mejor esfuerzo para la marca de agua de la foto; sin él, se sube igual. */
+function bestEffortCoords(): Promise<{ latitude?: number; longitude?: number }> {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve({});
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ latitude: p.coords.latitude, longitude: p.coords.longitude }),
+      () => resolve({}), { timeout: 4000, maximumAge: 60000 });
+  });
+}
+
+function InspectionFileItem({ f, canDelete, onDelete }:
+  { f: ElectricalInspectionFile; canDelete: boolean; onDelete: () => void }) {
+  const { t } = useTranslation("fieldOps");
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    let hecho: string | null = null;
+    void fetchInspectionFileObjectUrl(f.id).then((u) => { if (alive) { setUrl(u); hecho = u; } });
+    return () => { alive = false; if (hecho) URL.revokeObjectURL(hecho); };
+  }, [f.id]);
+  return (
+    <li className="electrical-file">
+      {f.is_pdf
+        ? <a className="electrical-file-pdf" href={url ?? undefined} target="_blank" rel="noreferrer">
+            PDF · {f.original_filename ?? ""}</a>
+        : (url
+            ? <a href={url} target="_blank" rel="noreferrer">
+                <img className="electrical-file-thumb" src={url} alt={f.original_filename ?? ""} /></a>
+            : <span className="electrical-file-thumb is-loading" />)}
+      {canDelete && (
+        <button type="button" className="acta-btn is-quiet" onClick={() => {
+          if (window.confirm(t("electrical.filesRemoveConfirm"))) onDelete();
+        }}>{t("electrical.filesRemove")}</button>
+      )}
+    </li>
+  );
+}
+
+const MAX_INSPECTION_FILES_PER_UPLOAD = 15;
+
+/** Evidencias de la inspección: fotos de cualquier formato y PDF. */
+function InspectionFiles({ inspectionId, canUpload }: { inspectionId: string; canUpload: boolean }) {
+  const { t } = useTranslation("fieldOps");
+  const qc = useQueryClient();
+  const key = ["electrical-inspection-files", inspectionId];
+  const { data } = useQuery({ queryKey: key, queryFn: () => listInspectionFiles(inspectionId) });
+  const [error, setError] = useState<string | null>(null);
+  const subir = useMutation({
+    mutationFn: async (files: File[]) => {
+      for (const f of files) {
+        const coords = await bestEffortCoords();
+        await uploadInspectionFile(inspectionId, f, coords);
+      }
+    },
+    onSuccess: () => { setError(null); return qc.invalidateQueries({ queryKey: key }); },
+    onError: (e) => setError(apiErrorMessage(e)),
+  });
+  const elegir = (fs: File[]) => {
+    if (fs.length > MAX_INSPECTION_FILES_PER_UPLOAD) {
+      setError(t("electrical.filesTooMany", { max: MAX_INSPECTION_FILES_PER_UPLOAD }));
+      return;
+    }
+    if (fs.length) { setError(null); subir.mutate(fs); }
+  };
+  const borrar = useMutation({
+    mutationFn: (id: string) => deleteInspectionFile(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+    onError: (e) => toast(apiErrorMessage(e)),
+  });
+  const files = data ?? [];
+  if (!canUpload && files.length === 0) return null;
+  return (
+    <section className="electrical-files">
+      <h4>{t("electrical.filesTitle")} <span className="annex-count">{files.length}</span></h4>
+      {canUpload && (
+        <FileDrop className="annex-drop" accept={`${INSPECTION_FILE_ACCEPT},${HEIC_ACCEPT}`} multiple
+          disabled={subir.isPending} onFiles={elegir}>
+          <strong>{subir.isPending ? t("electrical.filesUploading") : t("electrical.filesDrop")}</strong>
+          <span className="annex-note">{t("electrical.filesAllowed")}</span>
+        </FileDrop>
+      )}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {files.length > 0 && (
+        <ul className="electrical-files-list">
+          {files.map((f) => (
+            <InspectionFileItem key={f.id} f={f} canDelete={canUpload} onDelete={() => borrar.mutate(f.id)} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 /**
  * Inspección eléctrica (cliente, 5 nov 2026): la visita del técnico antes de la
@@ -279,6 +377,9 @@ export function ElectricalInspectionsPage() {
   // El técnico se autoagenda una inspección independiente (15 dic 2026); quien
   // despacha también agenda, eligiendo el técnico.
   const puedeAgendarIndep = puedeDespachar || hasPermission("electrical_inspections.schedule");
+  // Sube y registra evidencias quien registra el resultado: el técnico de la
+  // inspección (checklists.complete) o quien despacha.
+  const puedeAdjuntar = hasPermission("checklists.complete") || puedeDespachar;
   const noRequiere = useMutation({
     mutationFn: (id: string) => apiClient.post(`/electrical-inspections/${id}/not-required`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["electrical-inspections"] }),
@@ -344,6 +445,7 @@ export function ElectricalInspectionsPage() {
                   {verExpediente && i.case_id && <Link className="acta-btn is-quiet" to={`/cases/${i.case_id}/review`}>{t("electrical.viewProject")}</Link>}
                 </div>
               ))}
+            <InspectionFiles inspectionId={i.id} canUpload={puedeAdjuntar && i.status !== "cancelled"} />
           </li>
         ))}
       </ul>

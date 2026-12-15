@@ -3,7 +3,8 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +13,7 @@ from app.api.deps import get_organization_id, require_any_permission, require_pe
 from app.db.session import get_db
 from app.modules.field_ops import electrical as svc
 from app.shared.errors import InvalidInputError
+from app.shared.files.storage import absolute_path
 from app.modules.users.models import User
 from app.shared.pagination import paginate, paginate_list, pagination_params
 from app.shared.i18n import t
@@ -33,6 +35,25 @@ class ElectricalInspectionIndependentCreate(BaseModel):
     label: str = Field(..., max_length=200)
     address: str = Field(..., max_length=2000)
     notes: str | None = Field(None, max_length=2000)
+
+
+class ElectricalInspectionFileResponse(BaseModel):
+    id: uuid.UUID
+    inspection_id: uuid.UUID
+    original_filename: str | None
+    mime_type: str | None
+    size_bytes: int | None
+    is_pdf: bool
+    captured_at: datetime | None
+    created_at: datetime
+    uploaded_by_user_id: uuid.UUID
+
+
+def _file_out(f) -> ElectricalInspectionFileResponse:
+    return ElectricalInspectionFileResponse(
+        id=f.id, inspection_id=f.inspection_id, original_filename=f.original_filename,
+        mime_type=f.mime_type, size_bytes=f.size_bytes, is_pdf=(f.mime_type == "application/pdf"),
+        captured_at=f.captured_at, created_at=f.created_at, uploaded_by_user_id=f.uploaded_by_user_id)
 
 
 class ElectricalInspectionResult(BaseModel):
@@ -223,3 +244,61 @@ async def schedule_independent_electrical_inspection(
         db, organization_id=organization_id, user=current_user, technician_id=technician_id,
         scheduled_date=payload.scheduled_date, label=payload.label, address=payload.address, notes=payload.notes)
     return await _one(db, organization_id, ins)
+
+
+# --- Adjuntos de la inspección: fotos (cualquier formato) y PDF ---
+
+@router.get("/electrical-inspections/{inspection_id}/files",
+            response_model=list[ElectricalInspectionFileResponse])
+async def list_electrical_inspection_files(
+    inspection_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(_ver),
+):
+    filas = await svc.list_files(db, organization_id=organization_id, user=current_user,
+                                 inspection_id=inspection_id)
+    return [_file_out(f) for f in filas]
+
+
+@router.post("/electrical-inspections/{inspection_id}/files",
+             response_model=ElectricalInspectionFileResponse, status_code=201)
+async def upload_electrical_inspection_file(
+    inspection_id: uuid.UUID,
+    file: UploadFile = File(...),
+    latitude: float | None = Form(None),
+    longitude: float | None = Form(None),
+    captured_at: datetime | None = Form(None),
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_any_permission("checklists.complete", "dispatch.manage")),
+):
+    f = await svc.upload_file(db, organization_id=organization_id, actor_id=current_user.id,
+                              inspection_id=inspection_id, file=file, latitude=latitude,
+                              longitude=longitude, captured_at=captured_at)
+    return _file_out(f)
+
+
+@router.get("/electrical-inspection-files/{file_id}/file")
+async def download_electrical_inspection_file(
+    file_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(_ver),
+):
+    f = await svc.get_file(db, organization_id=organization_id, file_id=file_id)
+    ins = await svc.get_inspection(db, organization_id=organization_id, inspection_id=f.inspection_id)
+    svc.ensure_can_see(ins, current_user)
+    return FileResponse(str(absolute_path(f.file_path)),
+                        media_type=f.mime_type or "application/octet-stream")
+
+
+@router.delete("/electrical-inspection-files/{file_id}", status_code=204)
+async def delete_electrical_inspection_file(
+    file_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_any_permission("checklists.complete", "dispatch.manage")),
+):
+    await svc.delete_file(db, organization_id=organization_id, user=current_user, file_id=file_id)
+    return Response(status_code=204)
