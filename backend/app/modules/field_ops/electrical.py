@@ -214,3 +214,112 @@ async def names(db: AsyncSession, ids) -> dict[uuid.UUID, str]:
     if not ids:
         return {}
     return dict((await db.execute(select(User.id, User.full_name).where(User.id.in_(ids)))).all())
+
+
+# ---------------------------------------------------------------------------
+# Adjuntos de la inspección (fotos de cualquier formato y PDF)
+# ---------------------------------------------------------------------------
+
+MAX_INSPECTION_FILE_BYTES = 15 * 1024 * 1024  # 15 MB, como las evidencias de obra
+MAX_FILES_PER_INSPECTION = 100
+PDF_MIME_TYPE = "application/pdf"
+# Cualquier formato de foto (incluidos HEIC/HEIF del celular) y PDF.
+ALLOWED_INSPECTION_MIME_TYPES = {
+    "image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic", "image/heif", PDF_MIME_TYPE,
+}
+
+
+async def list_files(db: AsyncSession, *, organization_id, user, inspection_id):
+    from app.modules.field_ops.models import ElectricalInspectionFile
+
+    ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
+    ensure_can_see(ins, user)
+    return list((await db.execute(
+        select(ElectricalInspectionFile).where(
+            ElectricalInspectionFile.inspection_id == inspection_id,
+            ElectricalInspectionFile.deleted_at.is_(None))
+        .order_by(ElectricalInspectionFile.created_at.desc()))).scalars().all())
+
+
+async def get_file(db: AsyncSession, *, organization_id, file_id):
+    from app.modules.field_ops.models import ElectricalInspectionFile
+
+    f = (await db.execute(select(ElectricalInspectionFile).where(
+        ElectricalInspectionFile.id == file_id,
+        ElectricalInspectionFile.organization_id == organization_id))).scalar_one_or_none()
+    if f is None or f.deleted_at is not None:
+        raise NotFoundError("El adjunto no existe.", code="electrical_inspection_file_not_found")
+    return f
+
+
+async def upload_file(db: AsyncSession, *, organization_id, actor_id, inspection_id, file,
+                      latitude=None, longitude=None, captured_at=None):
+    from app.modules.field_ops.models import ElectricalInspectionFile
+    from app.shared.files.storage import save_bytes
+    from app.shared.files.validation import check_type, read_limited
+    from app.shared.files.watermark import WATERMARKABLE_MIME_TYPES, apply_gps_watermark, jpeg_filename
+
+    user = await db.get(User, actor_id)
+    ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
+    ensure_can_see(ins, user)
+    if ins.status == "cancelled":
+        raise ConflictError("La inspección está cancelada; ya no se adjunta nada.",
+                            code="electrical_inspection_cancelled")
+
+    mime_type = (file.content_type or "").lower()
+    if mime_type not in ALLOWED_INSPECTION_MIME_TYPES:
+        raise InvalidInputError(
+            "Tipo de archivo no permitido: {tipo}. Aceptados: fotos (JPEG, PNG, WEBP, HEIC) y PDF.",
+            code="unsupported_file_type", params={"tipo": mime_type or N_("desconocido")})
+
+    cuantos = len((await db.execute(select(ElectricalInspectionFile).where(
+        ElectricalInspectionFile.inspection_id == inspection_id,
+        ElectricalInspectionFile.deleted_at.is_(None)))).scalars().all())
+    if cuantos >= MAX_FILES_PER_INSPECTION:
+        raise InvalidInputError(
+            "Esta inspección ya tiene {maximo} adjuntos, que es el máximo.",
+            code="too_many_inspection_files", params={"maximo": MAX_FILES_PER_INSPECTION})
+
+    raw_bytes = await read_limited(file, MAX_INSPECTION_FILE_BYTES)
+    check_type(raw_bytes, mime_type, ALLOWED_INSPECTION_MIME_TYPES)
+    watermarked = False
+    if mime_type in WATERMARKABLE_MIME_TYPES:
+        try:
+            raw_bytes = apply_gps_watermark(raw_bytes, latitude=latitude, longitude=longitude,
+                                            captured_at=captured_at)
+            mime_type = "image/jpeg"
+            watermarked = True
+        except Exception:
+            watermarked = False
+
+    nombre = (jpeg_filename(file.filename, "inspeccion") if watermarked and mime_type == "image/jpeg"
+              else (file.filename or "inspeccion"))
+    relative_path = save_bytes(
+        organization_id=organization_id, subfolder=f"electrical-inspections/{inspection_id}",
+        filename=nombre, data=raw_bytes)
+
+    adjunto = ElectricalInspectionFile(
+        organization_id=organization_id, inspection_id=inspection_id, file_path=relative_path,
+        original_filename=file.filename, mime_type=mime_type, size_bytes=len(raw_bytes),
+        latitude=latitude, longitude=longitude, captured_at=captured_at or datetime.now(timezone.utc),
+        watermarked=watermarked, uploaded_by_user_id=actor_id)
+    db.add(adjunto)
+    await record_audit_event(
+        db, organization_id=organization_id, actor_user_id=actor_id,
+        action="electrical_inspection_file.uploaded", entity_type="ElectricalInspectionFile",
+        entity_id=str(adjunto.id), after_data={"inspection_id": str(inspection_id), "watermarked": watermarked})
+    await db.commit()
+    await db.refresh(adjunto)
+    return adjunto
+
+
+async def delete_file(db: AsyncSession, *, organization_id, user, file_id):
+    f = await get_file(db, organization_id=organization_id, file_id=file_id)
+    ins = await get_inspection(db, organization_id=organization_id, inspection_id=f.inspection_id)
+    ensure_can_see(ins, user)
+    f.deleted_at = datetime.now(timezone.utc)
+    await record_audit_event(
+        db, organization_id=organization_id, actor_user_id=user.id,
+        action="electrical_inspection_file.deleted", entity_type="ElectricalInspectionFile",
+        entity_id=str(f.id), before_data={"inspection_id": str(f.inspection_id)})
+    await db.commit()

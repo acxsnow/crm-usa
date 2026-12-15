@@ -196,6 +196,13 @@
     "independentAddress": "Dirección",
     "independentSave": "Agendar",
     "independentClose": "Cerrar",
+    "filesTitle": "Evidencias de la inspección",
+    "filesDrop": "Toca para tomar o elegir fotos, o suelta archivos aquí",
+    "filesUploading": "Subiendo…",
+    "filesAllowed": "Fotos (cualquier formato) y PDF, hasta 15 MB cada uno.",
+    "filesTooMany": "Máximo {{max}} archivos por vez.",
+    "filesRemove": "Quitar",
+    "filesRemoveConfirm": "¿Quitar este adjunto?",
     "independentTag": "Independiente",
     "amperageOther": "Otro / no se sabe",
     "viability": {

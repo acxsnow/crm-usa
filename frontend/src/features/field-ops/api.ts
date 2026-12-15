@@ -213,6 +213,49 @@ export async function fetchEvidenceObjectUrl(evidenceId: string): Promise<string
   return URL.createObjectURL(res.data);
 }
 
+// --- Adjuntos de la inspección eléctrica (fotos de cualquier formato y PDF) ---
+
+export interface ElectricalInspectionFile {
+  id: string;
+  inspection_id: string;
+  original_filename: string | null;
+  mime_type: string | null;
+  size_bytes: number | null;
+  is_pdf: boolean;
+  captured_at: string | null;
+  created_at: string;
+  uploaded_by_user_id: string;
+}
+
+/** Fotos (cualquier formato) y PDF que acepta la inspección eléctrica. */
+export const INSPECTION_FILE_ACCEPT = "image/*,application/pdf";
+
+export async function listInspectionFiles(inspectionId: string): Promise<ElectricalInspectionFile[]> {
+  return (await apiClient.get<ElectricalInspectionFile[]>(`/electrical-inspections/${inspectionId}/files`)).data;
+}
+
+export async function uploadInspectionFile(
+  inspectionId: string, file: File, options?: { latitude?: number; longitude?: number }
+): Promise<ElectricalInspectionFile> {
+  const formData = new FormData();
+  formData.append("file", await shrinkImage(file));
+  if (options?.latitude !== undefined) formData.append("latitude", String(options.latitude));
+  if (options?.longitude !== undefined) formData.append("longitude", String(options.longitude));
+  const res = await apiClient.post<ElectricalInspectionFile>(
+    `/electrical-inspections/${inspectionId}/files`, formData,
+    { headers: { "Content-Type": "multipart/form-data" } });
+  return res.data;
+}
+
+export async function deleteInspectionFile(fileId: string): Promise<void> {
+  await apiClient.delete(`/electrical-inspection-files/${fileId}`);
+}
+
+export async function fetchInspectionFileObjectUrl(fileId: string): Promise<string> {
+  const res = await apiClient.get(`/electrical-inspection-files/${fileId}/file`, { responseType: "blob" });
+  return URL.createObjectURL(res.data);
+}
+
 // --- Attestation -----------------------------------------------------------
 
 export async function getAttestation(projectId: string): Promise<Attestation | null> {

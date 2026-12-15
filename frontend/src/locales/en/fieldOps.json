@@ -196,6 +196,13 @@
     "independentAddress": "Address",
     "independentSave": "Schedule",
     "independentClose": "Close",
+    "filesTitle": "Inspection evidence",
+    "filesDrop": "Tap to take or choose photos, or drop files here",
+    "filesUploading": "Uploading…",
+    "filesAllowed": "Photos (any format) and PDF, up to 15 MB each.",
+    "filesTooMany": "Up to {{max}} files at a time.",
+    "filesRemove": "Remove",
+    "filesRemoveConfirm": "Remove this attachment?",
     "independentTag": "Independent",
     "amperageOther": "Other / unknown",
     "viability": {

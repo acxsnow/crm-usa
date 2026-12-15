@@ -72,3 +72,12 @@
 .dispatch-remove small { color: var(--ink-soft); }
 @media (max-width: 767px) { .dispatch-calendar { grid-template-columns: minmax(0, 1fr); overflow-x: visible; } }
 .dispatch-remove .acta-btn.is-danger { color: var(--red-dark, #b42318); border-color: var(--red-dark, #b42318); }
+
+/* Evidencias de la inspección eléctrica (fotos de cualquier formato y PDF). */
+.electrical-files { margin-top: 0.8rem; border-top: 1px solid var(--line); padding-top: 0.6rem; }
+.electrical-files h4 { margin: 0 0 0.5rem; font-size: 0.9rem; }
+.electrical-files-list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.electrical-file { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+.electrical-file-thumb { width: 92px; height: 92px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface-muted); display: block; }
+.electrical-file-thumb.is-loading { background: var(--surface-muted); }
+.electrical-file-pdf { display: grid; place-items: center; width: 92px; height: 92px; border-radius: var(--radius-sm); border: 1px solid var(--line); font-size: 0.72rem; text-align: center; padding: 4px; word-break: break-word; }

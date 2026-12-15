@@ -599,3 +599,24 @@ class ElectricalInspection(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("users.id"))
     cancel_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class ElectricalInspectionFile(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
+    """Evidencias de la inspección eléctrica (fotos de cualquier formato y PDF),
+    con la misma mecánica que las evidencias de la obra. Cuelgan de la inspección,
+    no de la obra, porque la inspección puede ser independiente (sin expediente)."""
+
+    __tablename__ = "electrical_inspection_files"
+
+    inspection_id: Mapped[uuid.UUID] = mapped_column(
+        GUID(), ForeignKey("electrical_inspections.id", ondelete="CASCADE"), nullable=False, index=True)
+    file_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    original_filename: Mapped[str | None] = mapped_column(String(255))
+    mime_type: Mapped[str | None] = mapped_column(String(100))
+    size_bytes: Mapped[int | None] = mapped_column(Integer)
+    latitude: Mapped[float | None] = mapped_column(Float)
+    longitude: Mapped[float | None] = mapped_column(Float)
+    captured_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    watermarked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    uploaded_by_user_id: Mapped[uuid.UUID] = mapped_column(GUID(), nullable=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
