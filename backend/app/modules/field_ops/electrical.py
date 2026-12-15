@@ -262,6 +262,9 @@ async def upload_file(db: AsyncSession, *, organization_id, actor_id, inspection
     user = await db.get(User, actor_id)
     ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
     ensure_can_see(ins, user)
+    if ins.technician_user_id != user.id and not _dispatches(user):
+        raise ForbiddenError("Las evidencias las sube el técnico de la inspección.",
+                             code="electrical_inspection_forbidden")
     if ins.status == "cancelled":
         raise ConflictError("La inspección está cancelada; ya no se adjunta nada.",
                             code="electrical_inspection_cancelled")
@@ -317,6 +320,12 @@ async def delete_file(db: AsyncSession, *, organization_id, user, file_id):
     f = await get_file(db, organization_id=organization_id, file_id=file_id)
     ins = await get_inspection(db, organization_id=organization_id, inspection_id=f.inspection_id)
     ensure_can_see(ins, user)
+    if ins.technician_user_id != user.id and not _dispatches(user):
+        raise ForbiddenError("Las evidencias las borra el técnico de la inspección.",
+                             code="electrical_inspection_forbidden")
+    if ins.status == "cancelled":
+        raise ConflictError("La inspección está cancelada; no se tocan sus evidencias.",
+                            code="electrical_inspection_cancelled")
     f.deleted_at = datetime.now(timezone.utc)
     await record_audit_event(
         db, organization_id=organization_id, actor_user_id=user.id,
