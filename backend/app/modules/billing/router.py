@@ -150,6 +150,22 @@ async def replace_invoice_lines(
     return invoice_response(invoice, await org_today(db, organization_id))
 
 
+@router.post("/invoices/{invoice_id}/import-project-services", response_model=InvoiceResponse)
+async def import_project_services(
+    invoice_id: uuid.UUID, db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("invoices.update")),
+):
+    """Suma al borrador los servicios que el técnico registró en la obra."""
+    invoice = await billing_service.import_project_services(
+        db, organization_id=organization_id, actor_id=current_user.id, invoice_id=invoice_id,
+    )
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Invoice",
+                              local_id=invoice.id, updated_at=invoice.updated_at)
+    return invoice_response(invoice, await org_today(db, organization_id))
+
+
 @router.post("/invoices/{invoice_id}/issue", response_model=InvoiceResponse)
 async def issue_invoice(
     invoice_id: uuid.UUID, payload: InvoiceIssue, db: AsyncSession = Depends(get_db),

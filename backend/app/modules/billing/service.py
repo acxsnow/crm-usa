@@ -263,6 +263,37 @@ async def replace_draft_lines(db: AsyncSession, *, organization_id: uuid.UUID, a
     return await _fresh(db, organization_id, invoice.id)
 
 
+async def import_project_services(db: AsyncSession, *, organization_id: uuid.UUID, actor_id: uuid.UUID,
+                                  invoice_id: uuid.UUID) -> Invoice:
+    """Trae al borrador de la factura particular los servicios que el técnico
+    registró en la obra (`project_services`). Idempotente: reemplaza las líneas
+    de origen «servicio del técnico» (service_code `SVC:…`) y conserva las demás,
+    así reimportar no duplica."""
+    invoice = await get_invoice_or_404(db, organization_id=organization_id, invoice_id=invoice_id)
+    if invoice.document_status != DocumentStatus.draft:
+        raise ConflictError("Una factura emitida no se edita: anúlala y emite otra.", code="invoice_not_draft")
+    if invoice.project_id is None:
+        raise InvalidInputError("La factura no está ligada a una obra.", code="invoice_without_project")
+    from app.modules.field_ops.installation import services_of
+
+    servicios = await services_of(db, invoice.project_id)
+    base = [
+        {"kind": l.kind, "description": l.description, "service_code": l.service_code,
+         "quantity": l.quantity, "unit_price": l.unit_price}
+        for l in sorted(invoice.lines, key=lambda x: x.sort_order)
+        if not (l.service_code or "").startswith("SVC:")
+    ]
+    nuevas = base + [
+        {"kind": "service", "description": s.description, "service_code": f"SVC:{s.id}",
+         "quantity": s.quantity, "unit_price": s.unit_price}
+        for s in servicios
+    ]
+    if not nuevas:
+        raise InvalidInputError("No hay servicios ni líneas para la factura.", code="invoice_lines_required")
+    return await replace_draft_lines(
+        db, organization_id=organization_id, actor_id=actor_id, invoice_id=invoice_id, lines=nuevas)
+
+
 async def issue_invoice(db: AsyncSession, *, organization_id: uuid.UUID, actor_id: uuid.UUID,
                         invoice_id: uuid.UUID, due_date: date | None) -> Invoice:
     """Emite un borrador: le asigna número FAC y lo congela."""

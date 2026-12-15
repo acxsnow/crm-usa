@@ -452,6 +452,7 @@
     "offerOptions": "Ofrecer opciones (básica, mejor, premium)",
     "addOption": "+ Agregar opción",
     "saveDraft": "Guardar borrador",
+    "importServices": "Importar servicios del técnico",
     "saveAndReady": "Guardar y dejar lista para enviar",
     "chip": {
       "declined": "No aceptada",

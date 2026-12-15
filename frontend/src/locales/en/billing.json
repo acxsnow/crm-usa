@@ -452,6 +452,7 @@
     "offerOptions": "Offer options (basic, better, premium)",
     "addOption": "+ Add option",
     "saveDraft": "Save draft",
+    "importServices": "Import technician services",
     "saveAndReady": "Save and make ready to send",
     "chip": {
       "declined": "Declined",
