@@ -268,6 +268,8 @@
       "permit": "Municipal permit",
       "release": "Released order",
       "checklist": "Technician checklist",
+      "scope": "Scope and notes",
+      "services": "Services",
       "equipment": "Installed equipment",
       "evidence": "Job photos",
       "signatures": "Completion certificate signatures",
@@ -356,6 +358,34 @@
   },
   "conditions": {
     "lead": "Check what applies to this home. It changes which checklist lines are required."
+  },
+  "scope": {
+    "title": "Scope of work",
+    "placeholder": "What will be done on this job.",
+    "empty": "No scope recorded.",
+    "notesTitle": "Internal notes for the technician",
+    "notesPlaceholder": "Team notes (private).",
+    "notesHint": "Private to the team: they don't appear on the certificate and the customer can't see them.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved."
+  },
+  "services": {
+    "lead": "Services on this job with their price. The office imports them into billing.",
+    "empty": "No services recorded.",
+    "colName": "Service",
+    "colQty": "Qty",
+    "colPrice": "Price",
+    "colAmount": "Amount",
+    "remove": "Remove",
+    "total": "Total",
+    "name": "Service name",
+    "price": "Price",
+    "qty": "Qty",
+    "add": "Add service",
+    "saving": "Saving…",
+    "added": "Service added.",
+    "removed": "Service removed."
   },
   "equipment": {
     "added": "Equipment added. When you're done, save the list.",
@@ -700,6 +730,8 @@
     "selectedFiles_one": "{{count}} file selected",
     "selectedFiles_other": "{{count}} files selected",
     "uploadingProgress": "Uploading {{done}} of {{total}}…",
+    "tooManyFiles": "Up to {{max}} files per upload. Upload them in several batches.",
+    "tooManyVideos": "Up to {{max}} videos per upload.",
     "gpsDenied": "Location not granted: files will be marked “no GPS”.",
     "gpsAuto": "GPS location and time are recorded automatically on every file.",
     "allowedPhotos": "Allowed files: photos (JPG, PNG, HEIC) and videos (MP4, MOV), up to 15 MB. For a PDF choose a document: Additional documents, Hand-signed paperwork or the permit ones.",

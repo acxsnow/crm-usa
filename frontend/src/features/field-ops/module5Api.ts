@@ -22,6 +22,7 @@ import type {
   Project,
   ProjectMaterial,
   ProjectReview,
+  ProjectService,
   VisitStatus,
 } from "@/types/fieldOps";
 
@@ -38,6 +39,7 @@ export const fieldKeys = {
   equipment: (id: string) => ["project-equipment", id] as const,
   materials: (id: string) => ["project-materials", id] as const,
   inspections: (id: string) => ["project-inspections", id] as const,
+  services: (id: string) => ["project-services", id] as const,
   gaps: (id: string) => ["project-installation-gaps", id] as const,
   reviews: (id: string) => ["project-reviews", id] as const,
 };
@@ -95,6 +97,38 @@ export async function deleteEquipment(equipmentId: string): Promise<void> {
 /** «Guardar equipos instalados»: completa el paso del acta. */
 export async function confirmEquipment(projectId: string): Promise<Project> {
   return (await apiClient.post<Project>(`/projects/${projectId}/equipment/confirm`)).data;
+}
+
+// --- Servicios del trabajo particular (alimentan el cobro) -----------------
+
+export interface ServiceInput {
+  description: string;
+  service_code?: string | null;
+  quantity: string | number;
+  unit_price: string | number;
+}
+
+export async function listServices(projectId: string): Promise<ProjectService[]> {
+  return (await apiClient.get<ProjectService[]>(`/projects/${projectId}/services`)).data;
+}
+
+export async function addService(projectId: string, input: ServiceInput): Promise<ProjectService> {
+  return (await apiClient.post<ProjectService>(`/projects/${projectId}/services`, input)).data;
+}
+
+export async function updateService(serviceId: string, input: Partial<ServiceInput>): Promise<ProjectService> {
+  return (await apiClient.patch<ProjectService>(`/services/${serviceId}`, input)).data;
+}
+
+export async function deleteService(serviceId: string): Promise<void> {
+  await apiClient.delete(`/services/${serviceId}`);
+}
+
+/** Alcance del trabajo y notas internas del técnico (privadas, nunca en el acta). */
+export async function setFieldNotes(
+  projectId: string, input: { scope_of_work?: string; technician_notes?: string },
+): Promise<Project> {
+  return (await apiClient.patch<Project>(`/projects/${projectId}/field-notes`, input)).data;
 }
 
 export type MaterialInput = Omit<ProjectMaterial, "id" | "project_id">;

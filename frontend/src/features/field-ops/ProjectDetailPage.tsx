@@ -16,6 +16,8 @@ import { PinIcon } from "./components/icons";
 import { ChecklistPanel } from "./components/ChecklistPanel";
 import { ConditionsPanel } from "./components/ConditionsPanel";
 import { EquipmentPanel } from "./components/EquipmentPanel";
+import { ServicesPanel } from "./components/ServicesPanel";
+import { ScopeNotesPanel } from "./components/ScopeNotesPanel";
 import { InspectionsPanel } from "./components/InspectionsPanel";
 import { CloseInstallationStep, ReleaseOrderStep } from "./components/InstallationPanel";
 import { VisitOutcomeCard } from "./components/VisitsPanel";
@@ -107,6 +109,8 @@ export function ProjectDetailPage() {
 
   if (projectLoading || !project) return <p>{t("detail.loading")}</p>;
   const cerrada = project.status === "completed";
+  // Trabajo particular: nace de una cotización. Solo ahí se agregan servicios.
+  const esParticular = Boolean(project.quote_id) || project.project_type === "particular";
   // El técnico que fue responsable antes o va de ayudante ve la obra sin
   // llenarla: el personal rota y el nuevo sigue donde el otro terminó.
   const trabaja = project.my_access !== "read_only";
@@ -182,10 +186,21 @@ export function ProjectDetailPage() {
             ),
           },
           {
+            key: "scope", title: t("detail.step.scope"),
+            state: project.scope_of_work ? "done" : "current",
+            body: <ScopeNotesPanel project={project} canEdit={hasPermission("equipment.manage") && trabaja} />,
+          },
+          {
             key: "equipment", title: t("detail.step.equipment"), ...estados.equipment,
             body: <EquipmentPanel projectId={project.id} canManage={hasPermission("equipment.manage") && trabaja} closed={cerrada}
               confirmedAt={project.equipment_confirmed_at} />,
           },
+          // Servicios (trabajo particular): el técnico agrega lo que hizo con su
+          // precio; alimentan el cobro cuando la oficina los importa a la factura.
+          ...(esParticular ? [{
+            key: "services", title: t("detail.step.services"), state: "current" as const,
+            body: <ServicesPanel projectId={project.id} canManage={hasPermission("equipment.manage") && trabaja} closed={cerrada} />,
+          }] : []),
           // Todas las evidencias de la instalación van en el acta (cliente, 5 nov 2026).
           ...(puedeVerEvidencias ? [{
             key: "evidence", title: t("detail.step.evidence"), ...estados.evidence,
