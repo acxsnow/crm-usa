@@ -6,6 +6,7 @@ current forms).
 import base64
 import io
 from datetime import datetime, timezone
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
@@ -88,6 +89,15 @@ def _build(*, project, customer, checklist_items, attestation, organization_name
         ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#374151")),
     ]))
     story.append(info_table)
+
+    # Alcance del trabajo (texto libre). Las notas internas del técnico NO van
+    # en el acta: son privadas del equipo.
+    if getattr(project, "scope_of_work", None):
+        story.append(Spacer(1, 0.15 * inch))
+        story.append(Paragraph(t("Alcance del trabajo"), styles["Heading3"]))
+        story.append(
+            Paragraph(escape(project.scope_of_work).replace("\n", "<br/>"), styles["Normal"])
+        )
 
     if equipment:
         story.append(Spacer(1, 0.15 * inch))

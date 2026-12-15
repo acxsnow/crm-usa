@@ -22,7 +22,7 @@ from app.modules.field_ops.case_flow import advance_case, case_for_project, mark
 from app.modules.field_ops.catalogs import EQUIPMENT_TYPES
 from app.modules.field_ops.checklist import checklist_gaps, ensure_installation_open
 from app.modules.field_ops.clock import org_today
-from app.modules.field_ops.models import InstalledEquipment, Project, ProjectMaterial, ProjectStatus
+from app.modules.field_ops.models import InstalledEquipment, Project, ProjectMaterial, ProjectService, ProjectStatus
 from app.modules.field_ops.reviews import was_reopened_for_correction
 from app.modules.users.models import User, UserRole, UserStatus
 from app.shared import events as domain_events
@@ -114,6 +114,127 @@ async def delete_equipment(db, *, organization_id, user, equipment_id) -> None:
     await db.delete(equipo)
     _unconfirm(project)
     await db.commit()
+
+
+# ---------------------------------------------------------------------------
+# Servicios del trabajo particular (alimentan el cobro)
+# ---------------------------------------------------------------------------
+
+_UNSET = object()
+
+
+def _is_particular(project: Project) -> bool:
+    return project.quote_id is not None or (project.project_type or "") == "particular"
+
+
+async def services_of(db: AsyncSession, project_id: uuid.UUID) -> list[ProjectService]:
+    return list(
+        (await db.execute(
+            select(ProjectService).where(ProjectService.project_id == project_id)
+            .order_by(ProjectService.created_at)
+        )).scalars().all()
+    )
+
+
+async def list_services(db, *, organization_id, user, project_id) -> list[ProjectService]:
+    await get_visible_project(db, organization_id=organization_id, user=user, project_id=project_id)
+    return await services_of(db, project_id)
+
+
+def _service_amounts(quantity, unit_price):
+    """Dinero en Decimal, calculado en el servidor (nunca el cliente)."""
+    from app.modules.billing.money import to_money
+
+    qty = to_money(quantity)
+    price = to_money(unit_price)
+    if qty <= 0:
+        raise InvalidInputError("La cantidad debe ser mayor que cero.", code="invalid_quantity")
+    if price < 0:
+        raise InvalidInputError("El precio no puede ser negativo.", code="invalid_unit_price")
+    return qty, price, to_money(qty * price)
+
+
+async def add_service(db, *, organization_id, user, project_id, data: dict) -> ProjectService:
+    project = await get_workable_project(db, organization_id=organization_id, user=user, project_id=project_id)
+    if not _is_particular(project):
+        raise InvalidInputError("Los servicios solo se agregan en trabajos particulares.",
+                                code="services_only_particular")
+    descripcion = (data.get("description") or "").strip()
+    if not descripcion:
+        raise InvalidInputError("El servicio necesita un nombre.", code="service_description_required")
+    qty, price, amount = _service_amounts(data["quantity"], data["unit_price"])
+    servicio = ProjectService(
+        organization_id=organization_id, project_id=project.id, description=descripcion[:500],
+        service_code=(data.get("service_code") or None), quantity=qty, unit_price=price,
+        amount=amount, recorded_by_user_id=user.id,
+    )
+    db.add(servicio)
+    await record_audit_event(
+        db, organization_id=organization_id, actor_user_id=user.id,
+        action="project_service.recorded", entity_type="ProjectService", entity_id=str(servicio.id),
+        after_data={"project_id": str(project.id), "description": descripcion[:500], "amount": str(amount)},
+    )
+    await db.commit()
+    await db.refresh(servicio)
+    return servicio
+
+
+async def update_service(db, *, organization_id, user, service_id, data: dict) -> ProjectService:
+    servicio = await _owned(db, ProjectService, service_id, organization_id,
+                            N_("El servicio no existe."), "service_not_found")
+    await get_workable_project(db, organization_id=organization_id, user=user, project_id=servicio.project_id)
+    if "description" in data:
+        descripcion = (data["description"] or "").strip()
+        if not descripcion:
+            raise InvalidInputError("El servicio necesita un nombre.", code="service_description_required")
+        servicio.description = descripcion[:500]
+    if "service_code" in data:
+        servicio.service_code = data["service_code"] or None
+    if "quantity" in data or "unit_price" in data:
+        qty, price, amount = _service_amounts(
+            data.get("quantity", servicio.quantity), data.get("unit_price", servicio.unit_price))
+        servicio.quantity, servicio.unit_price, servicio.amount = qty, price, amount
+    await record_audit_event(
+        db, organization_id=organization_id, actor_user_id=user.id,
+        action="project_service.updated", entity_type="ProjectService", entity_id=str(servicio.id),
+        after_data={"description": servicio.description, "amount": str(servicio.amount)},
+    )
+    await db.commit()
+    await db.refresh(servicio)
+    return servicio
+
+
+async def delete_service(db, *, organization_id, user, service_id) -> None:
+    servicio = await _owned(db, ProjectService, service_id, organization_id,
+                            N_("El servicio no existe."), "service_not_found")
+    await get_workable_project(db, organization_id=organization_id, user=user, project_id=servicio.project_id)
+    await record_audit_event(
+        db, organization_id=organization_id, actor_user_id=user.id,
+        action="project_service.deleted", entity_type="ProjectService", entity_id=str(servicio.id),
+        before_data={"description": servicio.description, "amount": str(servicio.amount)},
+    )
+    await db.delete(servicio)
+    await db.commit()
+
+
+async def set_field_notes(db, *, organization_id, user, project_id,
+                          scope_of_work=_UNSET, technician_notes=_UNSET) -> Project:
+    """Alcance del trabajo y notas internas del técnico. Las editan el técnico y
+    Administración; `technician_notes` nunca sale en el acta/PDF ni para el cliente."""
+    project = await get_workable_project(db, organization_id=organization_id, user=user, project_id=project_id)
+    if scope_of_work is not _UNSET:
+        texto = (scope_of_work or "").strip()
+        project.scope_of_work = texto or None
+    if technician_notes is not _UNSET:
+        texto = (technician_notes or "").strip()
+        project.technician_notes = texto or None
+    await record_audit_event(
+        db, organization_id=organization_id, actor_user_id=user.id,
+        action="project.field_notes_updated", entity_type="Project", entity_id=str(project.id),
+    )
+    await db.commit()
+    await db.refresh(project)
+    return project
 
 
 def _unconfirm(project: Project) -> None:

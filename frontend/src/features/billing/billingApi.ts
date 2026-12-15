@@ -180,6 +180,9 @@ export const replaceInvoiceLines = async (invoiceId: string, lines: LineInput[])
   (await apiClient.put<Invoice>(`/invoices/${invoiceId}/lines`, { lines })).data;
 export const issueInvoice = async (invoiceId: string, dueDate?: string) =>
   (await apiClient.post<Invoice>(`/invoices/${invoiceId}/issue`, { due_date: dueDate || undefined })).data;
+/** Trae al borrador los servicios que el técnico registró en la obra. */
+export const importProjectServices = async (invoiceId: string) =>
+  (await apiClient.post<Invoice>(`/invoices/${invoiceId}/import-project-services`)).data;
 
 // --- Formato -------------------------------------------------------------------------
 

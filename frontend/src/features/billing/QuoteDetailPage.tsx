@@ -15,6 +15,7 @@ import {
   billingKeys,
   createQuoteLink,
   getQuote,
+  importProjectServices,
   issueInvoice,
   money,
   openInvoicePdf,
@@ -268,6 +269,7 @@ function InvoiceStep({ invoice, onChanged, onError }: InvoiceProps) {
   useEffect(() => setLineas(toInputs(invoice.lines)), [invoice]);
   const handlers = { onSuccess: () => { onError(null); return onChanged(); }, onError: (e: unknown) => onError(apiErrorMessage(e)) };
   const guardar = useMutation({ mutationFn: () => replaceInvoiceLines(invoice.id, lineas), ...handlers });
+  const importar = useMutation({ mutationFn: () => importProjectServices(invoice.id), ...handlers });
   const emitir = useMutation({
     mutationFn: async () => { await replaceInvoiceLines(invoice.id, lineas); return issueInvoice(invoice.id, vence || undefined); },
     ...handlers,
@@ -288,6 +290,7 @@ function InvoiceStep({ invoice, onChanged, onError }: InvoiceProps) {
       <div className="panel-form" style={{ marginTop: "0.9rem" }}>
         <div className="field"><label htmlFor="fac-vence">{t("invoices.due")}</label>
           <input id="fac-vence" type="date" min={localISODate()} value={vence} onChange={(e) => setVence(e.target.value)} /></div>
+        <button type="button" className="acta-btn" disabled={importar.isPending} onClick={() => importar.mutate()}>{t("qd.importServices")}</button>
         <button type="button" className="acta-btn" disabled={guardar.isPending} onClick={() => guardar.mutate()}>{t("qd.saveDraft")}</button>
         <button type="submit" className="acta-btn is-primary" disabled={!hasPermission("invoices.create") || emitir.isPending}>
           {emitir.isPending ? t("qd.issuing") : t("qd.issueInvoice")}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +13,10 @@ import { formatDateTime, formatDateTimeWith } from "@/lib/format";
 import { type Evidence, type EvidenceCategory } from "@/types/fieldOps";
 
 const EVIDENCE_PAGE_SIZE = 12;
+// Tope por tanda de subida (14 dic 2026, pedido del cliente): hasta 30 archivos
+// y de esos máximo 10 videos. El tope por obra sigue siendo 500 en el servidor.
+const MAX_FILES_PER_UPLOAD = 30;
+const MAX_VIDEOS_PER_UPLOAD = 10;
 /** Las que aceptan PDF (mismo conjunto que `DOCUMENT_EVIDENCE_CATEGORIES` del servidor). */
 const DOCUMENT_CATEGORIES = new Set(["permit_signed", "signed_paperwork", "permit_filed", "permit_application", "other_document"]);
 
@@ -35,6 +39,32 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
   const [url, setUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const isVideo = evidence.mime_type?.startsWith("video/");
+  // Ampliar la foto con pellizco (pinch), doble toque y rueda del ratón, además
+  // de los botones −/+ (14 dic 2026: «las fotos no dejan ampliar»).
+  const ZOOM_MIN = 1, ZOOM_MAX = 4;
+  const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
+  const punteros = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinch = useRef<{ dist: number; zoom: number } | null>(null);
+  const dist2 = () => {
+    const [a, b] = [...punteros.current.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  const onPointerDown = (e: React.PointerEvent) => {
+    punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (punteros.current.size === 2) pinch.current = { dist: dist2(), zoom };
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!punteros.current.has(e.pointerId)) return;
+    punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (punteros.current.size === 2 && pinch.current) {
+      const d = dist2();
+      if (pinch.current.dist > 0) setZoom(clampZoom(pinch.current.zoom * (d / pinch.current.dist)));
+    }
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    punteros.current.delete(e.pointerId);
+    if (punteros.current.size < 2) pinch.current = null;
+  };
 
   useEffect(() => {
     let active = true;
@@ -75,7 +105,13 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
                 </object>
               : isVideo
               ? <video controls autoPlay preload="metadata" src={url} />
-              : <img src={url} alt={evidence.original_filename ?? t("evidence.zoomedAlt")} style={{ transform: `scale(${zoom})` }} />
+              : <img src={url} alt={evidence.original_filename ?? t("evidence.zoomedAlt")}
+                  className="evidence-zoom-img" style={{ transform: `scale(${zoom})`, touchAction: "none" }}
+                  draggable={false}
+                  onDoubleClick={() => setZoom((z) => (z > 1 ? 1 : 2.5))}
+                  onWheel={(e) => setZoom((z) => clampZoom(z - e.deltaY * 0.002))}
+                  onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
           ) : (
             <div className="evidence-placeholder">{t("evidence.loading")}</div>
           )}
@@ -86,9 +122,9 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
           )}
           {!isVideo && !esPdf(evidence) && (
             <div className="evidence-zoom-controls">
-              <button type="button" onClick={() => setZoom((value) => Math.max(1, value - 0.25))}>−</button>
+              <button type="button" onClick={() => setZoom((value) => clampZoom(value - 0.25))}>−</button>
               <span>{Math.round(zoom * 100)}%</span>
-              <button type="button" onClick={() => setZoom((value) => Math.min(3, value + 0.25))}>+</button>
+              <button type="button" onClick={() => setZoom((value) => clampZoom(value + 0.25))}>+</button>
               <button type="button" onClick={() => setZoom(1)}>{t("evidence.reset")}</button>
             </div>
           )}
@@ -198,6 +234,17 @@ export function ProjectEvidencePanel({ projectId, canUpload, geoStatus, coords }
   // Un PDF solo entra en las categorías de documentos: si la elegida no lo
   // acepta, se pasa sola a «Documentos adicionales».
   const elegirArchivos = (fs: File[]) => {
+    if (fs.length > MAX_FILES_PER_UPLOAD) {
+      setFiles([]);
+      setUploadError(t("evidence.tooManyFiles", { max: MAX_FILES_PER_UPLOAD }));
+      return;
+    }
+    const videos = fs.filter((f) => f.type.startsWith("video/")).length;
+    if (videos > MAX_VIDEOS_PER_UPLOAD) {
+      setFiles([]);
+      setUploadError(t("evidence.tooManyVideos", { max: MAX_VIDEOS_PER_UPLOAD }));
+      return;
+    }
     setFiles(fs);
     setUploadError(null);
     const hayPdf = fs.some((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));

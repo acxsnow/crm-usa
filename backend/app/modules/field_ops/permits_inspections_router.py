@@ -18,6 +18,7 @@ from app.modules.field_ops.schemas import (
     EquipmentCreate,
     EquipmentResponse,
     EvidenceResponse,
+    FieldNotesUpdate,
     InspectionCreate,
     InspectionResponse,
     InspectionResultRequest,
@@ -27,6 +28,9 @@ from app.modules.field_ops.schemas import (
     PermitResponse,
     PermitUpdate,
     ProjectResponse,
+    ServiceCreate,
+    ServiceResponse,
+    ServiceUpdate,
 )
 from app.modules.users.models import User
 from app.shared.errors import NotFoundError
@@ -150,6 +154,83 @@ async def delete_project_equipment(
         db, organization_id=organization_id, user=current_user, equipment_id=equipment_id
     )
     return Response(status_code=204)
+
+
+# Servicios del trabajo particular (el técnico los agrega en campo; alimentan el
+# cobro cuando la oficina los importa al borrador de la factura). Permiso
+# `equipment.manage` = técnico + Administración, los dos roles pedidos.
+@router.get("/projects/{project_id}/services", response_model=list[ServiceResponse])
+async def list_project_services(
+    project_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_any_permission("projects.read_all", "projects.read_assigned")),
+):
+    return await installation_service.list_services(
+        db, organization_id=organization_id, user=current_user, project_id=project_id
+    )
+
+
+@router.post("/projects/{project_id}/services", response_model=ServiceResponse, status_code=201)
+async def add_project_service(
+    project_id: uuid.UUID,
+    payload: ServiceCreate,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("equipment.manage")),
+):
+    return await installation_service.add_service(
+        db, organization_id=organization_id, user=current_user, project_id=project_id,
+        data=payload.model_dump(),
+    )
+
+
+@router.patch("/services/{service_id}", response_model=ServiceResponse)
+async def update_project_service(
+    service_id: uuid.UUID,
+    payload: ServiceUpdate,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("equipment.manage")),
+):
+    return await installation_service.update_service(
+        db, organization_id=organization_id, user=current_user, service_id=service_id,
+        data=payload.model_dump(exclude_unset=True),
+    )
+
+
+@router.delete("/services/{service_id}", status_code=204)
+async def delete_project_service(
+    service_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("equipment.manage")),
+):
+    await installation_service.delete_service(
+        db, organization_id=organization_id, user=current_user, service_id=service_id
+    )
+    return Response(status_code=204)
+
+
+# Alcance del trabajo y notas internas del técnico. Endpoint propio con
+# `equipment.manage` (el técnico no tiene `projects.update`, y así no se encola QBO).
+@router.patch("/projects/{project_id}/field-notes", response_model=ProjectResponse)
+async def update_project_field_notes(
+    project_id: uuid.UUID,
+    payload: FieldNotesUpdate,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("equipment.manage")),
+):
+    cambios = payload.model_dump(exclude_unset=True)
+    kwargs = {}
+    if "scope_of_work" in cambios:
+        kwargs["scope_of_work"] = cambios["scope_of_work"]
+    if "technician_notes" in cambios:
+        kwargs["technician_notes"] = cambios["technician_notes"]
+    return await installation_service.set_field_notes(
+        db, organization_id=organization_id, user=current_user, project_id=project_id, **kwargs
+    )
 
 
 @router.get("/projects/{project_id}/materials", response_model=list[MaterialResponse])

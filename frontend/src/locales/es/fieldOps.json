@@ -268,6 +268,8 @@
       "permit": "Permiso municipal",
       "release": "Orden liberada",
       "checklist": "Checklist técnico",
+      "scope": "Alcance y notas",
+      "services": "Servicios",
       "equipment": "Equipos instalados",
       "evidence": "Evidencias de la instalación",
       "signatures": "Firmas del acta",
@@ -356,6 +358,34 @@
   },
   "conditions": {
     "lead": "Marca lo que aplica a esta casa. Cambia qué líneas del checklist se exigen."
+  },
+  "scope": {
+    "title": "Alcance del trabajo",
+    "placeholder": "Qué se va a hacer en esta obra.",
+    "empty": "Sin alcance registrado.",
+    "notesTitle": "Notas internas para el técnico",
+    "notesPlaceholder": "Notas del equipo (privadas).",
+    "notesHint": "Privadas del equipo: no salen en el acta ni las ve el cliente.",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "saved": "Guardado."
+  },
+  "services": {
+    "lead": "Servicios de este trabajo con su precio. La oficina los importa al cobro.",
+    "empty": "Sin servicios registrados.",
+    "colName": "Servicio",
+    "colQty": "Cantidad",
+    "colPrice": "Precio",
+    "colAmount": "Importe",
+    "remove": "Quitar",
+    "total": "Total",
+    "name": "Nombre del servicio",
+    "price": "Precio",
+    "qty": "Cantidad",
+    "add": "Agregar servicio",
+    "saving": "Guardando…",
+    "added": "Servicio agregado.",
+    "removed": "Servicio quitado."
   },
   "equipment": {
     "added": "Equipo agregado. Cuando termines, guarda la lista.",
@@ -700,6 +730,8 @@
     "selectedFiles_one": "{{count}} archivo elegido",
     "selectedFiles_other": "{{count}} archivos elegidos",
     "uploadingProgress": "Subiendo {{done}} de {{total}}…",
+    "tooManyFiles": "Máximo {{max}} archivos por carga. Súbelos en varias tandas.",
+    "tooManyVideos": "Máximo {{max}} videos por carga.",
     "gpsDenied": "Ubicación no concedida: los archivos quedarán marcados «sin GPS».",
     "gpsAuto": "Ubicación GPS y hora grabadas automáticamente en cada archivo.",
     "allowedPhotos": "Archivos permitidos: fotos (JPG, PNG, HEIC) y videos (MP4, MOV), hasta 15 MB. Para PDF elige un documento: Documentos adicionales, Papelería firmada a mano o los del permiso.",

@@ -29,6 +29,9 @@ export interface Project extends Address {
   /** Para quien pide: «read_only» si fue el responsable antes o va de ayudante. */
   my_access?: "full" | "read_only";
   notes?: string | null;
+  scope_of_work?: string | null;
+  /** Notas internas del equipo: nunca en el acta/PDF ni para el cliente. */
+  technician_notes?: string | null;
   installation_conditions: string[];
   /** Etapa del expediente del que nace el proyecto (solo lectura). */
   case_number?: string | null;
@@ -252,6 +255,19 @@ export interface InstalledEquipment {
   created_at: string;
   /** El serial de bodega con que se cruzó (D-007); nulo si no pasó por bodega. */
   warehouse_serial_id?: string | null;
+}
+
+export interface ProjectService {
+  id: string;
+  project_id: string;
+  description: string;
+  service_code: string | null;
+  /** Dinero como texto para no perder decimales. */
+  quantity: string;
+  unit_price: string;
+  amount: string;
+  recorded_by_user_id: string | null;
+  created_at: string;
 }
 
 export interface ProjectMaterial {

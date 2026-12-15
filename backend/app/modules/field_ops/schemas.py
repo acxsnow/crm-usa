@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, datetime, time
+from decimal import Decimal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -71,6 +72,9 @@ class ProjectResponse(AddressSchema):
     helper_user_ids: list[uuid.UUID] = []
     crew_members: list[dict] = []
     notes: str | None
+    scope_of_work: str | None = None
+    # Notas internas del equipo: nunca van al acta/PDF ni al cliente.
+    technician_notes: str | None = None
     installation_conditions: list[str] = []
     equipment_confirmed_at: datetime | None = None
     case_number: str | None = None
@@ -364,6 +368,45 @@ class EquipmentResponse(EquipmentCreate):
     recorded_by_user_id: uuid.UUID | None
     created_at: datetime
     model_config = {"from_attributes": True}
+
+
+class ServiceCreate(BaseModel):
+    description: str = Field(min_length=1, max_length=500)
+    service_code: str | None = Field(default=None, max_length=50)
+    quantity: Decimal = Field(gt=0, le=100000)
+    unit_price: Decimal = Field(ge=0, le=10000000)
+
+
+class ServiceUpdate(BaseModel):
+    model_config = {"extra": "forbid"}
+
+    description: str | None = Field(default=None, min_length=1, max_length=500)
+    service_code: str | None = Field(default=None, max_length=50)
+    quantity: Decimal | None = Field(default=None, gt=0, le=100000)
+    unit_price: Decimal | None = Field(default=None, ge=0, le=10000000)
+
+
+class ServiceResponse(BaseModel):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    description: str
+    service_code: str | None
+    quantity: Decimal
+    unit_price: Decimal
+    amount: Decimal
+    recorded_by_user_id: uuid.UUID | None
+    created_at: datetime
+    model_config = {"from_attributes": True}
+
+
+class FieldNotesUpdate(BaseModel):
+    """Alcance del trabajo y notas internas del técnico. Ambos opcionales: solo
+    se cambia lo que venga en el cuerpo."""
+
+    model_config = {"extra": "forbid"}
+
+    scope_of_work: str | None = Field(default=None, max_length=5000)
+    technician_notes: str | None = Field(default=None, max_length=5000)
 
 
 class MaterialCreate(BaseModel):
