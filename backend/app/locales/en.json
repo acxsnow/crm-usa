@@ -1625,5 +1625,17 @@
   "Escribe el nombre de la inspección.": "Enter the inspection name.",
   "Escribe la dirección de la inspección.": "Enter the inspection address.",
   "Este campo admite como máximo {max} archivos.": "This field accepts at most {max} files.",
-  "El archivo no es de este expediente.": "The file does not belong to this case."
+  "El archivo no es de este expediente.": "The file does not belong to this case.",
+  "El cobro de la factura no existe.": "The invoice's program claim does not exist.",
+  "La factura no tiene líneas.": "The invoice has no lines.",
+  "El archivo ya fue revisado y no se puede borrar.": "The file has already been reviewed and cannot be deleted.",
+  "Elige el técnico de la inspección.": "Choose the inspection technician.",
+  "Ese archivo no se puede borrar desde aquí.": "That file cannot be deleted from here.",
+  "Esta inspección ya tiene {maximo} adjuntos, que es el máximo.": "This inspection already has {maximo} attachments, which is the maximum.",
+  "La inspección está cancelada; no se tocan sus evidencias.": "The inspection is canceled; its evidence cannot be changed.",
+  "La inspección está cancelada; ya no se adjunta nada.": "The inspection is canceled; nothing else can be attached.",
+  "Las evidencias las borra el técnico de la inspección.": "Only the inspection technician can delete evidence.",
+  "Las evidencias las sube el técnico de la inspección.": "Only the inspection technician can upload evidence.",
+  "Solo una inspección agendada admite cambio de técnico.": "Only a scheduled inspection can change technician.",
+  "Tipo de archivo no permitido: {tipo}. Aceptados: fotos (JPEG, PNG, WEBP, HEIC) y PDF.": "File type not allowed: {tipo}. Accepted: photos (JPEG, PNG, WEBP, HEIC) and PDF."
 }
