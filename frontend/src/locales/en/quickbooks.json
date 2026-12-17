@@ -17,11 +17,15 @@
     "title": "QuickBooks mapping",
     "lead": "Enter the IDs selected in QuickBooks Sandbox or Production. They are applied to future synchronizations.",
     "income_account_id": "Income account ID",
-    "expense_account_id": "Expense account ID",
+    "expense_account_id": "Materials account ID (Supplies & Materials - COGS: AC units and materials)",
     "tax_code_id": "Tax code ID",
     "deposit_account_id": "Deposit account ID",
     "default_item_id": "Services item ID (Services account)",
     "equipment_item_id": "Equipment item ID (Sales account: invoices with equipment and program claims)",
+    "contractor_account_id": "Contract labor account ID (job profitability)",
+    "field_expense_account_id": "Field expenses account ID (fuel, meals, lodging, per diem)",
+    "expense_cash_account_id": "Account that pays expenses made with own money (reimbursements; bank type)",
+    "expense_card_account_id": "Company credit card account ID",
     "save": "Save mapping"
   },
   "log": {

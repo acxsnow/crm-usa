@@ -239,6 +239,7 @@ const NAV_GROUPS: NavGroup[] = [
         to: "/payables",
         icon: "◫",
         permission: ["payables.manage", "suppliers.manage", "payables.approve"],
+        feature: "payables",
       },
       // Banca conectada (como QuickBooks): movimientos de las cuentas y tarjetas de la empresa.
       { labelKey: "items.banking", to: "/banking", icon: "▥", permission: "bankfeeds.manage", feature: "bankfeeds" },

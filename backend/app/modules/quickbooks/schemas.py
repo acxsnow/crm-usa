@@ -19,6 +19,10 @@ class QuickBooksStatus(BaseModel):
     deposit_account_id: str | None = None
     default_item_id: str | None = None
     equipment_item_id: str | None = None
+    contractor_account_id: str | None = None
+    field_expense_account_id: str | None = None
+    expense_cash_account_id: str | None = None
+    expense_card_account_id: str | None = None
 
 
 class QuickBooksConnectResponse(BaseModel):
@@ -33,6 +37,10 @@ class QuickBooksMappingSettings(BaseModel):
     deposit_account_id: str | None = None
     default_item_id: str | None = None
     equipment_item_id: str | None = None
+    contractor_account_id: str | None = None
+    field_expense_account_id: str | None = None
+    expense_cash_account_id: str | None = None
+    expense_card_account_id: str | None = None
 
 
 class QuickBooksBackfillRequest(BaseModel):

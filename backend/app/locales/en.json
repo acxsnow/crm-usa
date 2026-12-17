@@ -1637,5 +1637,6 @@
   "Las evidencias las borra el técnico de la inspección.": "Only the inspection technician can delete evidence.",
   "Las evidencias las sube el técnico de la inspección.": "Only the inspection technician can upload evidence.",
   "Solo una inspección agendada admite cambio de técnico.": "Only a scheduled inspection can change technician.",
-  "Tipo de archivo no permitido: {tipo}. Aceptados: fotos (JPEG, PNG, WEBP, HEIC) y PDF.": "File type not allowed: {tipo}. Accepted: photos (JPEG, PNG, WEBP, HEIC) and PDF."
+  "Tipo de archivo no permitido: {tipo}. Aceptados: fotos (JPEG, PNG, WEBP, HEIC) y PDF.": "File type not allowed: {tipo}. Accepted: photos (JPEG, PNG, WEBP, HEIC) and PDF.",
+  "Configura en la pantalla de QuickBooks las cuentas de los gastos de campo antes de mandarlos.": "Set up the field expense accounts on the QuickBooks screen before sending them."
 }

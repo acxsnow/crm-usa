@@ -99,9 +99,14 @@ export function QuickBooksPage() {
             deposit_account_id: String(data.get("deposit_account_id") || "") || null,
             default_item_id: String(data.get("default_item_id") || "") || null,
             equipment_item_id: String(data.get("equipment_item_id") || "") || null,
+            contractor_account_id: String(data.get("contractor_account_id") || "") || null,
+            field_expense_account_id: String(data.get("field_expense_account_id") || "") || null,
+            expense_cash_account_id: String(data.get("expense_cash_account_id") || "") || null,
+            expense_card_account_id: String(data.get("expense_card_account_id") || "") || null,
           });
         }}>
-          {(["income_account_id", "expense_account_id", "tax_code_id", "deposit_account_id", "default_item_id", "equipment_item_id"] as const).map((field) => (
+          {(["income_account_id", "expense_account_id", "tax_code_id", "deposit_account_id", "default_item_id", "equipment_item_id",
+            "contractor_account_id", "field_expense_account_id", "expense_cash_account_id", "expense_card_account_id"] as const).map((field) => (
             <label key={field}>{t(`mapping.${field}`)}
               <input name={field} defaultValue={current[field] ?? ""} />
             </label>

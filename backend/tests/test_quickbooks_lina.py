@@ -8,8 +8,8 @@
   resta.
 - La factura lleva la obra como sub-cliente, la dirección y la nota.
 - Lo que Lina cambie en QuickBooks no se pisa al volver a mandar.
-- El cobro a un programa se le factura al programa y su pago va a la cuenta
-  puente.
+- El cobro a un programa se le factura al proyecto (con el programa en la
+  descripción) y su pago va a la cuenta puente.
 - El catálogo de bodega no se sube.
 
 QuickBooks se simula en memoria: Intuit nunca se llama en las pruebas.
@@ -131,6 +131,7 @@ SYNCERS = {
     "Quote": (service.sync_quote_to_qbo, "quote_id"),
     "Project": (service.sync_project_to_qbo, "project_id"),
     "Payment": (service.sync_payment_to_qbo, "payment_id"),
+    "Expense": (service.sync_expense_to_qbo, "expense_id"),
 }
 
 
@@ -306,7 +307,7 @@ async def test_el_catalogo_de_bodega_no_se_sube(db, seeded_org, qbo):
 # Cobro a un programa
 # ---------------------------------------------------------------------------
 
-async def test_el_cobro_al_programa_viaja_al_radicarlo_a_ventas_y_su_pago_a_la_cuenta_puente(
+async def test_el_cobro_al_programa_viaja_al_radicarlo_al_proyecto_a_ventas_y_su_pago_a_la_cuenta_puente(
         app_client, db, seeded_org, active_admin_staff_user, active_accounting_user, qbo):
     from tests.test_billing_claims import _crear, _listo_para_cobrar, _programas, _radicar
 
@@ -322,8 +323,11 @@ async def test_el_cobro_al_programa_viaja_al_radicarlo_a_ventas_y_su_pago_a_la_c
     cobro = await _radicar(app_client, headers, creado.json())
     await _drain(db)
     [enviada] = qbo.creates("Invoice")
-    programa = qbo.store["Customer"][enviada["CustomerRef"]["value"]]
-    assert programa["DisplayName"] == "TECH Clean California" and not programa.get("Job")
+    # Se factura al proyecto (sub-cliente del dueño de casa) para que el ingreso
+    # caiga en la rentabilidad del proyecto; el programa va en la descripción y la nota.
+    proyecto = qbo.store["Customer"][enviada["CustomerRef"]["value"]]
+    assert proyecto["Job"] is True and proyecto["ParentRef"]["value"] in qbo.store["Customer"]
+    assert "TECH Clean California rebate" in enviada["Line"][0]["Description"]
     assert [(l["Amount"], l["SalesItemLineDetail"]["ItemRef"]["value"]) for l in enviada["Line"]] == [(4000, "EQP")]
     assert "TECH Clean California" in enviada["PrivateNote"]
 
@@ -337,6 +341,5 @@ async def test_el_cobro_al_programa_viaja_al_radicarlo_a_ventas_y_su_pago_a_la_c
     assert pago["DepositToAccountRef"] == {"value": "UF"}
     assert pago["CustomerRef"] == enviada["CustomerRef"]
 
-    # Un segundo cobro del mismo programa reusa el cliente «TECH Clean California».
-    clientes = [c for c in qbo.store["Customer"].values() if c["DisplayName"] == "TECH Clean California"]
-    assert len(clientes) == 1
+    # El programa ya no se crea como cliente de QuickBooks.
+    assert not [c for c in qbo.store["Customer"].values() if c["DisplayName"] == "TECH Clean California"]

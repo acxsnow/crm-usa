@@ -114,6 +114,11 @@ class Settings(BaseSettings):
     # legacy routes without deleting historical data.
     ACCOUNTING_MODULE_ENABLED: bool = True
     BANKFEEDS_MODULE_ENABLED: bool = True
+    # Cuentas por pagar y conciliación bancaria del CRM: con QuickBooks como
+    # fuente del dinero se apagan (las facturas de proveedor y los bancos viven
+    # allá). Mismo criterio: ocultar y bloquear, sin borrar datos.
+    PAYABLES_MODULE_ENABLED: bool = True
+    RECONCILIATION_MODULE_ENABLED: bool = True
 
     # QuickBooks Online / Intuit OAuth 2.0 (Q1). Credentials are server-only;
     # never expose the client secret or either token to the frontend.

@@ -33,10 +33,11 @@ type Tab = "profit" | "recon";
 /** Rentabilidad por proyecto y conciliación bancaria (Flujo Operativo §4.5). */
 export function FinanceClosePage() {
   const { t } = useTranslation("finance");
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
+  const conciliacion = user?.features?.reconciliation !== false;
   const tabs: [Tab, string][] = [
     ...(hasPermission("profitability.read") ? [["profit", t("close.tab.profit")] as [Tab, string]] : []),
-    ...(hasPermission("reconciliation.manage") ? [["recon", t("close.tab.recon")] as [Tab, string]] : []),
+    ...(conciliacion && hasPermission("reconciliation.manage") ? [["recon", t("close.tab.recon")] as [Tab, string]] : []),
   ];
   const [tab, setTab] = useState<Tab>(tabs[0]?.[0] ?? "profit");
   return (

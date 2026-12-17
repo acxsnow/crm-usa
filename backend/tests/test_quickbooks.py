@@ -363,6 +363,7 @@ async def test_q4_legacy_modules_can_be_disabled_without_deleting_code(app_clien
 
     profile = await app_client.get(f"{API}/auth/me", headers=headers)
     assert profile.status_code == 200
-    assert profile.json()["features"] == {"accounting": False, "bankfeeds": False}
+    assert profile.json()["features"] == {"accounting": False, "bankfeeds": False, "payables": True,
+                                          "reconciliation": True}
     assert (await app_client.get(f"{API}/accounting/accounts", headers=headers)).status_code == 503
     assert (await app_client.get(f"{API}/bank-feeds/connections", headers=headers)).status_code == 503

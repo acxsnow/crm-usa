@@ -22,6 +22,12 @@ from app.shared.pagination import paginate, pagination_params
 
 router = APIRouter(prefix="/quickbooks", tags=["QuickBooks"])
 
+MAPPING_FIELDS = tuple(QuickBooksMappingSettings.model_fields)
+
+
+def _mapping(connection: QuickBooksConnection | None) -> dict:
+    return {field: getattr(connection, field) if connection else None for field in MAPPING_FIELDS}
+
 
 @router.get("/status", response_model=QuickBooksStatus)
 async def status(db: AsyncSession = Depends(get_db), organization_id=Depends(get_organization_id),
@@ -36,12 +42,7 @@ async def status(db: AsyncSession = Depends(get_db), organization_id=Depends(get
         access_token_expires_at=connection.access_token_expires_at if connection else None,
         last_synced_at=connection.last_synced_at if connection else None,
         last_error=connection.last_error if connection else None,
-        income_account_id=connection.income_account_id if connection else None,
-        expense_account_id=connection.expense_account_id if connection else None,
-        tax_code_id=connection.tax_code_id if connection else None,
-        deposit_account_id=connection.deposit_account_id if connection else None,
-        default_item_id=connection.default_item_id if connection else None,
-        equipment_item_id=connection.equipment_item_id if connection else None,
+        **_mapping(connection),
     )
 
 
@@ -52,8 +53,7 @@ async def update_settings(payload: QuickBooksMappingSettings, db: AsyncSession =
     connection = await service.get_connection(db, organization_id)
     if connection is None:
         raise InvalidInputError("Conecta QuickBooks antes de configurar el mapeo.", code="quickbooks_not_connected")
-    for field in ("income_account_id", "expense_account_id", "tax_code_id", "deposit_account_id", "default_item_id",
-                  "equipment_item_id"):
+    for field in MAPPING_FIELDS:
         setattr(connection, field, getattr(payload, field))
     await db.commit()
     return payload
@@ -94,9 +94,7 @@ async def disconnect(db: AsyncSession = Depends(get_db), organization_id=Depends
         realm_id=connection.realm_id, environment=connection.environment,
         access_token_expires_at=connection.access_token_expires_at,
         last_synced_at=connection.last_synced_at, last_error=connection.last_error,
-        income_account_id=connection.income_account_id, expense_account_id=connection.expense_account_id,
-        tax_code_id=connection.tax_code_id, deposit_account_id=connection.deposit_account_id,
-        default_item_id=connection.default_item_id, equipment_item_id=connection.equipment_item_id,
+        **_mapping(connection),
     )
 
 

@@ -58,6 +58,8 @@ def _enable_legacy_modules_for_tests(monkeypatch):
     settings = get_settings()
     monkeypatch.setattr(settings, "ACCOUNTING_MODULE_ENABLED", True)
     monkeypatch.setattr(settings, "BANKFEEDS_MODULE_ENABLED", True)
+    monkeypatch.setattr(settings, "PAYABLES_MODULE_ENABLED", True)
+    monkeypatch.setattr(settings, "RECONCILIATION_MODULE_ENABLED", True)
     yield
 
 

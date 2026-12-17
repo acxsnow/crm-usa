@@ -148,54 +148,80 @@ async def project_actual_costs(db: AsyncSession, organization_id, project_ids: s
 
     for project_id, valor in (await costs_by_project(db, organization_id, project_ids)).items():
         costos[project_id]["labor"] = costos[project_id].get("labor", ZERO) + to_money(valor)
-    for project_id, valor in (await quickbooks_costs(db, organization_id, project_ids)).items():
-        costos[project_id]["other"] = costos[project_id].get("other", ZERO) + to_money(valor)
+    for project_id, por_categoria in (await quickbooks_costs(db, organization_id, project_ids)).items():
+        for categoria, valor in por_categoria.items():
+            costos[project_id][categoria] = costos[project_id].get(categoria, ZERO) + to_money(valor)
     return costos
 
 
-def _customer_ref_in_lines(payload: dict) -> str | None:
-    """Find the QBO customer/project reference on Bill/Purchase line details."""
-    for line in payload.get("Line", []) if isinstance(payload, dict) else []:
-        if not isinstance(line, dict):
-            continue
-        for detail in (line.get("AccountBasedExpenseLineDetail"), line.get("ItemBasedExpenseLineDetail")):
-            if isinstance(detail, dict) and detail.get("CustomerRef", {}).get("value"):
-                return str(detail["CustomerRef"]["value"])
-        if line.get("CustomerRef", {}).get("value"):
-            return str(line["CustomerRef"]["value"])
-    return None
+def _line_customer_ref(line: dict, header_ref: str | None) -> str | None:
+    """El proyecto al que Lina marcó la línea; si la línea no lo trae, el del documento."""
+    for detail in (line.get("AccountBasedExpenseLineDetail"), line.get("ItemBasedExpenseLineDetail")):
+        if isinstance(detail, dict) and (detail.get("CustomerRef") or {}).get("value"):
+            return str(detail["CustomerRef"]["value"])
+    if (line.get("CustomerRef") or {}).get("value"):
+        return str(line["CustomerRef"]["value"])
+    return header_ref
+
+
+def _line_cost_category(line: dict, connection) -> str:
+    """La categoría de costo según la cuenta de QuickBooks de la línea: la de
+    contratistas, la de materiales (el aire y los materiales van a una sola,
+    «Suministros y materiales - COGS») o la de gastos de campo; lo demás, Otro."""
+    if isinstance(line.get("ItemBasedExpenseLineDetail"), dict):
+        return "materials"
+    account = str(((line.get("AccountBasedExpenseLineDetail") or {}).get("AccountRef") or {}).get("value") or "")
+    if connection is not None and account:
+        if account == connection.contractor_account_id:
+            return "contractor"
+        if account == connection.expense_account_id:
+            return "materials"
+        if account == connection.field_expense_account_id:
+            return "field_expenses"
+    return "other"
 
 
 async def quickbooks_costs(db: AsyncSession, organization_id, project_ids: set) -> dict:
-    """Costs from QBO-owned Bills/Purchases assigned to linked projects."""
-    result = {pid: ZERO for pid in project_ids}
+    """{project_id: {categoría: Decimal}} con las facturas de proveedor y los
+    gastos que Lina marcó al proyecto en QuickBooks, línea por línea.
+
+    No cuenta lo que mandó el CRM (el gasto de campo ya suma desde el CRM)."""
+    from app.modules.quickbooks.service import crm_owned_qbo_ids, get_connection
+
+    result: dict = {pid: {} for pid in project_ids}
     if not project_ids:
         return result
+    by_id = {str(pid): pid for pid in project_ids}
     links = (await db.execute(select(QuickBooksLink).where(
         QuickBooksLink.organization_id == organization_id,
         QuickBooksLink.local_entity_type == "project",
         QuickBooksLink.qbo_entity_type == "Customer",
-        QuickBooksLink.local_id.in_([str(pid) for pid in project_ids]),
+        QuickBooksLink.local_id.in_(list(by_id)),
     ))).scalars().all()
-    by_remote_customer = {link.qbo_id: link.local_id for link in links}
+    by_remote_customer = {link.qbo_id: by_id[link.local_id] for link in links if link.local_id in by_id}
     if not by_remote_customer:
         return result
+    connection = await get_connection(db, organization_id)
+    from_crm = await crm_owned_qbo_ids(db, organization_id, "Purchase")
     records = (await db.execute(select(QuickBooksRemoteRecord).where(
         QuickBooksRemoteRecord.organization_id == organization_id,
         QuickBooksRemoteRecord.entity_type.in_(("Bill", "Purchase")),
         QuickBooksRemoteRecord.deleted_at.is_(None),
     ))).scalars().all()
     for record in records:
-        payload = record.payload or {}
-        qbo_customer = payload.get("CustomerRef", {}).get("value") or _customer_ref_in_lines(payload)
-        local_project = by_remote_customer.get(str(qbo_customer))
-        if local_project is None:
+        if record.entity_type == "Purchase" and record.qbo_id in from_crm:
             continue
-        amount = payload.get("TotalAmt")
-        if amount is None:
-            amount = sum((line.get("Amount", 0) for line in payload.get("Line", [])
-                          if isinstance(line, dict)), 0)
-        result[local_project] += to_money(amount)
+        payload = record.payload if isinstance(record.payload, dict) else {}
+        header_ref = (payload.get("CustomerRef") or {}).get("value")
+        for line in payload.get("Line") or []:
+            if not isinstance(line, dict) or line.get("Amount") is None:
+                continue
+            project_id = by_remote_customer.get(str(_line_customer_ref(line, header_ref)))
+            if project_id is None:
+                continue
+            categoria = _line_cost_category(line, connection)
+            # Intuit manda los montos como número JSON (float): por texto, sin perder centavos.
+            result[project_id][categoria] = result[project_id].get(categoria, ZERO) + to_money(str(line["Amount"]))
     return result
 
 

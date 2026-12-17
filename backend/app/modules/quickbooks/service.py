@@ -362,21 +362,6 @@ async def _project_ref(db: AsyncSession, organization_id, project_id) -> str:
     return link.qbo_id
 
 
-async def sync_program_customer_to_qbo(db: AsyncSession, *, organization_id, program_id, name: str) -> QuickBooksSyncLog:
-    """El programa (LADWP, TECH…) como cliente de QuickBooks: a él se le
-    factura el cobro del subsidio, que es quien lo paga."""
-    connection = await get_connection(db, organization_id)
-    payload = {"DisplayName": _qbo_name(name)}
-
-    async def existing():
-        return await _find_customer(db, connection, name=payload["DisplayName"])
-
-    return await _sync_remote_entity(
-        db, organization_id=organization_id, local_entity_type="program", local_id=str(program_id),
-        qbo_entity_type="Customer", qbo_path="/customer", payload=payload, find_existing=existing,
-    )
-
-
 def _project_label(project: Project) -> str:
     referencia = project.case_number or str(project.id)[:8]
     return _qbo_name(f"{project.title} - {referencia}")
@@ -530,21 +515,19 @@ async def sync_invoice_to_qbo(db: AsyncSession, *, organization_id, invoice_id, 
         ))).scalar_one_or_none()
     lines = list(invoice.lines)
     if invoice.kind == InvoiceKind.rebate:
-        # Al programa se le factura lo que paga (el subsidio), a la cuenta
-        # Ventas, con el dueño de casa y la dirección en la descripción.
+        # El cobro al programa (el subsidio) se factura al proyecto, el
+        # sub-cliente del dueño de casa, para que el ingreso caiga en la
+        # rentabilidad del proyecto también en QuickBooks (decisión de José,
+        # 17 dic 2026). El programa va en la descripción y en la nota; la
+        # cuenta es Ventas (artículo de equipos).
         claim = (await db.execute(select(RebateClaim).where(
             RebateClaim.id == invoice.claim_id, RebateClaim.organization_id == organization_id,
         ))).scalar_one_or_none()
         if claim is None:
             raise NotFoundError("El cobro de la factura no existe.", code="claim_not_found")
         programa = invoice.funder_program or (claim.program.name if claim.program else "Programa")
-        program_link = await _get_link(db, organization_id, "program", claim.program_id)
-        if program_link is None:
-            customer_ref = (await sync_program_customer_to_qbo(
-                db, organization_id=organization_id, program_id=claim.program_id, name=programa,
-            )).qbo_id
-        else:
-            customer_ref = program_link.qbo_id
+        customer_ref = (await _project_ref(db, organization_id, project.id) if project
+                        else await _customer_ref(db, organization_id, invoice.customer_id))
         descripcion = _note(f"{programa} rebate", project.customer_name if project else None,
                             _one_line_address(project) or (project.title if project else None))
         item_id = (connection.equipment_item_id or connection.default_item_id) if connection else None
@@ -656,6 +639,81 @@ async def sync_payment_to_qbo(db: AsyncSession, *, organization_id, payment_id, 
         db, organization_id=organization_id, local_entity_type="payment", local_id=str(payment.id),
         qbo_entity_type="Payment", qbo_path="/payment", payload=payload, request_id=request_id,
     )
+
+
+# Lo que el técnico compra para la obra con un gasto (material menor,
+# herramienta) va a la cuenta de materiales; lo demás (gasolina, comida, hotel,
+# viáticos, peajes) a la de gastos de campo.
+EXPENSE_MATERIAL_CATEGORIES = {"small_materials", "tools"}
+
+
+async def sync_expense_to_qbo(db: AsyncSession, *, organization_id, expense_id,
+                              request_id: str | None = None) -> QuickBooksSyncLog | None:
+    """El gasto de campo aprobado, como gasto (Purchase) de QuickBooks marcado
+    al proyecto. Sale de la cuenta de la tarjeta de la empresa o, si el técnico
+    lo pagó con su dinero, de la cuenta de reembolsos. Lina lo casa con el
+    movimiento del banco o de la tarjeta cuando llega."""
+    from app.modules.finance.models import EXPENSE_CATEGORIES, Expense
+    from app.modules.users.models import User
+
+    expense = (await db.execute(select(Expense).where(
+        Expense.id == expense_id, Expense.organization_id == organization_id,
+    ))).scalar_one_or_none()
+    if expense is None:
+        raise NotFoundError("El gasto no existe.", code="expense_not_found")
+    if expense.status not in ("approved", "reimbursed"):
+        return None  # solo viaja lo aprobado
+    connection = await get_connection(db, organization_id)
+    card = expense.payment_method == "company_card"
+    payment_account = None
+    expense_account = None
+    if connection is not None:
+        payment_account = connection.expense_card_account_id if card else connection.expense_cash_account_id
+        expense_account = (connection.expense_account_id if expense.category in EXPENSE_MATERIAL_CATEGORIES
+                           else connection.field_expense_account_id or connection.expense_account_id)
+    if connection is not None and connection.status == "active" and not (payment_account and expense_account):
+        raise InvalidInputError(
+            "Configura en la pantalla de QuickBooks las cuentas de los gastos de campo antes de mandarlos.",
+            code="quickbooks_expense_accounts_missing")
+    project = None
+    detail: dict = {"AccountRef": {"value": expense_account}}
+    if expense.project_id:
+        project = (await db.execute(select(Project).where(
+            Project.id == expense.project_id, Project.organization_id == organization_id,
+        ))).scalar_one_or_none()
+        if project is not None:
+            detail["CustomerRef"] = {"value": await _project_ref(db, organization_id, project.id)}
+            detail["BillableStatus"] = "NotBillable"
+    tecnico = (await db.execute(select(User.full_name).where(User.id == expense.user_id))).scalar_one_or_none()
+    descripcion = _note("Gasto de campo", EXPENSE_CATEGORIES.get(expense.category, expense.category),
+                        tecnico, expense.description)
+    payload = {
+        "PaymentType": "CreditCard" if card else "Cash",
+        "AccountRef": {"value": payment_account},
+        "TxnDate": expense.expense_date.isoformat(),
+        "Line": [{"Amount": float(expense.amount), "DetailType": "AccountBasedExpenseLineDetail",
+                  "Description": descripcion, "AccountBasedExpenseLineDetail": detail}],
+        "PrivateNote": _note(
+            "CRM",
+            f"Expediente {project.case_number}" if project and project.case_number else None,
+            f"Obra: {_one_line_address(project)}" if project and _one_line_address(project) else None,
+            "Pagado con tarjeta de la empresa" if card else "Pagado con dinero propio (se reembolsa)",
+        ),
+    }
+    return await _sync_remote_entity(
+        db, organization_id=organization_id, local_entity_type="expense", local_id=str(expense.id),
+        qbo_entity_type="Purchase", qbo_path="/purchase", payload=payload, request_id=request_id,
+    )
+
+
+async def crm_owned_qbo_ids(db: AsyncSession, organization_id, qbo_entity_type: str) -> set[str]:
+    """Los Id de QuickBooks que mandó el CRM: al leer de QuickBooks no se
+    cuentan otra vez (el gasto de campo ya suma desde el CRM)."""
+    return set((await db.execute(select(QuickBooksLink.qbo_id).where(
+        QuickBooksLink.organization_id == organization_id,
+        QuickBooksLink.qbo_entity_type == qbo_entity_type,
+        QuickBooksLink.source_of_truth == "crm",
+    ))).scalars())
 
 
 async def enqueue_claim_sync(db: AsyncSession, *, organization_id, claim_id) -> int:
@@ -826,6 +884,28 @@ async def enqueue_incoming_entity(db: AsyncSession, *, organization_id, entity_t
     return True
 
 
+def cdc_entities(payload: dict):
+    """(entidad, filas) de una respuesta de cambios (CDC) de Intuit.
+
+    Intuit responde `{"CDCResponse": [{"QueryResponse": [{"Bill": [...]},
+    {"Purchase": [...]}]}]}` (comprobado contra la sandbox el 17 dic 2026);
+    también se acepta la forma plana `{"QueryResponse": {"Bill": [...]}}`."""
+    bloques = []
+    for cdc in payload.get("CDCResponse") or []:
+        if isinstance(cdc, dict):
+            respuesta = cdc.get("QueryResponse") or []
+            bloques.extend(respuesta if isinstance(respuesta, list) else [respuesta])
+    plano = payload.get("QueryResponse")
+    if isinstance(plano, dict):
+        bloques.append(plano)
+    for bloque in bloques:
+        if not isinstance(bloque, dict):
+            continue
+        for entity_type, rows in bloque.items():
+            if isinstance(rows, list):
+                yield entity_type, rows
+
+
 async def poll_connection_cdc(db: AsyncSession, connection: QuickBooksConnection) -> int:
     """Enqueue changed QBO entities without applying remote data yet."""
     if connection.status != "active":
@@ -840,9 +920,7 @@ async def poll_connection_cdc(db: AsyncSession, connection: QuickBooksConnection
         changed_since=changed_since.isoformat(), request_id=str(uuid.uuid4()),
     )
     queued = 0
-    for entity_type, rows in payload.get("QueryResponse", {}).items():
-        if not isinstance(rows, list):
-            continue
+    for entity_type, rows in cdc_entities(payload):
         for row in rows:
             if not isinstance(row, dict) or not row.get("Id"):
                 continue
