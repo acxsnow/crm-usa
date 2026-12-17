@@ -14,6 +14,7 @@ export interface QuickBooksStatus {
   tax_code_id: string | null;
   deposit_account_id: string | null;
   default_item_id: string | null;
+  equipment_item_id: string | null;
 }
 
 export interface QuickBooksConnectResponse { authorization_url: string; expires_at: string }
@@ -23,6 +24,7 @@ export interface QuickBooksMappingSettings {
   tax_code_id: string | null;
   deposit_account_id: string | null;
   default_item_id: string | null;
+  equipment_item_id: string | null;
 }
 export interface QuickBooksSyncLog {
   id: string;

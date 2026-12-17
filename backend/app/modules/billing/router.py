@@ -129,7 +129,8 @@ async def update_invoice(
     invoice = await billing_service.get_invoice_or_404(db, organization_id=organization_id, invoice_id=invoice_id)
     from app.modules.quickbooks.service import enqueue_entity_sync
     await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Invoice",
-                              local_id=invoice.id, updated_at=invoice.updated_at)
+                              local_id=invoice.id, updated_at=invoice.updated_at,
+                              variant=uuid.uuid4().hex[:8])
     return invoice_response(invoice, await org_today(db, organization_id))
 
 
@@ -176,6 +177,10 @@ async def issue_invoice(
         db, organization_id=organization_id, actor_id=current_user.id, invoice_id=invoice_id,
         due_date=payload.due_date,
     )
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Invoice",
+                              local_id=invoice.id, updated_at=invoice.updated_at,
+                              variant="issued")
     return invoice_response(invoice, await org_today(db, organization_id))
 
 
@@ -190,6 +195,10 @@ async def void_invoice(
     invoice = await billing_service.void_invoice(
         db, organization_id=organization_id, actor_id=current_user.id, invoice_id=invoice_id, reason=payload.reason,
     )
+    from app.modules.quickbooks.service import enqueue_entity_sync
+    await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Invoice",
+                              local_id=invoice.id, updated_at=invoice.updated_at,
+                              variant="void")
     return invoice_response(invoice, await org_today(db, organization_id))
 
 

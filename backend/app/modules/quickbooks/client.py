@@ -87,12 +87,28 @@ async def api_request(method: str, path: str, *, access_token: str, realm_id: st
         response = await client.request(method, f"/v3/company/{realm_id}{path}", headers=headers, json=json, params=params)
     payload = response.json() if response.headers.get("content-type", "").startswith("application/json") else {}
     if response.status_code >= 400:
-        raise ExternalServiceError(
+        error = ExternalServiceError(
             "QuickBooks rechazó la solicitud.",
             code="quickbooks_api_error",
             params={"status": response.status_code},
         )
+        # El motivo que da Intuit (p. ej. 6240 «Duplicate Name Exists Error»):
+        # queda en la bitácora para saber qué pasó, sin cambiar el mensaje.
+        faults = (payload.get("Fault") or {}).get("Error") or [] if isinstance(payload, dict) else []
+        first = faults[0] if faults and isinstance(faults[0], dict) else {}
+        error.status = response.status_code
+        error.qbo_code = str(first.get("code") or "")
+        error.qbo_detail = str(first.get("Detail") or first.get("Message") or "")[:400]
+        raise error
     return payload
+
+
+def error_text(exc: Exception) -> str:
+    """El error para la bitácora, con el código y el detalle de Intuit."""
+    text = str(exc)
+    if getattr(exc, "qbo_code", "") or getattr(exc, "qbo_detail", ""):
+        text = f"{text} [{getattr(exc, 'status', '')} {exc.qbo_code}] {exc.qbo_detail}"
+    return text[:500]
 
 
 async def change_data_capture(*, access_token: str, realm_id: str, environment: str,

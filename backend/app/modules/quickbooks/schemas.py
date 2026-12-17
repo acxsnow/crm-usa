@@ -18,6 +18,7 @@ class QuickBooksStatus(BaseModel):
     tax_code_id: str | None = None
     deposit_account_id: str | None = None
     default_item_id: str | None = None
+    equipment_item_id: str | None = None
 
 
 class QuickBooksConnectResponse(BaseModel):
@@ -31,10 +32,11 @@ class QuickBooksMappingSettings(BaseModel):
     tax_code_id: str | None = None
     deposit_account_id: str | None = None
     default_item_id: str | None = None
+    equipment_item_id: str | None = None
 
 
 class QuickBooksBackfillRequest(BaseModel):
-    entities: list[str] = ["Customer", "Item", "Project", "Quote", "Invoice", "Payment"]
+    entities: list[str] = ["Customer", "Project", "Quote", "Invoice", "Payment"]
     since: datetime | None = None
     limit: int = 5000
     execute: bool = False

@@ -40,8 +40,9 @@ async def test_connect_callback_encrypts_tokens_and_is_single_use(app_client, db
 
     monkeypatch.setattr(client, "exchange_code", fake_exchange)
     callback = await app_client.get(f"{API}/quickbooks/callback?code=oauth-code&state={state}&realmId=12345")
-    assert callback.status_code == 200
-    assert callback.json() == {"connected": True, "realm_id": "12345", "status": "active"}
+    # Vuelve a la pantalla de QuickBooks del CRM en vez de mostrar un JSON.
+    assert callback.status_code == 303
+    assert callback.headers["location"].endswith("/quickbooks?connected=1")
 
     # The raw values must never be persisted; the service can decrypt them with
     # the server-only key when it needs to call Intuit.
@@ -269,9 +270,12 @@ async def test_invoice_payload_uses_description_or_default_item(db, seeded_org, 
     customer = Customer(organization_id=org_id, legal_name="Factura payload")
     db.add(customer)
     await db.flush()
+    from app.modules.billing.service import build_lines
+
     invoice = Invoice(
         organization_id=org_id, customer_id=customer.id, kind=InvoiceKind.particular,
         invoice_number="FAC-PAYLOAD", amount=100, document_status=DocumentStatus.issued,
+        lines=build_lines([{"description": "Reparación", "quantity": 1, "unit_price": 100}]),
     )
     db.add(invoice)
     db.add(QuickBooksConnection(
@@ -287,6 +291,8 @@ async def test_invoice_payload_uses_description_or_default_item(db, seeded_org, 
     payloads = []
 
     async def fake_api(method, path, **kwargs):
+        if method == "GET":
+            return {"Invoice": {"Id": "invoice-1", "SyncToken": str(len(payloads)), "Line": []}}
         payloads.append(kwargs["json"])
         return {"Invoice": {"Id": "invoice-1", "SyncToken": str(len(payloads))}}
 
@@ -313,13 +319,21 @@ async def test_sync_customer_creates_link_and_is_idempotent_request(app_client, 
         return {"access_token": "access", "refresh_token": "refresh", "expires_in": 3600}
 
     async def fake_api(method, path, **kwargs):
+        if method == "GET" and path == "/query":
+            return {"QueryResponse": {}}  # no existe en QuickBooks: se crea
+        if method == "GET":
+            assert path == "/customer/77"
+            return {"Customer": {"Id": "77", "SyncToken": "3"}}
         assert method == "POST" and path == "/customer"
         assert kwargs["request_id"]
+        if "Id" in kwargs["json"]:
+            # Al actualizar usa el SyncToken vigente de QuickBooks, no el guardado.
+            assert kwargs["json"]["SyncToken"] == "3"
         return {"Customer": {"Id": "77", "SyncToken": "0"}}
 
     monkeypatch.setattr(client, "exchange_code", fake_exchange)
     monkeypatch.setattr(client, "api_request", fake_api)
-    assert (await app_client.get(f"{API}/quickbooks/callback?code=x&state={state}&realmId=realm")).status_code == 200
+    assert (await app_client.get(f"{API}/quickbooks/callback?code=x&state={state}&realmId=realm")).status_code == 303
 
     customer = await app_client.post(
         f"{API}/customers",
