@@ -5,6 +5,7 @@ import hmac
 import json
 from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,6 +41,7 @@ async def status(db: AsyncSession = Depends(get_db), organization_id=Depends(get
         tax_code_id=connection.tax_code_id if connection else None,
         deposit_account_id=connection.deposit_account_id if connection else None,
         default_item_id=connection.default_item_id if connection else None,
+        equipment_item_id=connection.equipment_item_id if connection else None,
     )
 
 
@@ -50,7 +52,8 @@ async def update_settings(payload: QuickBooksMappingSettings, db: AsyncSession =
     connection = await service.get_connection(db, organization_id)
     if connection is None:
         raise InvalidInputError("Conecta QuickBooks antes de configurar el mapeo.", code="quickbooks_not_connected")
-    for field in ("income_account_id", "expense_account_id", "tax_code_id", "deposit_account_id", "default_item_id"):
+    for field in ("income_account_id", "expense_account_id", "tax_code_id", "deposit_account_id", "default_item_id",
+                  "equipment_item_id"):
         setattr(connection, field, getattr(payload, field))
     await db.commit()
     return payload
@@ -76,8 +79,10 @@ async def connect(db: AsyncSession = Depends(get_db), organization_id=Depends(ge
 @router.get("/callback")
 async def callback(code: str | None = None, state: str | None = None, realmId: str | None = Query(None),
                   db: AsyncSession = Depends(get_db)):
-    connection = await service.complete_connection(db, code=code or "", state=state or "", realm_id=realmId or "")
-    return {"connected": True, "realm_id": connection.realm_id, "status": connection.status}
+    await service.complete_connection(db, code=code or "", state=state or "", realm_id=realmId or "")
+    # Intuit trae aquí al navegador de quien conectó: se le devuelve a la
+    # pantalla de QuickBooks del CRM en vez de mostrarle un JSON.
+    return RedirectResponse(f"{get_settings().FRONTEND_APP_URL.rstrip('/')}/quickbooks?connected=1", status_code=303)
 
 
 @router.post("/disconnect", response_model=QuickBooksStatus)
@@ -91,7 +96,7 @@ async def disconnect(db: AsyncSession = Depends(get_db), organization_id=Depends
         last_synced_at=connection.last_synced_at, last_error=connection.last_error,
         income_account_id=connection.income_account_id, expense_account_id=connection.expense_account_id,
         tax_code_id=connection.tax_code_id, deposit_account_id=connection.deposit_account_id,
-        default_item_id=connection.default_item_id,
+        default_item_id=connection.default_item_id, equipment_item_id=connection.equipment_item_id,
     )
 
 

@@ -20,7 +20,8 @@
     "expense_account_id": "Expense account ID",
     "tax_code_id": "Tax code ID",
     "deposit_account_id": "Deposit account ID",
-    "default_item_id": "Default sales item ID",
+    "default_item_id": "Services item ID (Services account)",
+    "equipment_item_id": "Equipment item ID (Sales account: invoices with equipment and program claims)",
     "save": "Save mapping"
   },
   "log": {

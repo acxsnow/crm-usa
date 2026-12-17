@@ -159,6 +159,12 @@ def _claim_response(claim, today: date, contexto: dict | None = None) -> dict:
     }
 
 
+async def _to_quickbooks(db, claim) -> None:
+    """La factura del cobro (y su pago) viaja a QuickBooks si está conectado."""
+    from app.modules.quickbooks.service import enqueue_claim_sync
+    await enqueue_claim_sync(db, organization_id=claim.organization_id, claim_id=claim.id)
+
+
 async def _detail(db, claim) -> ClaimDetailResponse:
     hoy = await org_today(db, claim.organization_id)
     requisitos = await claims_service.claim_checklist(db, claim=claim)
@@ -195,6 +201,7 @@ async def create_claim(project_id: uuid.UUID, payload: ClaimCreate, db: AsyncSes
         db, organization_id=organization_id, user=current_user, project_id=project_id,
         program_id=payload.program_id, override_reason=payload.override_reason,
     )
+    await _to_quickbooks(db, claim)
     return await _detail(db, claim)
 
 
@@ -247,6 +254,7 @@ async def submit_claim(claim_id: uuid.UUID, payload: ClaimSubmit, db: AsyncSessi
     claim = await claims_service.submit_claim(db, organization_id=organization_id, user=current_user,
                                               claim_id=claim_id, portal_reference=payload.portal_reference,
                                               submitted_on=payload.submitted_on)
+    await _to_quickbooks(db, claim)
     return await _detail(db, claim)
 
 
@@ -268,6 +276,7 @@ async def record_payment(claim_id: uuid.UUID, payload: ClaimPayment, db: AsyncSe
         db, organization_id=organization_id, user=current_user, claim_id=claim_id, amount=payload.amount,
         paid_on=payload.paid_on, reference=payload.reference, method=payload.method,
     )
+    await _to_quickbooks(db, claim)
     return await _detail(db, claim)
 
 
@@ -277,6 +286,7 @@ async def withdraw_claim(claim_id: uuid.UUID, payload: ReasonIn, db: AsyncSessio
                          current_user: User = Depends(_submit)):
     claim = await claims_service.withdraw_claim(db, organization_id=organization_id, user=current_user,
                                                 claim_id=claim_id, reason=payload.reason)
+    await _to_quickbooks(db, claim)
     return await _detail(db, claim)
 
 
@@ -286,6 +296,7 @@ async def reissue_invoice(claim_id: uuid.UUID, payload: ReasonIn, db: AsyncSessi
                           current_user: User = Depends(_submit)):
     claim = await claims_service.reissue_invoice(db, organization_id=organization_id, user=current_user,
                                                  claim_id=claim_id, reason=payload.reason)
+    await _to_quickbooks(db, claim)
     return await _detail(db, claim)
 
 

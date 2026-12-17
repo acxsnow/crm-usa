@@ -28,6 +28,8 @@ class QuickBooksConnection(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     tax_code_id: Mapped[str | None] = mapped_column(String(64))
     deposit_account_id: Mapped[str | None] = mapped_column(String(64))
     default_item_id: Mapped[str | None] = mapped_column(String(64))
+    # Artículo para las facturas con equipo y los cobros a programas (cuenta Ventas).
+    equipment_item_id: Mapped[str | None] = mapped_column(String(64))
     last_error: Mapped[str | None] = mapped_column(String(500))
     connected_by_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("users.id"))
 
