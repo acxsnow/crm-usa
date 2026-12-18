@@ -11,6 +11,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_organization_id, require_any_permission, require_permission
+from app.core.feature_flags import require_payables_enabled, require_reconciliation_enabled
 from app.db.session import get_db
 from app.modules.finance import expenses as exp
 from app.modules.finance import payables as ap
@@ -174,7 +175,13 @@ async def review_expense(expense_id: uuid.UUID, payload: ReviewIn, db: AsyncSess
                          current_user: User = Depends(_exp_approve)) -> dict:
     e = await exp.review(db, organization_id=organization_id, user=current_user, expense_id=expense_id,
                          approve=payload.approve, notes=payload.notes)
-    return (await exp.out(db, [e]))[0]
+    salida = (await exp.out(db, [e]))[0]
+    if e.status == "approved":
+        # El gasto aprobado viaja a QuickBooks marcado al proyecto (si está conectado).
+        from app.modules.quickbooks.service import enqueue_entity_sync
+        await enqueue_entity_sync(db, organization_id=organization_id, entity_type="Expense",
+                                  local_id=e.id, updated_at=e.updated_at)
+    return salida
 
 
 class ReimburseIn(BaseModel):
@@ -205,7 +212,7 @@ async def expense_receipt(expense_id: uuid.UUID, db: AsyncSession = Depends(get_
 # Proveedores y cuentas por pagar
 # ===========================================================================
 
-@router.get("/payables/catalogs")
+@router.get("/payables/catalogs", dependencies=[Depends(require_payables_enabled)])
 async def payables_catalogs(current_user: User = Depends(_ap_read)) -> dict:
     return {"supplier_kinds": t_map(SUPPLIER_KINDS), "payment_methods": t_map(PAYMENT_METHODS),
             "cost_categories": t_map(COST_CATEGORIES), "document_kinds": t_map(SUPPLIER_DOC_KINDS),
@@ -233,7 +240,7 @@ class SupplierIn(BaseModel):
     active: bool = True
 
 
-@router.get("/payables/suppliers")
+@router.get("/payables/suppliers", dependencies=[Depends(require_payables_enabled)])
 async def list_suppliers(response: Response, q: str | None = None, active: bool | None = None,
                          db: AsyncSession = Depends(get_db), organization_id: uuid.UUID = Depends(get_organization_id),
                          pag: tuple[int, int] = Depends(pagination_params),
@@ -250,7 +257,7 @@ async def list_suppliers(response: Response, q: str | None = None, active: bool 
     return [ap.supplier_out(s, current_user, saldos.get(s.id, ap.ZERO)) for s in items]
 
 
-@router.post("/payables/suppliers", status_code=201)
+@router.post("/payables/suppliers", status_code=201, dependencies=[Depends(require_payables_enabled)])
 async def create_supplier(payload: SupplierIn, db: AsyncSession = Depends(get_db),
                           organization_id: uuid.UUID = Depends(get_organization_id),
                           current_user: User = Depends(_sup_manage)) -> dict:
@@ -258,7 +265,7 @@ async def create_supplier(payload: SupplierIn, db: AsyncSession = Depends(get_db
     return ap.supplier_out(s, current_user)
 
 
-@router.get("/payables/suppliers/{supplier_id}")
+@router.get("/payables/suppliers/{supplier_id}", dependencies=[Depends(require_payables_enabled)])
 async def get_supplier(supplier_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                        organization_id: uuid.UUID = Depends(get_organization_id),
                        current_user: User = Depends(_ap_read)) -> dict:
@@ -272,7 +279,7 @@ async def get_supplier(supplier_id: uuid.UUID, db: AsyncSession = Depends(get_db
          "uploaded_at": d.created_at.isoformat() if d.created_at else None} for d in docs]}
 
 
-@router.put("/payables/suppliers/{supplier_id}")
+@router.put("/payables/suppliers/{supplier_id}", dependencies=[Depends(require_payables_enabled)])
 async def update_supplier(supplier_id: uuid.UUID, payload: SupplierIn, db: AsyncSession = Depends(get_db),
                           organization_id: uuid.UUID = Depends(get_organization_id),
                           current_user: User = Depends(_sup_manage)) -> dict:
@@ -288,14 +295,14 @@ class ImportIn(BaseModel):
     text: str = Field(min_length=5, max_length=2_000_000)
 
 
-@router.post("/payables/suppliers/import")
+@router.post("/payables/suppliers/import", dependencies=[Depends(require_payables_enabled)])
 async def import_suppliers(payload: ImportIn, db: AsyncSession = Depends(get_db),
                            organization_id: uuid.UUID = Depends(get_organization_id),
                            current_user: User = Depends(_sup_manage)) -> dict:
     return await ap.import_suppliers_csv(db, organization_id=organization_id, user=current_user, text=payload.text)
 
 
-@router.post("/payables/suppliers/{supplier_id}/documents", status_code=201)
+@router.post("/payables/suppliers/{supplier_id}/documents", status_code=201, dependencies=[Depends(require_payables_enabled)])
 async def upload_supplier_document(supplier_id: uuid.UUID, kind: str = Form(...), expires_on: date | None = Form(None),
                                    file: UploadFile = File(...), db: AsyncSession = Depends(get_db),
                                    organization_id: uuid.UUID = Depends(get_organization_id),
@@ -307,7 +314,7 @@ async def upload_supplier_document(supplier_id: uuid.UUID, kind: str = Form(...)
     return {"id": str(d.id), "kind": d.kind}
 
 
-@router.get("/payables/supplier-documents/{document_id}/file")
+@router.get("/payables/supplier-documents/{document_id}/file", dependencies=[Depends(require_payables_enabled)])
 async def supplier_document_file(document_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                                  organization_id: uuid.UUID = Depends(get_organization_id),
                                  current_user: User = Depends(_ap_read)):
@@ -343,7 +350,7 @@ class InvoiceIn(BaseModel):
     paid_reference: str | None = Field(default=None, max_length=120)
 
 
-@router.get("/payables/invoices")
+@router.get("/payables/invoices", dependencies=[Depends(require_payables_enabled)])
 async def list_invoices(response: Response, status: str | None = None, supplier_id: uuid.UUID | None = None,
                         overdue: bool = False, due_within_days: int | None = Query(None, ge=0, le=365),
                         project_id: uuid.UUID | None = None, db: AsyncSession = Depends(get_db),
@@ -360,7 +367,7 @@ async def list_invoices(response: Response, status: str | None = None, supplier_
     return await ap.invoice_out(db, items, organization_id)
 
 
-@router.post("/payables/invoices", status_code=201)
+@router.post("/payables/invoices", status_code=201, dependencies=[Depends(require_payables_enabled)])
 async def create_invoice(data: str = Form(...), file: UploadFile | None = File(None), db: AsyncSession = Depends(get_db),
                          organization_id: uuid.UUID = Depends(get_organization_id),
                          current_user: User = Depends(_ap_manage)) -> dict:
@@ -372,7 +379,7 @@ async def create_invoice(data: str = Form(...), file: UploadFile | None = File(N
     return (await ap.invoice_out(db, [inv], organization_id))[0]
 
 
-@router.get("/payables/invoices/{invoice_id}")
+@router.get("/payables/invoices/{invoice_id}", dependencies=[Depends(require_payables_enabled)])
 async def get_invoice(invoice_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                       organization_id: uuid.UUID = Depends(get_organization_id),
                       current_user: User = Depends(_ap_read)) -> dict:
@@ -384,7 +391,7 @@ class NotesIn(BaseModel):
     notes: str | None = Field(default=None, max_length=1000)
 
 
-@router.post("/payables/invoices/{invoice_id}/approve")
+@router.post("/payables/invoices/{invoice_id}/approve", dependencies=[Depends(require_payables_enabled)])
 async def approve_invoice(invoice_id: uuid.UUID, payload: NotesIn, db: AsyncSession = Depends(get_db),
                           organization_id: uuid.UUID = Depends(get_organization_id),
                           current_user: User = Depends(_ap_approve_any)) -> dict:
@@ -397,7 +404,7 @@ class ScheduleIn(BaseModel):
     scheduled_payment_date: date | None
 
 
-@router.post("/payables/invoices/{invoice_id}/schedule")
+@router.post("/payables/invoices/{invoice_id}/schedule", dependencies=[Depends(require_payables_enabled)])
 async def schedule_invoice(invoice_id: uuid.UUID, payload: ScheduleIn, db: AsyncSession = Depends(get_db),
                            organization_id: uuid.UUID = Depends(get_organization_id),
                            current_user: User = Depends(_ap_approve)) -> dict:
@@ -410,7 +417,7 @@ class VoidIn(BaseModel):
     reason: str = Field(min_length=1, max_length=1000)
 
 
-@router.post("/payables/invoices/{invoice_id}/void")
+@router.post("/payables/invoices/{invoice_id}/void", dependencies=[Depends(require_payables_enabled)])
 async def void_invoice(invoice_id: uuid.UUID, payload: VoidIn, db: AsyncSession = Depends(get_db),
                        organization_id: uuid.UUID = Depends(get_organization_id),
                        current_user: User = Depends(_ap_approve_any)) -> dict:
@@ -419,7 +426,7 @@ async def void_invoice(invoice_id: uuid.UUID, payload: VoidIn, db: AsyncSession 
     return (await ap.invoice_out(db, [inv], organization_id))[0]
 
 
-@router.get("/payables/invoices/{invoice_id}/file")
+@router.get("/payables/invoices/{invoice_id}/file", dependencies=[Depends(require_payables_enabled)])
 async def invoice_file(invoice_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                        organization_id: uuid.UUID = Depends(get_organization_id),
                        current_user: User = Depends(_ap_read)):
@@ -453,7 +460,7 @@ def _payment_out(p: SupplierPayment, nombres: dict) -> dict:
             "allocations": [{"invoice_id": str(a.invoice_id), "amount": str(to_money(a.amount))} for a in p.allocations]}
 
 
-@router.get("/payables/payments")
+@router.get("/payables/payments", dependencies=[Depends(require_payables_enabled)])
 async def list_payments(response: Response, supplier_id: uuid.UUID | None = None, date_from: date | None = None,
                         date_to: date | None = None, db: AsyncSession = Depends(get_db),
                         organization_id: uuid.UUID = Depends(get_organization_id),
@@ -473,7 +480,7 @@ async def list_payments(response: Response, supplier_id: uuid.UUID | None = None
     return [_payment_out(p, nombres) for p in items]
 
 
-@router.post("/payables/payments", status_code=201)
+@router.post("/payables/payments", status_code=201, dependencies=[Depends(require_payables_enabled)])
 async def record_payment(data: str = Form(...), file: UploadFile | None = File(None), db: AsyncSession = Depends(get_db),
                          organization_id: uuid.UUID = Depends(get_organization_id),
                          current_user: User = Depends(_ap_manage)) -> dict:
@@ -486,7 +493,7 @@ async def record_payment(data: str = Form(...), file: UploadFile | None = File(N
     return _payment_out(p, {s.id: s.name})
 
 
-@router.get("/payables/payments/{payment_id}/file")
+@router.get("/payables/payments/{payment_id}/file", dependencies=[Depends(require_payables_enabled)])
 async def payment_file(payment_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                        organization_id: uuid.UUID = Depends(get_organization_id),
                        current_user: User = Depends(_ap_read)):
@@ -496,13 +503,13 @@ async def payment_file(payment_id: uuid.UUID, db: AsyncSession = Depends(get_db)
     return _file(p.file_path, p.file_mime)
 
 
-@router.get("/payables/aging")
+@router.get("/payables/aging", dependencies=[Depends(require_payables_enabled)])
 async def payables_aging(db: AsyncSession = Depends(get_db), organization_id: uuid.UUID = Depends(get_organization_id),
                          current_user: User = Depends(_ap_read)) -> dict:
     return await ap.aging(db, organization_id=organization_id)
 
 
-@router.get("/payables/export.csv")
+@router.get("/payables/export.csv", dependencies=[Depends(require_payables_enabled)])
 async def payables_export(kind: str = Query("invoices", pattern="^(invoices|payments)$"), date_from: date | None = None,
                           date_to: date | None = None, db: AsyncSession = Depends(get_db),
                           organization_id: uuid.UUID = Depends(get_organization_id),
@@ -573,7 +580,7 @@ async def profitability_report(date_from: date | None = None, date_to: date | No
 # Conciliación bancaria
 # ===========================================================================
 
-@router.post("/reconciliation/statements", status_code=201)
+@router.post("/reconciliation/statements", status_code=201, dependencies=[Depends(require_reconciliation_enabled)])
 async def import_statement(account_label: str = Form("Cuenta principal", max_length=120), file: UploadFile = File(...),
                            db: AsyncSession = Depends(get_db), organization_id: uuid.UUID = Depends(get_organization_id),
                            current_user: User = Depends(_recon)) -> dict:
@@ -586,7 +593,7 @@ async def import_statement(account_label: str = Form("Cuenta principal", max_len
                                                  account_label=account_label, filename=file.filename, text=texto)
 
 
-@router.get("/reconciliation/statements")
+@router.get("/reconciliation/statements", dependencies=[Depends(require_reconciliation_enabled)])
 async def list_statements(response: Response, db: AsyncSession = Depends(get_db),
                           organization_id: uuid.UUID = Depends(get_organization_id),
                           pag: tuple[int, int] = Depends(pagination_params),
@@ -600,7 +607,7 @@ async def list_statements(response: Response, db: AsyncSession = Depends(get_db)
              "imported_at": s.created_at.isoformat() if s.created_at else None} for s in items]
 
 
-@router.get("/reconciliation/lines")
+@router.get("/reconciliation/lines", dependencies=[Depends(require_reconciliation_enabled)])
 async def list_lines(response: Response, status: str | None = None, statement_id: uuid.UUID | None = None,
                      db: AsyncSession = Depends(get_db), organization_id: uuid.UUID = Depends(get_organization_id),
                      pag: tuple[int, int] = Depends(pagination_params),
@@ -615,14 +622,14 @@ async def list_lines(response: Response, status: str | None = None, statement_id
     return [reconciliation.line_out(l) for l in items]
 
 
-@router.get("/reconciliation/summary")
+@router.get("/reconciliation/summary", dependencies=[Depends(require_reconciliation_enabled)])
 async def reconciliation_summary(db: AsyncSession = Depends(get_db),
                                  organization_id: uuid.UUID = Depends(get_organization_id),
                                  current_user: User = Depends(_recon)) -> dict:
     return await reconciliation.summary(db, organization_id)
 
 
-@router.get("/reconciliation/lines/{line_id}/candidates")
+@router.get("/reconciliation/lines/{line_id}/candidates", dependencies=[Depends(require_reconciliation_enabled)])
 async def line_candidates(line_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                           organization_id: uuid.UUID = Depends(get_organization_id),
                           current_user: User = Depends(_recon)) -> dict:
@@ -635,7 +642,7 @@ class MatchIn(BaseModel):
     matched_id: uuid.UUID
 
 
-@router.post("/reconciliation/lines/{line_id}/match")
+@router.post("/reconciliation/lines/{line_id}/match", dependencies=[Depends(require_reconciliation_enabled)])
 async def match_line(line_id: uuid.UUID, payload: MatchIn, db: AsyncSession = Depends(get_db),
                      organization_id: uuid.UUID = Depends(get_organization_id),
                      current_user: User = Depends(_recon)) -> dict:
@@ -648,7 +655,7 @@ class IgnoreIn(BaseModel):
     notes: str = Field(min_length=1, max_length=500)
 
 
-@router.post("/reconciliation/lines/{line_id}/ignore")
+@router.post("/reconciliation/lines/{line_id}/ignore", dependencies=[Depends(require_reconciliation_enabled)])
 async def ignore_line(line_id: uuid.UUID, payload: IgnoreIn, db: AsyncSession = Depends(get_db),
                       organization_id: uuid.UUID = Depends(get_organization_id),
                       current_user: User = Depends(_recon)) -> dict:
@@ -656,7 +663,7 @@ async def ignore_line(line_id: uuid.UUID, payload: IgnoreIn, db: AsyncSession = 
         db, organization_id=organization_id, user=current_user, line_id=line_id, notes=payload.notes))
 
 
-@router.post("/reconciliation/lines/{line_id}/unmatch")
+@router.post("/reconciliation/lines/{line_id}/unmatch", dependencies=[Depends(require_reconciliation_enabled)])
 async def unmatch_line(line_id: uuid.UUID, db: AsyncSession = Depends(get_db),
                        organization_id: uuid.UUID = Depends(get_organization_id),
                        current_user: User = Depends(_recon)) -> dict:

@@ -31,7 +31,9 @@ async def _apply_incoming_job(db, job: QuickBooksSyncJob) -> None:
     if connection is None:
         raise ValueError("QuickBooks connection is not active")
     payload = job.payload
-    is_delete = isinstance(payload, dict) and str(payload.get("operation", "")).lower() == "delete"
+    # El aviso (webhook) trae `operation: Delete`; la lectura de cambios (CDC), `status: Deleted`.
+    is_delete = isinstance(payload, dict) and (str(payload.get("operation", "")).lower() == "delete"
+                                               or str(payload.get("status", "")).lower() == "deleted")
     metadata_only = isinstance(payload, dict) and set(payload) <= {"Id", "operation", "lastUpdated"}
     if job.entity_type in _REMOTE_PATHS and not is_delete and (not payload or metadata_only):
         token = await service.access_token(db, connection)
@@ -55,7 +57,7 @@ async def _apply_incoming_job(db, job: QuickBooksSyncJob) -> None:
         db.add(row)
     else:
         row.payload = payload
-    operation = (payload.get("operation") if isinstance(payload, dict) else None) or "upsert"
+    operation = "delete" if is_delete else ((payload.get("operation") if isinstance(payload, dict) else None) or "upsert")
     if str(operation).lower() == "delete":
         row.deleted_at = service._now()
     else:
@@ -148,6 +150,7 @@ async def _process_queue(limit: int = 50) -> dict:
                     "Quote": (service.sync_quote_to_qbo, "quote_id"),
                     "Project": (service.sync_project_to_qbo, "project_id"),
                     "Payment": (service.sync_payment_to_qbo, "payment_id"),
+                    "Expense": (service.sync_expense_to_qbo, "expense_id"),
                 }
                 syncer = syncers.get(job.entity_type)
                 if syncer is None:

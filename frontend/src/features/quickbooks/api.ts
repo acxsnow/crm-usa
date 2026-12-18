@@ -15,6 +15,10 @@ export interface QuickBooksStatus {
   deposit_account_id: string | null;
   default_item_id: string | null;
   equipment_item_id: string | null;
+  contractor_account_id: string | null;
+  field_expense_account_id: string | null;
+  expense_cash_account_id: string | null;
+  expense_card_account_id: string | null;
 }
 
 export interface QuickBooksConnectResponse { authorization_url: string; expires_at: string }
@@ -25,6 +29,10 @@ export interface QuickBooksMappingSettings {
   deposit_account_id: string | null;
   default_item_id: string | null;
   equipment_item_id: string | null;
+  contractor_account_id: string | null;
+  field_expense_account_id: string | null;
+  expense_cash_account_id: string | null;
+  expense_card_account_id: string | null;
 }
 export interface QuickBooksSyncLog {
   id: string;

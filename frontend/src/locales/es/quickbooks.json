@@ -17,11 +17,15 @@
     "title": "Mapeo de QuickBooks",
     "lead": "Escribe los ID seleccionados en QuickBooks Sandbox o Producción. Se aplican a las próximas sincronizaciones.",
     "income_account_id": "ID de cuenta de ingreso",
-    "expense_account_id": "ID de cuenta de gasto",
+    "expense_account_id": "ID de cuenta de materiales (Suministros y materiales - COGS: aires y materiales)",
     "tax_code_id": "ID de impuesto",
     "deposit_account_id": "ID de cuenta de depósito",
     "default_item_id": "ID de artículo de servicios (cuenta Servicios)",
     "equipment_item_id": "ID de artículo de equipos (cuenta Ventas: facturas con aire y cobros a programas)",
+    "contractor_account_id": "ID de cuenta de contratistas externos (rentabilidad de la obra)",
+    "field_expense_account_id": "ID de cuenta de gastos de campo (gasolina, comida, hotel, viáticos)",
+    "expense_cash_account_id": "ID de cuenta de donde salen los gastos pagados con dinero propio (reembolsos; tipo banco)",
+    "expense_card_account_id": "ID de cuenta de la tarjeta de crédito de la empresa",
     "save": "Guardar mapeo"
   },
   "log": {
