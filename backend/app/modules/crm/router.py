@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from sqlalchemy import select
+from sqlalchemy import String, cast, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_organization_id, require_any_permission, require_permission
@@ -35,7 +35,7 @@ from app.shared.text_search import LIKE_ESCAPE, contains_pattern
 router = APIRouter(tags=["crm"])
 
 # Los datos personales del cliente: tocarlos exige su autorización.
-PERSONAL_FIELDS = {"legal_name", "main_phone", "email", "billing_address"}
+PERSONAL_FIELDS = {"legal_name", "main_phone", "email", "billing_address", "extra_emails", "extra_phones"}
 
 
 async def _attach_consent(db: AsyncSession, customers) -> None:
@@ -92,6 +92,9 @@ async def list_customers(
         stmt = stmt.where(
             (Customer.legal_name.ilike(like, escape=LIKE_ESCAPE)) | (Customer.email.ilike(like, escape=LIKE_ESCAPE)) | (Customer.main_phone.ilike(like, escape=LIKE_ESCAPE))
             | Customer.billing_address.ilike(like, escape=LIKE_ESCAPE) | en_expediente
+            # También por los correos y teléfonos adicionales (17 dic 2026).
+            | cast(Customer.extra_emails, String).ilike(like, escape=LIKE_ESCAPE)
+            | cast(Customer.extra_phones, String).ilike(like, escape=LIKE_ESCAPE)
         )
     limit, offset = pagination
     filas = await paginate(db, stmt, limit=limit, offset=offset, response=response)
@@ -117,6 +120,8 @@ async def create_customer(
         db, organization_id=organization_id, source=privacy.SOURCE_CUSTOMER_CREATE,
         customer_id=customer.id, customer_name=customer.legal_name,
         snapshot=privacy.contact_snapshot(name=customer.legal_name, phone=customer.main_phone,
+                                          extra_phones=customer.extra_phones or None,
+                                          extra_emails=customer.extra_emails or None,
                                           email=customer.email, address=customer.billing_address),
         captured_by_user_id=current_user.id, ip_address=ip, user_agent=equipo,
     )
@@ -175,6 +180,8 @@ async def update_customer(
             db, organization_id=organization_id, source=privacy.SOURCE_CUSTOMER_UPDATE,
             customer_id=customer.id, customer_name=customer.legal_name,
             snapshot=privacy.contact_snapshot(name=customer.legal_name, phone=customer.main_phone,
+                                              extra_phones=customer.extra_phones or None,
+                                              extra_emails=customer.extra_emails or None,
                                               email=customer.email, address=customer.billing_address),
             captured_by_user_id=current_user.id, ip_address=ip, user_agent=equipo,
         )

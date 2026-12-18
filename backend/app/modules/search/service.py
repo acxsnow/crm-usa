@@ -21,7 +21,7 @@ import uuid
 from typing import Any
 from urllib.parse import quote
 
-from sqlalchemy import or_, select
+from sqlalchemy import String, cast, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_effective_permissions
@@ -98,7 +98,10 @@ async def _customers(db, org, user, perms, patron, limit):
     filas = (await db.execute(
         select(Customer).where(Customer.organization_id == org,
                                or_(_like(Customer.legal_name, patron), _like(Customer.email, patron),
-                                   _like(Customer.main_phone, patron)))
+                                   _like(Customer.main_phone, patron),
+                                   # Correos y teléfonos adicionales (17 dic 2026).
+                                   _like(cast(Customer.extra_emails, String), patron),
+                                   _like(cast(Customer.extra_phones, String), patron)))
         .order_by(Customer.legal_name).limit(limit))).scalars().all()
     return [{"id": str(c.id), "title": c.legal_name, "subtitle": _une(c.main_phone, c.email),
              "url": f"/customers/{c.id}"} for c in filas]

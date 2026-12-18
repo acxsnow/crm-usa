@@ -59,6 +59,8 @@
     "fullName": "Full name",
     "phone": "Phone",
     "email": "Email",
+    "phoneN": "Phone {{n}}",
+    "emailN": "Email {{n}}",
     "billingAddress": "Billing address",
     "notes": "Notes",
     "saving": "Saving…",

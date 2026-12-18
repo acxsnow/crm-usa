@@ -64,6 +64,10 @@ class Customer(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     )
     main_phone: Mapped[str | None] = mapped_column(String(32))
     email: Mapped[str | None] = mapped_column(String(255))
+    # Correos y teléfonos adicionales (17 dic 2026, migración 0083): hasta 3 y 2.
+    # El principal sigue arriba; los avisos y QuickBooks usan solo el principal.
+    extra_emails: Mapped[list | None] = mapped_column(JSON)
+    extra_phones: Mapped[list | None] = mapped_column(JSON)
     website: Mapped[str | None] = mapped_column(String(255))
     billing_address: Mapped[str | None] = mapped_column(String(500))
     status: Mapped[CustomerStatus] = mapped_column(

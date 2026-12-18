@@ -26,6 +26,9 @@ export interface Customer {
   customer_type: "individual" | "business";
   main_phone?: string | null;
   email?: string | null;
+  /** Correos y teléfonos adicionales (hasta 3 y 2; 17 dic 2026). */
+  extra_emails?: string[] | null;
+  extra_phones?: string[] | null;
   website?: string | null;
   billing_address?: string | null;
   status: "active" | "inactive";

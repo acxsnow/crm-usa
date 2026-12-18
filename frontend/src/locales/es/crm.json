@@ -59,6 +59,8 @@
     "fullName": "Nombre completo",
     "phone": "Teléfono",
     "email": "Correo",
+    "phoneN": "Teléfono {{n}}",
+    "emailN": "Correo {{n}}",
     "billingAddress": "Dirección de facturación",
     "notes": "Notas",
     "saving": "Guardando…",

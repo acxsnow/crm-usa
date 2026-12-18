@@ -24,6 +24,12 @@ const tipo = (v: string) => ((TIPOS as readonly string[]).includes(v) ? i18n.t(`
 const actividad = (v: string) =>
   ((ACTIVIDADES as readonly string[]).includes(v) ? i18n.t(`crm:activity.${v as (typeof ACTIVIDADES)[number]}`) : v);
 
+/** Las líneas de correo o teléfono que se llenaron, sin espacios de más. */
+const sinVacios = (valores: string[]) => valores.map((v) => v.trim()).filter(Boolean);
+/** Las adicionales guardadas, con casillas vacías hasta completar `n`. */
+const rellenar = (valores: string[] | null | undefined, n: number) =>
+  [...(valores ?? []), ...Array<string>(n).fill("")].slice(0, n);
+
 export function CustomerDetailPage() {
   const { t } = useTranslation("crm");
   const queryClient = useQueryClient();
@@ -53,14 +59,19 @@ export function CustomerDetailPage() {
     onError: (err) => setErrorBorrar(apiErrorMessage(err)),
     meta: { successMessage: t("detail.deleted") },
   });
+  // Hasta 4 correos y 3 teléfonos (pedido del cliente, 17 dic 2026): el principal y los adicionales.
   const [form, setForm] = useState({ legal_name: "", main_phone: "", email: "", billing_address: "", notes: "",
+    extra_emails: ["", "", ""], extra_phones: ["", ""],
     preferred_language: "en" as "en" | "es" });
   // La autorización de tratamiento de datos se pide al cambiar los datos
   // personales (el servidor aplica el mismo criterio: `PERSONAL_FIELDS`).
   const [autoriza, setAutoriza] = useState(false);
   const aviso = useConsentNotice();
   const updateMutation = useMutation({
-    mutationFn: () => updateCustomer(customerId!, { ...form, data_consent_accepted: autoriza }),
+    mutationFn: () => updateCustomer(customerId!, {
+      ...form, extra_emails: sinVacios(form.extra_emails), extra_phones: sinVacios(form.extra_phones),
+      data_consent_accepted: autoriza,
+    }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["customer-timeline", customerId] });
       setEditing(false);
@@ -72,11 +83,14 @@ export function CustomerDetailPage() {
 
   const { customer, cases, activities } = data;
   const PERSONALES = ["legal_name", "main_phone", "email", "billing_address"] as const;
-  const cambianPersonales = PERSONALES.some((k) => (form[k] ?? "") !== (customer[k] ?? ""));
+  const cambianPersonales = PERSONALES.some((k) => (form[k] ?? "") !== (customer[k] ?? ""))
+    || sinVacios(form.extra_emails).join("|") !== (customer.extra_emails ?? []).join("|")
+    || sinVacios(form.extra_phones).join("|") !== (customer.extra_phones ?? []).join("|");
   const alternarEdicion = () => {
     if (!editing) {
       setForm({ legal_name: customer.legal_name, main_phone: customer.main_phone ?? "", email: customer.email ?? "",
         billing_address: customer.billing_address ?? "", notes: customer.notes ?? "",
+        extra_emails: rellenar(customer.extra_emails, 3), extra_phones: rellenar(customer.extra_phones, 2),
         preferred_language: customer.preferred_language ?? "en" });
       setAutoriza(false);
     }
@@ -125,6 +139,14 @@ export function CustomerDetailPage() {
             <label>{t("detail.fullName")}<input value={form.legal_name} onChange={(e) => setForm({ ...form, legal_name: e.target.value })} required /></label>
             <label>{t("detail.phone")}<input value={form.main_phone} onChange={(e) => setForm({ ...form, main_phone: e.target.value })} /></label>
             <label>{t("detail.email")}<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+            {form.extra_phones.map((v, i) => (
+              <label key={`p${i}`}>{t("detail.phoneN", { n: i + 2 })}<input type="tel" inputMode="tel" maxLength={32} value={v}
+                onChange={(e) => setForm({ ...form, extra_phones: form.extra_phones.map((x, n) => (n === i ? e.target.value : x)) })} /></label>
+            ))}
+            {form.extra_emails.map((v, i) => (
+              <label key={`e${i}`}>{t("detail.emailN", { n: i + 2 })}<input type="email" maxLength={255} value={v}
+                onChange={(e) => setForm({ ...form, extra_emails: form.extra_emails.map((x, n) => (n === i ? e.target.value : x)) })} /></label>
+            ))}
             <label>{t("detail.billingAddress")}<input value={form.billing_address} onChange={(e) => setForm({ ...form, billing_address: e.target.value })} /></label>
             <label>{t("detail.language")}<select value={form.preferred_language} onChange={(e) => setForm({ ...form, preferred_language: e.target.value as "en" | "es" })}><option value="en">{t("detail.langEn")}</option><option value="es">{t("detail.langEs")}</option></select></label>
             <label className="wide-field">{t("detail.notes")}<textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
@@ -150,6 +172,8 @@ export function CustomerDetailPage() {
           <section className="panel ui-info-card" aria-label={t("detail.contactData")}>
             <Dato icon="phone" label={t("detail.phone")}>{customer.main_phone}</Dato>
             <Dato icon="mail" label={t("detail.email")}>{customer.email}</Dato>
+            {(customer.extra_phones ?? []).map((v, i) => <Dato key={`p${i}`} icon="phone" label={t("detail.phoneN", { n: i + 2 })}>{v}</Dato>)}
+            {(customer.extra_emails ?? []).map((v, i) => <Dato key={`e${i}`} icon="mail" label={t("detail.emailN", { n: i + 2 })}>{v}</Dato>)}
             <Dato icon="pin" label={t("detail.billingAddress")}>{customer.billing_address}</Dato>
             <Dato icon="mail" label={t("detail.language")}>{customer.preferred_language === "es" ? t("detail.langEs") : t("detail.langEn")}</Dato>
             {customer.notes && <Dato icon="note" label={t("detail.notes")}>{customer.notes}</Dato>}

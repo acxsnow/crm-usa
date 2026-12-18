@@ -1,0 +1,176 @@
+{
+ "CLIENTE-CONTACTOS-COMPUTADOR": [
+  {
+   "check": "el formulario tiene «Teléfono 2»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el formulario tiene «Teléfono 3»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el formulario tiene «Correo 2»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el formulario tiene «Correo 3»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el formulario tiene «Correo 4»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "no hay un quinto correo ni un cuarto teléfono",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin cambios no pide autorización",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el cambio pide la autorización de datos",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin autorización no deja guardar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "quedan guardados en el servidor (sin la casilla vacía)",
+   "ok": true,
+   "dato": "(['oficina.pc@ejemplo.com', 'esposa@ejemplo.com'], ['(818) 555-0121', '(818) 555-0199'])"
+  },
+  {
+   "check": "el resumen muestra los correos adicionales",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el resumen muestra los teléfonos adicionales",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el resumen numera «Correo 3» y «Teléfono 3»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "un correo inválido no se guarda",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el directorio lo encuentra por un correo adicional",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el directorio lo encuentra por un teléfono adicional",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde horizontal en la ficha",
+   "ok": true,
+   "dato": "0"
+  }
+ ],
+ "CLIENTE-CONTACTOS-CELULAR": [
+  {
+   "check": "el formulario tiene «Teléfono 2»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el formulario tiene «Teléfono 3»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el formulario tiene «Correo 2»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el formulario tiene «Correo 3»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el formulario tiene «Correo 4»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "no hay un quinto correo ni un cuarto teléfono",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin cambios no pide autorización",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el cambio pide la autorización de datos",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin autorización no deja guardar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "quedan guardados en el servidor (sin la casilla vacía)",
+   "ok": true,
+   "dato": "(['oficina.cel@ejemplo.com', 'esposa@ejemplo.com'], ['(818) 555-0131', '(818) 555-0199'])"
+  },
+  {
+   "check": "el resumen muestra los correos adicionales",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el resumen muestra los teléfonos adicionales",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el resumen numera «Correo 3» y «Teléfono 3»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "un correo inválido no se guarda",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el directorio lo encuentra por un correo adicional",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el directorio lo encuentra por un teléfono adicional",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde horizontal en la ficha",
+   "ok": true,
+   "dato": "0"
+  }
+ ]
+}
