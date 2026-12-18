@@ -93,3 +93,40 @@ async def test_a_new_org_already_has_them_and_gets_no_empty_version(db, seeded_o
     assert await client_adjustments.apply(db, organization_id=org_id) == []
     version, _ = await _claves(db, org_id, "TECH_CLEAN_CA")
     assert version.version == "1"
+
+
+async def test_el_1099_llega_a_los_programas_de_california_y_pide_el_documento(db, seeded_org):
+    """17 dic 2026: el 1099 prueba los ingresos como el 1040 y el W-2. Una
+    organización que ya tenía los ajustes del 11 nov recibe solo eso."""
+    org_id = seeded_org["org"].id
+    await service.install_defaults(db, organization_id=org_id)
+    # Como estaba en producción: sin la opción y sin 1099 en la condición del documento.
+    campos = {f.key: f for f in await service.list_fields(db, organization_id=org_id)}
+    campos["eligibility.programs_tech"].options = [o for o in campos["eligibility.programs_tech"].options
+                                                   if o["value"] != "form_1099"]
+    programas = (await db.execute(select(Program).where(Program.organization_id == org_id))).scalars().all()
+    california = sorted(p.code for p in programas if p.code in client_adjustments.CALIFORNIA)
+    for code in california:
+        version, _ = await _claves(db, org_id, code)
+        for fase in await service.phases_of(db, version.id):
+            for paso in fase.steps:
+                for c in paso.fields:
+                    if c.field_id == campos["eligibility.benefit_document"].id:
+                        c.condition = {**c.condition, "in": [v for v in c.condition["in"] if v != "form_1099"]}
+    await db.commit()
+    antes = {code: (await _claves(db, org_id, code))[0].version for code in california}
+
+    assert sorted(await client_adjustments.apply(db, organization_id=org_id)) == california
+
+    opciones = [o["value"] for o in (await db.execute(select(FieldDefinition).where(
+        FieldDefinition.organization_id == org_id, FieldDefinition.key == "eligibility.programs_tech"))
+    ).scalar_one().options]
+    assert opciones.index("form_1099") == opciones.index("none") - 1, "va antes de «Ninguno»"
+    for code in california:
+        version, claves = await _claves(db, org_id, code)
+        assert int(version.version) == int(antes[code]) + 1
+        assert "form_1099" in claves["eligibility.benefit_document"]["condition"]["in"]
+    # Arizona no usa esa lista: no cambia.
+    _, az = await _claves(db, org_id, "AZ_EFFICIENCY")
+    assert "eligibility.benefit_document" not in az or "form_1099" not in str(az["eligibility.benefit_document"])
+    assert await client_adjustments.apply(db, organization_id=org_id) == []

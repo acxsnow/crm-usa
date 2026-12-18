@@ -75,12 +75,12 @@ CATALOG: list[tuple] = [
                        "other_government_nonprofit=Programa gubernamental o sin ánimo de lucro acreditado",
                        "none=Ninguno de los anteriores")}),
     # Los programas de California comparten esta lista. 1040, W-2 y talones de
-    # cheque prueban los ingresos (cliente, 11 nov 2026).
+    # cheque prueban los ingresos (cliente, 11 nov 2026); el 1099 también (17 dic 2026).
     ("eligibility.programs_tech", "Programas de beneficio del hogar (California)", "multi_select", "Elegibilidad",
      {"sensitive": True, "validation": {"exclusive": ["none"]},
       "options": _opts("care=CARE", "fera=FERA", "medi_cal=Medi-Cal", "calfresh=CalFresh (SNAP)", "wic=WIC",
                        "calworks=CalWORKS", "ssi=SSI", "tax_1040=Taxes (1040)", "w2=W-2",
-                       "pay_stubs=Talones de cheque", "none=Ninguno")}),
+                       "pay_stubs=Talones de cheque", "form_1099=1099", "none=Ninguno")}),
     ("eligibility.other_program", "Otro programa o documento aceptado", "text", "Elegibilidad", {}),
     ("eligibility.benefit_document", "Documento que demuestra el beneficio", "document", "Elegibilidad",
      {"sensitive": True}),
@@ -180,8 +180,10 @@ _AUTH_END = [
     ]),
 ]
 
-# Lo que prueba el beneficio o los ingresos con un documento (11 nov 2026: 1040, W-2 y talones).
-CA_CON_DOCUMENTO = ["care", "fera", "medi_cal", "calfresh", "wic", "calworks", "ssi", "tax_1040", "w2", "pay_stubs"]
+# Lo que prueba el beneficio o los ingresos con un documento (11 nov 2026: 1040, W-2 y talones;
+# 17 dic 2026: 1099).
+CA_CON_DOCUMENTO = ["care", "fera", "medi_cal", "calfresh", "wic", "calworks", "ssi", "tax_1040", "w2", "pay_stubs",
+                    "form_1099"]
 
 
 def _california_steps() -> list:

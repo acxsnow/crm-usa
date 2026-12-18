@@ -23,6 +23,10 @@ una nueva si falta algo. Si el programa tiene un borrador abierto, no se toca
 - «Multifamiliar» en vez de «Condominio».
 - 1040, W-2 y talones de cheque como prueba de ingresos en California.
 - Calefacción (lo que calienta la casa en invierno) en la auditoría técnica.
+
+17 dic 2026:
+- 1099 como prueba de ingresos en California, que también pide el documento
+  que demuestra el beneficio (`CA_CON_DOCUMENTO`).
 """
 from datetime import datetime, timezone
 
@@ -85,7 +89,8 @@ async def _options(db: AsyncSession, organization_id, campos: dict) -> None:
     _relabel(campos.get("home.residence_type"), {"condominium": "Multifamiliar"})
     elegibilidad = campos.get("eligibility.programs_tech")
     _add_options(elegibilidad, [{"value": "tax_1040", "label": "Taxes (1040)"}, {"value": "w2", "label": "W-2"},
-                                {"value": "pay_stubs", "label": "Talones de cheque"}], antes_de="none")
+                                {"value": "pay_stubs", "label": "Talones de cheque"},
+                                {"value": "form_1099", "label": "1099"}], antes_de="none")
     if elegibilidad is not None and elegibilidad.label == "Programas de beneficio del hogar (TECH Clean)":
         elegibilidad.label = "Programas de beneficio del hogar (California)"
 

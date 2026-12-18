@@ -316,6 +316,7 @@ add(
   li("Se llena paso por paso con **Guardar y seguir**. Lo que no se guarda no cuenta."),
   li("Los campos aparecen o desaparecen según las respuestas (por ejemplo, **Título o decal de la casa móvil** solo para casa móvil: basta uno de los dos). Los números no aceptan letras ni valores por encima del máximo."),
   li("El correo del cliente es opcional, y en TECH Clean California también la foto del documento de identidad. El diagnóstico de viabilidad eléctrica no lo hace el vendedor: lo hace el técnico en la **inspección eléctrica** (ver 8.4). En **Uso interno**, el resultado preliminar es «Completo» o «Pendiente de algo»."),
+  li("En **Elegibilidad** de los programas de California, además de los programas de beneficio (CARE, FERA, Medi-Cal…), los ingresos se prueban con **Taxes (1040)**, **W-2**, **Talones de cheque** o **1099**; con cualquiera de ellos se pide subir el **documento que demuestra el beneficio**."),
   li("Las fotos (identificación, panel o subpanel, título o decal…) se toman con la cámara o se suben del celular, con GPS y fecha."),
   h2("7.4 Términos y firma"),
   ...fig("formulario"),

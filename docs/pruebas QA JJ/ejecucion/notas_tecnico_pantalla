@@ -1,0 +1,96 @@
+{
+ "NOTAS-TECNICO-COMPUTADOR": [
+  {
+   "check": "admin: puede escribir las notas internas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "admin: dice que son privadas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "admin: quedan guardadas",
+   "ok": true,
+   "dato": "Perro bravo en el patio; llamar antes de llegar (admin 1797573104)"
+  },
+  {
+   "check": "adm: puede escribir las notas internas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "adm: dice que son privadas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "adm: quedan guardadas",
+   "ok": true,
+   "dato": "Perro bravo en el patio; llamar antes de llegar (adm 1797573124)"
+  },
+  {
+   "check": "el técnico de la obra ve las notas",
+   "ok": true,
+   "dato": "Perro bravo en el patio; llamar antes de llegar (adm 1797573124)"
+  },
+  {
+   "check": "sin desborde horizontal",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "el vendedor no ve la obra (ni sus notas)",
+   "ok": true,
+   "dato": "403"
+  }
+ ],
+ "NOTAS-TECNICO-CELULAR": [
+  {
+   "check": "admin: puede escribir las notas internas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "admin: dice que son privadas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "admin: quedan guardadas",
+   "ok": true,
+   "dato": "Perro bravo en el patio; llamar antes de llegar (admin 1797573163)"
+  },
+  {
+   "check": "adm: puede escribir las notas internas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "adm: dice que son privadas",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "adm: quedan guardadas",
+   "ok": true,
+   "dato": "Perro bravo en el patio; llamar antes de llegar (adm 1797573180)"
+  },
+  {
+   "check": "el técnico de la obra ve las notas",
+   "ok": true,
+   "dato": "Perro bravo en el patio; llamar antes de llegar (adm 1797573180)"
+  },
+  {
+   "check": "sin desborde horizontal",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "el vendedor no ve la obra (ni sus notas)",
+   "ok": true,
+   "dato": "403"
+  }
+ ]
+}
