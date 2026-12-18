@@ -81,3 +81,4 @@
 .electrical-file-thumb { width: 92px; height: 92px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface-muted); display: block; }
 .electrical-file-thumb.is-loading { background: var(--surface-muted); }
 .electrical-file-pdf { display: grid; place-items: center; width: 92px; height: 92px; border-radius: var(--radius-sm); border: 1px solid var(--line); font-size: 0.72rem; text-align: center; padding: 4px; word-break: break-word; }
+.electrical-file .file-name { max-width: 150px; font-size: 0.75rem; }

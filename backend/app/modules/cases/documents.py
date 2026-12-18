@@ -16,7 +16,7 @@ expediente hasta que lo reemplacen (guarda `guard_documents_reviewed`).
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.cases import intake
@@ -80,7 +80,8 @@ async def list_documents(db: AsyncSession, case: Case, user=None) -> list[dict]:
             paso, etiqueta = t("Documentos adicionales"), f.label or t("Documento")
         salida.append({
             "id": str(f.id), "field_key": f.field_key, "step_title": paso, "label": etiqueta,
-            "original_filename": f.original_filename, "mime_type": f.mime_type, "size_bytes": f.size_bytes,
+            "original_filename": f.original_filename, "display_name": f.label,
+            "mime_type": f.mime_type, "size_bytes": f.size_bytes,
             "watermarked": f.watermarked, "latitude": f.latitude, "longitude": f.longitude,
             "captured_at": f.captured_at.isoformat() if f.captured_at else None,
             "uploaded_at": f.created_at.isoformat() if f.created_at else None,
@@ -89,6 +90,96 @@ async def list_documents(db: AsyncSession, case: Case, user=None) -> list[dict]:
             "reviewed_at": f.reviewed_at.isoformat() if f.reviewed_at else None,
         })
     return salida
+
+
+# ---------------------------------------------------------------------------
+# Todos los archivos del expediente y su nombre visible (pedido del cliente,
+# 16 dic 2026: renombrar cada adjunto y verlos juntos, como en CompanyCam)
+# ---------------------------------------------------------------------------
+
+def _answer_file_ids(respuestas: dict) -> set[uuid.UUID]:
+    """Ids de archivo en las respuestas vigentes: los campos de un archivo
+    guardan un id y los de varios, una lista. (`current_files` solo mira los de
+    un archivo; no se cambia aquí porque de esa lista dependen la cola «Por
+    revisar» y la guarda de aprobación.)"""
+    ids: set[uuid.UUID] = set()
+    for valor in respuestas.values():
+        for v in (valor if isinstance(valor, list) else [valor]):
+            if isinstance(v, str):
+                try:
+                    ids.add(uuid.UUID(v))
+                except ValueError:
+                    pass
+    return ids
+
+
+async def files_page(db: AsyncSession, case: Case, user, *, kind: str | None, q: str | None,
+                     limit: int, offset: int) -> tuple[list[dict], int]:
+    """Una página de los archivos vigentes del expediente (los de cada campo
+    del formulario, los adicionales y los importados de CompanyCam), con su
+    sección y su nombre visible. Paginada y filtrada en la base. Quien no ve
+    los archivos sensibles (p. ej. el ID) no los recibe."""
+    from app.shared.files.display_name import kind_filter, name_filter
+
+    respuestas, _ = await intake.current_answers(db, case)
+    filtros = [
+        CaseFile.case_id == case.id, CaseFile.organization_id == case.organization_id,
+        or_(CaseFile.field_key.like(intake.IMPORTED_KEY_LIKE, escape="\\"),
+            CaseFile.field_key == EXTRA_DOCUMENT_KEY,
+            CaseFile.id.in_(_answer_file_ids(respuestas) or {uuid.UUID(int=0)})),
+        kind_filter(CaseFile.mime_type, kind),
+        name_filter(CaseFile.label, CaseFile.original_filename, q),
+    ]
+    if not intake.sees_sensitive_files(user, case):
+        sensibles = await intake.sensitive_keys(db, case)
+        if sensibles:
+            filtros.append(CaseFile.field_key.not_in(sensibles))
+    total = (await db.execute(select(func.count(CaseFile.id)).where(*filtros))).scalar_one()
+    archivos = (await db.execute(select(CaseFile).where(*filtros)
+                                 .order_by(CaseFile.created_at.desc(), CaseFile.id)
+                                 .limit(limit).offset(offset))).scalars().all()
+    etiquetas = await _labels(db, case) if archivos else {}
+    salida = []
+    for f in archivos:
+        if f.field_key.startswith("companycam_"):
+            origen, seccion = "companycam", "CompanyCam"
+        elif f.field_key == EXTRA_DOCUMENT_KEY:
+            origen, seccion = "extra", t("Documentos adicionales")
+        else:
+            paso, etiqueta = etiquetas.get(f.field_key, ("", f.field_key))
+            origen, seccion = "form", f"{paso} · {etiqueta}" if paso else etiqueta
+        salida.append({
+            "id": str(f.id), "case_id": str(case.id), "field_key": f.field_key, "source": origen,
+            "section": seccion, "display_name": f.label, "original_filename": f.original_filename,
+            "mime_type": f.mime_type, "size_bytes": f.size_bytes, "review_status": f.review_status,
+            "captured_at": f.captured_at.isoformat() if f.captured_at else None,
+            "uploaded_at": f.created_at.isoformat() if f.created_at else None,
+        })
+    return salida, total
+
+
+async def rename_file(db: AsyncSession, *, organization_id, user, file_id: uuid.UUID,
+                      display_name: str | None) -> CaseFile:
+    """Cambia el nombre que se ve de un archivo del expediente (`label`). No
+    toca el archivo, su campo ni su revisión. Vacío vuelve al nombre original,
+    salvo en un documento adicional, que siempre lleva nombre."""
+    from app.shared.files.display_name import clean_display_name
+
+    f = await intake.get_file(db, organization_id=organization_id, user=user, file_id=file_id)
+    nuevo = clean_display_name(display_name)
+    if nuevo is None and f.field_key == EXTRA_DOCUMENT_KEY:
+        raise InvalidInputError("Ponle nombre al documento (por ejemplo «Factura de luz»).",
+                                code="document_label_required")
+    if nuevo != f.label:
+        antes = f.label
+        f.label = nuevo
+        await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
+                                 action="cases.file_renamed", entity_type="case_file", entity_id=str(f.id),
+                                 before_data={"display_name": antes, "original_filename": f.original_filename},
+                                 after_data={"display_name": nuevo})
+        await db.commit()
+        await db.refresh(f)
+    return f
 
 
 async def review(db: AsyncSession, *, organization_id, user, file_id: uuid.UUID, status: str,

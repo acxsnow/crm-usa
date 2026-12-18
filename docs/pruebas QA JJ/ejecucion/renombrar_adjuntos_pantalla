@@ -1,0 +1,176 @@
+{
+ "RENOMBRAR-ADJUNTOS-COMPUTADOR": [
+  {
+   "check": "se sube el PDF de prueba",
+   "ok": true,
+   "dato": "{\"id\":\"e6a8547c-d6b1-45a9-8f6d-44651e4d46ca\",\"project_id\":\"ccd3ccb2-a5df-4a11-9446-fc9499207b53\",\"task_id\":null,\"checklist_item_id\":null,\"category\":\"other_document\",\"original_filename\":\"HCD_MH_527_pru"
+  },
+  {
+   "check": "la vista «Archivos» va cerrada al entrar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "pestañas Documentos, Fotos y Del expediente con su total",
+   "ok": true,
+   "dato": "['Documentos (11)', 'Fotos y videos (13)', 'Del expediente (8)']"
+  },
+  {
+   "check": "la búsqueda encuentra el PDF por su nombre original",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "el lápiz abre el campo con el nombre actual",
+   "ok": true,
+   "dato": "HCD_MH_527_prueba_computador_1797565587.pdf"
+  },
+  {
+   "check": "aparece el aviso «Nombre actualizado»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "se guarda el nombre nuevo",
+   "ok": true,
+   "dato": "Permiso Langdon computador 1797565587"
+  },
+  {
+   "check": "la categoría y el archivo original no cambian",
+   "ok": true,
+   "dato": "{'id': 'e6a8547c-d6b1-45a9-8f6d-44651e4d46ca', 'project_id': 'ccd3ccb2-a5df-4a11-9446-fc9499207b53', 'task_id': None, 'checklist_item_id': None, 'category': 'other_document', 'original_filename': 'HCD_MH_527_prueba_computador_1797565587.pdf', 'display_name': 'Permiso Langdon computador 1797565587', "
+  },
+  {
+   "check": "la búsqueda encuentra el nombre nuevo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la tarjeta del paso «Evidencias» muestra el nombre nuevo",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "la pestaña «Del expediente» carga (archivos o aviso de vacío)",
+   "ok": true,
+   "dato": "8 filas"
+  },
+  {
+   "check": "se sube el PDF a la inspección eléctrica",
+   "ok": true,
+   "dato": "{\"id\":\"032b902f-d501-49ad-9649-f2d08b352f59\",\"inspection_id\":\"9d75f766-91f3-4138-a1f6-2d4d3016aafe\",\"original_filename\":\"panel_computador_1797565587.pdf\",\"display_name\":null,\"mime_type\":\"application/p"
+  },
+  {
+   "check": "la inspección eléctrica guarda el nombre nuevo",
+   "ok": true,
+   "dato": "Panel 70 A computador"
+  },
+  {
+   "check": "la lista de adjuntos de la inspección viene paginada",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la tarjeta muestra el nombre nuevo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde horizontal",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "RENOMBRAR-ADJUNTOS-CELULAR": [
+  {
+   "check": "se sube el PDF de prueba",
+   "ok": true,
+   "dato": "{\"id\":\"c8b77886-1c30-498b-b87c-7ae10078eb9c\",\"project_id\":\"ccd3ccb2-a5df-4a11-9446-fc9499207b53\",\"task_id\":null,\"checklist_item_id\":null,\"category\":\"other_document\",\"original_filename\":\"HCD_MH_527_pru"
+  },
+  {
+   "check": "la vista «Archivos» va cerrada al entrar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "pestañas Documentos, Fotos y Del expediente con su total",
+   "ok": true,
+   "dato": "['Documentos (12)', 'Fotos y videos (13)', 'Del expediente (8)']"
+  },
+  {
+   "check": "la búsqueda encuentra el PDF por su nombre original",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "el lápiz abre el campo con el nombre actual",
+   "ok": true,
+   "dato": "HCD_MH_527_prueba_celular_1797565631.pdf"
+  },
+  {
+   "check": "aparece el aviso «Nombre actualizado»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "se guarda el nombre nuevo",
+   "ok": true,
+   "dato": "Permiso Langdon celular 1797565631"
+  },
+  {
+   "check": "la categoría y el archivo original no cambian",
+   "ok": true,
+   "dato": "{'id': 'c8b77886-1c30-498b-b87c-7ae10078eb9c', 'project_id': 'ccd3ccb2-a5df-4a11-9446-fc9499207b53', 'task_id': None, 'checklist_item_id': None, 'category': 'other_document', 'original_filename': 'HCD_MH_527_prueba_celular_1797565631.pdf', 'display_name': 'Permiso Langdon celular 1797565631', 'mime_"
+  },
+  {
+   "check": "la búsqueda encuentra el nombre nuevo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la tarjeta del paso «Evidencias» muestra el nombre nuevo",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "la pestaña «Del expediente» carga (archivos o aviso de vacío)",
+   "ok": true,
+   "dato": "8 filas"
+  },
+  {
+   "check": "se sube el PDF a la inspección eléctrica",
+   "ok": true,
+   "dato": "{\"id\":\"a4454bc9-2a36-4c57-bee5-c34f7763af42\",\"inspection_id\":\"fde6873e-0d24-4f36-ae71-f6aaee5e514f\",\"original_filename\":\"panel_celular_1797565631.pdf\",\"display_name\":null,\"mime_type\":\"application/pdf\""
+  },
+  {
+   "check": "la inspección eléctrica guarda el nombre nuevo",
+   "ok": true,
+   "dato": "Panel 70 A celular"
+  },
+  {
+   "check": "la lista de adjuntos de la inspección viene paginada",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la tarjeta muestra el nombre nuevo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde horizontal",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ]
+}

@@ -1635,6 +1635,7 @@
   "La inspección está cancelada; no se tocan sus evidencias.": "The inspection is canceled; its evidence cannot be changed.",
   "La inspección está cancelada; ya no se adjunta nada.": "The inspection is canceled; nothing else can be attached.",
   "Las evidencias las borra el técnico de la inspección.": "Only the inspection technician can delete evidence.",
+  "Las evidencias las renombra el técnico de la inspección.": "Only the inspection technician can rename evidence.",
   "Las evidencias las sube el técnico de la inspección.": "Only the inspection technician can upload evidence.",
   "Solo una inspección agendada admite cambio de técnico.": "Only a scheduled inspection can change technician.",
   "Tipo de archivo no permitido: {tipo}. Aceptados: fotos (JPEG, PNG, WEBP, HEIC) y PDF.": "File type not allowed: {tipo}. Accepted: photos (JPEG, PNG, WEBP, HEIC) and PDF.",

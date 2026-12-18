@@ -171,6 +171,8 @@ export interface Evidence {
   checklist_item_id?: string | null;
   category: EvidenceCategory;
   original_filename?: string | null;
+  /** Nombre puesto en la app (vacío: el original). */
+  display_name?: string | null;
   mime_type?: string | null;
   size_bytes?: number | null;
   latitude?: number | null;

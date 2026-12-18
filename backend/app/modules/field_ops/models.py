@@ -351,6 +351,9 @@ class Evidence(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     category: Mapped[str] = mapped_column(String(40), default="additional_photo", nullable=False)
     file_path: Mapped[str] = mapped_column(String(500), nullable=False)  # storage-relative path
     original_filename: Mapped[str | None] = mapped_column(String(255))
+    # Nombre que le pone el usuario en la app (migración 0081). Vacío: se
+    # muestra el original. Solo cambia lo que se ve, nunca el archivo.
+    display_name: Mapped[str | None] = mapped_column(String(255))
     mime_type: Mapped[str | None] = mapped_column(String(100))
     size_bytes: Mapped[int | None] = mapped_column(Integer)
     latitude: Mapped[float | None] = mapped_column(Float)
@@ -613,6 +616,9 @@ class ElectricalInspectionFile(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base
         GUID(), ForeignKey("electrical_inspections.id", ondelete="CASCADE"), nullable=False, index=True)
     file_path: Mapped[str] = mapped_column(String(500), nullable=False)
     original_filename: Mapped[str | None] = mapped_column(String(255))
+    # Nombre que le pone el usuario en la app (migración 0081). Vacío: se
+    # muestra el original. Solo cambia lo que se ve, nunca el archivo.
+    display_name: Mapped[str | None] = mapped_column(String(255))
     mime_type: Mapped[str | None] = mapped_column(String(100))
     size_bytes: Mapped[int | None] = mapped_column(Integer)
     latitude: Mapped[float | None] = mapped_column(Float)

@@ -8,6 +8,7 @@ import {
   getProjectChecklist,
 } from "./api";
 import { ProjectEvidencePanel } from "./components/ProjectEvidencePanel";
+import { ProjectFilesView } from "./components/ProjectFilesView";
 import { ProjectTaskBoard } from "./components/ProjectTaskBoard";
 import { SignaturesPanel } from "./components/SignaturesPanel";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -253,6 +254,8 @@ export function ProjectDetailPage() {
         </header>
 
         <ProjectMiniMap projectId={project.id} />
+
+        <ProjectFilesView projectId={project.id} caseId={project.case_id} />
 
         <ProjectCollect projectId={project.id} />
 

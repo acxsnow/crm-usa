@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,6 +23,7 @@ from app.modules.field_ops.schemas import (
 )
 from app.modules.users.models import User
 from app.shared.errors import NotFoundError
+from app.shared.files.display_name import DisplayNameIn, clean_display_name, kind_filter, name_filter
 from app.shared.files.storage import absolute_path
 from app.shared.pagination import paginate, pagination_params
 
@@ -34,9 +36,18 @@ async def list_project_evidence(
     organization_id: uuid.UUID = Depends(get_organization_id),
     current_user: User = Depends(require_any_permission("evidence.read_all", "evidence.read_assigned")),
     pagination: tuple[int, int] = Depends(pagination_params),
+    kind: Literal["photo", "document"] | None = Query(None),
+    q: str | None = Query(None, max_length=120),
 ):
+    """Archivos de la obra, paginados. `kind` separa fotos y videos de
+    documentos y `q` busca por nombre (la vista «Archivos»); sin ellos, todos,
+    como antes."""
     await get_visible_project(db, organization_id=organization_id, user=current_user, project_id=project_id)
-    stmt = select(Evidence).where(Evidence.project_id == project_id, Evidence.deleted_at.is_(None)).order_by(Evidence.created_at.desc())
+    stmt = (select(Evidence)
+            .where(Evidence.project_id == project_id, Evidence.deleted_at.is_(None),
+                   kind_filter(Evidence.mime_type, kind),
+                   name_filter(Evidence.display_name, Evidence.original_filename, q))
+            .order_by(Evidence.created_at.desc(), Evidence.id))
     limit, offset = pagination
     return await paginate(db, stmt, limit=limit, offset=offset, response=response)
 
@@ -85,6 +96,44 @@ async def download_evidence_file(
     # Antes bastaba con conocer el id para bajar la foto de otra obra (D-013).
     await get_visible_project(db, organization_id=organization_id, user=current_user, project_id=evidence.project_id)
     return FileResponse(str(absolute_path(evidence.file_path)), media_type=evidence.mime_type or "application/octet-stream")
+
+
+@router.patch("/evidence/{evidence_id}", response_model=EvidenceResponse)
+async def rename_evidence(
+    evidence_id: uuid.UUID, payload: DisplayNameIn, db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_any_permission("evidence.create", "permits.manage", "projects.update")),
+):
+    """Cambia el nombre que se ve de un archivo de la obra (pedido del cliente,
+    16 dic 2026). Renombra quien sube archivos a esa obra: la oficina
+    (Administración sube los del permiso con `permits.manage` y edita la obra
+    con `projects.update`) o el técnico que la trabaja. No toca el archivo, su
+    categoría ni lo que depende de ella; vacío vuelve al original."""
+    from app.api.deps import get_effective_permissions
+    from app.modules.field_ops.access import ensure_can_work
+    from app.shared.audit import record_audit_event
+
+    evidence = (await db.execute(select(Evidence).where(
+        Evidence.id == evidence_id, Evidence.organization_id == organization_id))).scalar_one_or_none()
+    if not evidence or evidence.deleted_at:
+        raise NotFoundError("La evidencia no existe.", code="evidence_not_found")
+    project = await get_visible_project(db, organization_id=organization_id, user=current_user,
+                                        project_id=evidence.project_id)
+    if not get_effective_permissions(current_user) & {"permits.manage", "projects.update"}:
+        ensure_can_work(project, current_user)
+    nuevo = clean_display_name(payload.display_name)
+    if nuevo != evidence.display_name:
+        antes = evidence.display_name
+        evidence.display_name = nuevo
+        await record_audit_event(
+            db, organization_id=organization_id, actor_user_id=current_user.id,
+            action="evidence.renamed", entity_type="Evidence", entity_id=str(evidence.id),
+            before_data={"display_name": antes, "original_filename": evidence.original_filename},
+            after_data={"display_name": nuevo},
+        )
+        await db.commit()
+        await db.refresh(evidence)
+    return evidence
 
 
 @router.delete("/evidence/{evidence_id}", status_code=204)

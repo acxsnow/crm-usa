@@ -4559,3 +4559,37 @@ button.stock-kpi-btn { font: inherit; color: inherit; text-align: left; cursor: 
 button.stock-kpi-btn.is-active { outline: 2px solid var(--red); outline-offset: 1px; }
 .acta-btn.is-over,
 .acta-link.is-over { outline: 2px dashed var(--red); outline-offset: 2px; }
+
+/* Nombre editable de un adjunto (pedido del cliente, 16 dic 2026): lápiz → campo → ✓ / ✗. */
+.file-name { display: flex; align-items: center; gap: 0.25rem; min-width: 0; }
+.file-name .file-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-name-edit { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0;
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-soft); cursor: pointer; }
+.file-name-edit:hover, .file-name-edit:focus-visible { background: var(--line); color: var(--ink); }
+.file-name.is-editing { flex-wrap: wrap; }
+.file-name.is-editing input { flex: 1 1 8rem; min-width: 0; font-size: 16px; padding: 0.3rem 0.5rem; }
+.file-name-ok, .file-name-cancel { flex: none; width: 32px; height: 32px; border: 1px solid var(--line);
+  border-radius: var(--radius-sm); background: #fff; cursor: pointer; font-weight: 700; }
+.file-name-ok { color: #fff; background: var(--red); border-color: var(--red); }
+.file-name-hint { flex-basis: 100%; font-size: 0.7rem; color: var(--ink-soft); white-space: normal; }
+.file-name-hint.is-error { color: var(--red); }
+.annex-thumb figcaption .file-name strong { font-size: 0.8rem; }
+
+/* Vista «Archivos» de la obra: pestañas, búsqueda y lista de documentos. */
+.files-view > summary { cursor: pointer; list-style: none; }
+.files-view > summary::-webkit-details-marker { display: none; }
+.files-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0; }
+.files-tabs button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 0.35rem 0.8rem;
+  font: inherit; font-size: 0.85rem; cursor: pointer; }
+.files-tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.files-search { width: 100%; max-width: 22rem; margin-bottom: 0.75rem; font-size: 16px; }
+.files-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius); }
+.files-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; align-items: center;
+  padding: 0.6rem 0.75rem; border-top: 1px solid var(--line); }
+.files-row:first-child { border-top: 0; }
+.files-row-meta { grid-column: 1; font-size: 0.75rem; color: var(--ink-soft); }
+.files-row-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: 0.35rem; }
+@media (max-width: 600px) {
+  .files-row { grid-template-columns: minmax(0, 1fr); }
+  .files-row-actions { grid-column: 1; grid-row: auto; }
+}

@@ -4,6 +4,7 @@ El tablero va en `/case-board` y no en `/cases/board`: el router de
 expedientes se registra antes y tomaría "board" como un `case_id`."""
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -18,6 +19,7 @@ from app.modules.cases.models import VISIT_RESULTS
 from app.modules.cases.router import _to_response
 from app.modules.cases.schemas import CaseResponse
 from app.modules.users.models import User
+from app.shared.files.display_name import DisplayNameIn
 from app.shared.files.storage import absolute_path
 from app.shared.pagination import paginate_list, pagination_params
 
@@ -30,6 +32,8 @@ _submit = require_permission("cases.submit")
 _review = require_permission("cases.review")
 _doc_review = require_permission("documents.review")
 _doc_manage = require_permission("documents.manage")
+# Renombra un archivo quien puede subirlo: el vendedor (el suyo) o Administración.
+_rename = require_any_permission("cases.create", "cases.review", "documents.manage")
 
 
 class VisitIn(BaseModel):
@@ -250,7 +254,7 @@ async def upload_file(case_id: uuid.UUID, field_key: str = Form(...), file: Uplo
                                  field_key=field_key, filename=file.filename, content_type=file.content_type,
                                  data=data, latitude=latitude, longitude=longitude, captured_at=captured_at)
     return {"id": str(f.id), "field_key": f.field_key, "original_filename": f.original_filename,
-            "mime_type": f.mime_type, "watermarked": f.watermarked}
+            "display_name": f.label, "mime_type": f.mime_type, "watermarked": f.watermarked}
 
 
 @router.delete("/cases/{case_id}/files/{file_id}", status_code=204)
@@ -270,7 +274,42 @@ async def attach_imported_file(case_id: uuid.UUID, file_id: uuid.UUID, payload: 
     f = await intake.attach_imported_file(db, organization_id=organization_id, user=current_user,
                                           case_id=case_id, file_id=file_id, field_key=payload.field_key)
     return {"id": str(f.id), "field_key": f.field_key, "original_filename": f.original_filename,
-            "mime_type": f.mime_type, "watermarked": f.watermarked}
+            "display_name": f.label, "mime_type": f.mime_type, "watermarked": f.watermarked}
+
+
+@router.get("/cases/{case_id}/files")
+async def case_files(case_id: uuid.UUID, response: Response,
+                     kind: Literal["photo", "document"] | None = Query(None),
+                     q: str | None = Query(None, max_length=120),
+                     pagination: tuple[int, int] = Depends(pagination_params),
+                     db: AsyncSession = Depends(get_db),
+                     organization_id: uuid.UUID = Depends(get_organization_id),
+                     current_user: User = Depends(_read)) -> list[dict]:
+    """Archivos vigentes del expediente (formulario, adicionales e importados),
+    paginados en la base (total en X-Total-Count). `kind` separa fotos de
+    documentos y `q` busca por nombre."""
+    from app.modules.cases import documents
+
+    case = await intake._get_case(db, organization_id, case_id)
+    intake._require_owner(current_user, case)
+    limit, offset = pagination
+    filas, total = await documents.files_page(db, case, current_user, kind=kind, q=q, limit=limit, offset=offset)
+    response.headers["X-Total-Count"] = str(total)
+    return filas
+
+
+@router.patch("/case-files/{file_id}")
+async def rename_case_file(file_id: uuid.UUID, payload: DisplayNameIn, db: AsyncSession = Depends(get_db),
+                           organization_id: uuid.UUID = Depends(get_organization_id),
+                           current_user: User = Depends(_rename)) -> dict:
+    """Cambia el nombre que se ve de un archivo del expediente (pedido del
+    cliente, 16 dic 2026). Vacío vuelve al nombre original."""
+    from app.modules.cases import documents
+
+    f = await documents.rename_file(db, organization_id=organization_id, user=current_user, file_id=file_id,
+                                    display_name=payload.display_name)
+    return {"id": str(f.id), "field_key": f.field_key, "display_name": f.label,
+            "original_filename": f.original_filename}
 
 
 @router.get("/case-files/{file_id}")
@@ -387,7 +426,7 @@ async def upload_extra_document(case_id: uuid.UUID, label: str = Form(..., max_l
     f = await documents.upload_extra(db, organization_id=organization_id, user=current_user, case_id=case_id,
                                      label=label, filename=file.filename, content_type=file.content_type,
                                      data=data, latitude=latitude, longitude=longitude)
-    return {"id": str(f.id), "label": f.label, "review_status": f.review_status}
+    return {"id": str(f.id), "label": f.label, "display_name": f.label, "review_status": f.review_status}
 
 
 @router.post("/case-files/{file_id}/review")

@@ -3,7 +3,9 @@ import { useTranslation } from "react-i18next";
 import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { DOCUMENT_ACCEPT, deleteEvidence, fetchEvidenceObjectUrl, listProjectEvidencePage, uploadEvidence } from "../api";
+import { DOCUMENT_ACCEPT, deleteEvidence, fetchEvidenceObjectUrl, listProjectEvidencePage, renameEvidence, uploadEvidence } from "../api";
+import { EditableFileName } from "@/components/EditableFileName";
+import { cardTitle, downloadName, fileTitle, saveAs } from "@/lib/fileNames";
 import { apiErrorMessage, useFieldCatalogs } from "../module5Api";
 import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -22,6 +24,23 @@ const DOCUMENT_CATEGORIES = new Set(["permit_signed", "signed_paperwork", "permi
 
 const esPdf = (ev: Evidence) => ev.mime_type === "application/pdf";
 
+/** ¿Puede cambiarle el nombre a un archivo de la obra? Quien sube archivos a
+ * la obra: el técnico (el servidor revisa que la trabaje) o la oficina. */
+export function useCanRenameEvidence(): boolean {
+  const { hasPermission } = useAuth();
+  return hasPermission("evidence.create") || hasPermission("permits.manage") || hasPermission("projects.update");
+}
+
+/** Renombra y refresca todas las listas de archivos de la obra. */
+function useRenameEvidence(evidence: Evidence) {
+  const queryClient = useQueryClient();
+  return async (valor: string | null) => {
+    const hecho = await renameEvidence(evidence.id, valor);
+    await queryClient.invalidateQueries({ queryKey: ["project-evidence", evidence.project_id], exact: false });
+    return hecho;
+  };
+}
+
 export function EvidenceViewer({ evidence, onClose, onDeleted }: {
   evidence: Evidence; onClose: () => void; onDeleted: () => void;
 }) {
@@ -38,6 +57,12 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
   });
   const [url, setUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const puedeRenombrar = useCanRenameEvidence();
+  const renombrar = useRenameEvidence(evidence);
+  // El visor recibe una copia: el nombre nuevo se guarda aquí para verlo sin cerrarlo.
+  const [nombrePuesto, setNombrePuesto] = useState(evidence.display_name ?? null);
+  const categoriaVisor = categoryLabels?.evidence_categories[evidence.category] ?? evidence.category;
+  const titulo = fileTitle({ ...evidence, display_name: nombrePuesto }, t("evidence.default"));
   const isVideo = evidence.mime_type?.startsWith("video/");
   // Ampliar la foto con pellizco (pinch), doble toque y rueda del ratón, además
   // de los botones −/+ (14 dic 2026: «las fotos no dejan ampliar»).
@@ -88,9 +113,10 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
       <div className="evidence-viewer">
         <header className="evidence-viewer-header">
           <div>
-            <strong>{evidence.original_filename ?? t("evidence.default")}</strong>
+            <EditableFileName name={titulo} current={nombrePuesto} canEdit={puedeRenombrar}
+              onSave={async (v) => { const r = await renombrar(v); setNombrePuesto(r.display_name ?? null); }} />
             <small>
-              {categoryLabels?.evidence_categories[evidence.category] ?? evidence.category}
+              {categoriaVisor}
               {" · "}
               {evidence.watermarked ? t("evidence.watermarked") : t("evidence.noWatermark")}
             </small>
@@ -100,12 +126,12 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
         <div className="evidence-viewer-stage">
           {url ? (
             esPdf(evidence)
-              ? <object data={url} type="application/pdf" className="evidence-viewer-pdf" aria-label={evidence.original_filename ?? "PDF"}>
+              ? <object data={url} type="application/pdf" className="evidence-viewer-pdf" aria-label={titulo}>
                   <a className="acta-btn" href={url} target="_blank" rel="noreferrer">{t("evidence.openPdf")}</a>
                 </object>
               : isVideo
               ? <video controls autoPlay preload="metadata" src={url} />
-              : <img src={url} alt={evidence.original_filename ?? t("evidence.zoomedAlt")}
+              : <img src={url} alt={titulo || t("evidence.zoomedAlt")}
                   className="evidence-zoom-img" style={{ transform: `scale(${zoom})`, touchAction: "none" }}
                   draggable={false}
                   onDoubleClick={() => setZoom((z) => (z > 1 ? 1 : 2.5))}
@@ -119,6 +145,12 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
         <footer className="evidence-viewer-footer">
           {esPdf(evidence) && url && (
             <a className="acta-btn" href={url} target="_blank" rel="noreferrer">{t("evidence.openPdf")}</a>
+          )}
+          {url && (
+            <button type="button" className="acta-btn is-quiet"
+              onClick={() => saveAs(url, downloadName({ ...evidence, display_name: nombrePuesto }, categoriaVisor))}>
+              {t("files.download")}
+            </button>
           )}
           {!isVideo && !esPdf(evidence) && (
             <div className="evidence-zoom-controls">
@@ -165,17 +197,20 @@ export function EvidenceCard({ evidence, onOpen }: { evidence: Evidence; onOpen:
   }, [evidence.id]);
 
   const categoria = categoryLabels?.evidence_categories[evidence.category] ?? evidence.category;
+  const titulo = cardTitle(evidence, categoria);
   const cuando = evidence.captured_at ?? evidence.created_at;
+  const puedeRenombrar = useCanRenameEvidence();
+  const renombrar = useRenameEvidence(evidence);
 
   return (
     <figure className="annex-thumb">
-      <button type="button" className="annex-thumb-img" onClick={() => onOpen(evidence)} aria-label={t("evidence.viewAria", { label: categoria })}>
+      <button type="button" className="annex-thumb-img" onClick={() => onOpen(evidence)} aria-label={t("evidence.viewAria", { label: titulo })}>
         {esPdf(evidence) ? <span className="annex-thumb-pdf">PDF</span>
           : url ? (isVideo ? <video muted preload="metadata" src={url} /> : <img src={url} alt={categoria} />) : <span className="annex-thumb-loading">{t("evidence.thumbLoading")}</span>}
         {isVideo && <span className="annex-thumb-play" aria-hidden="true">▶</span>}
       </button>
       <figcaption>
-        <strong>{categoria}</strong>
+        <EditableFileName name={titulo} current={evidence.display_name} canEdit={puedeRenombrar} onSave={renombrar} />
         <span><ClockIcon size={11} /> {formatDateTimeWith(cuando, { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</span>
         <span><PinIcon size={11} /> {evidence.latitude != null && evidence.longitude != null ? `${evidence.latitude.toFixed(4)}, ${evidence.longitude.toFixed(4)}` : t("evidence.noGps")}</span>
       </figcaption>

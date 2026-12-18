@@ -12,6 +12,8 @@ import { CaseElectricalInspection } from "@/features/field-ops/ElectricalInspect
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { FormRenderer } from "@/features/programs/FormRenderer";
 import { formatDateTime } from "@/lib/format";
+import { EditableFileName } from "@/components/EditableFileName";
+import { fileTitle, nombreArchivo } from "@/lib/fileNames";
 import { SignatureImage } from "./CaseFormPage";
 import { ApprovalDays } from "./ApprovalDays";
 import { CasePrograms } from "./CasePrograms";
@@ -27,6 +29,7 @@ import {
   getCaseForm,
   listDocuments,
   openCaseFile,
+  renameCaseFile,
   reviewDocument,
   salesKeys,
   setSubstatus,
@@ -169,7 +172,7 @@ export function CaseReviewPage() {
               <h2>{t("caseReview.answers")}</h2>
               <FormRenderer evaluation={form.evaluation} answers={form.answers} onChange={() => undefined} disabled
                 media={{ upload: async () => "", open: openCaseFile,
-                  fileName: (id) => form.files.find((f) => f.id === id)?.original_filename ?? undefined }} />
+                  fileName: (id) => nombreArchivo(form.files.find((f) => f.id === id)) }} />
             </section>}
           </article>
         </div>
@@ -236,6 +239,8 @@ function DocumentCard({ doc, canReview, onDone }: { doc: CaseDocument; canReview
     onError: (e) => setError(apiErrorMessage(e)),
   });
   const chip = { pending: "is-preparing", accepted: "is-accepted", rejected: "is-rejected" }[doc.review_status];
+  const { hasPermission } = useAuth();
+  const puedeRenombrar = hasPermission("cases.review") || hasPermission("documents.manage") || hasPermission("cases.create");
   return (
     <li className={`review-doc is-${doc.review_status}`}>
       <Thumb doc={doc} />
@@ -244,8 +249,12 @@ function DocumentCard({ doc, canReview, onDone }: { doc: CaseDocument; canReview
           <strong>{doc.label}</strong>
           <span className={`billing-chip ${chip}`}>{doc.review_label}</span>
         </div>
+        <EditableFileName className="review-doc-filename" name={fileTitle(doc, t("common.file"))}
+          current={doc.display_name} canEdit={puedeRenombrar}
+          onSave={(v) => renameCaseFile(doc.id, v)} onSaved={onDone} />
         <small>
-          {doc.original_filename ?? t("common.file")}
+          {/* Renombrado, el nombre original del archivo sigue a la vista. */}
+          {doc.display_name && doc.original_filename && doc.field_key !== "__extra__" ? doc.original_filename : ""}
           {doc.watermarked && t("caseReview.gpsMark")}
           {doc.latitude != null && doc.longitude != null && ` · ${doc.latitude.toFixed(4)}, ${doc.longitude.toFixed(4)}`}
           {doc.captured_at && ` · ${formatDateTime(doc.captured_at)}`}

@@ -79,7 +79,13 @@
     "cannotDisplay": "This file can't be displayed here. Use “Download”.",
     "dropOrChoose": "Drop a file here or click to choose one",
     "defaultName": "file",
-    "view": "View file"
+    "view": "View file",
+    "rename": "Rename",
+    "renameAria": "Rename “{{name}}”",
+    "newName": "New file name",
+    "renameHint": "Only the name shown changes. Leave it empty to go back to the original name.",
+    "renamed": "Name updated.",
+    "download": "Download"
   },
   "language": {
     "label": "Language",

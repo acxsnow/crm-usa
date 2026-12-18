@@ -160,8 +160,15 @@ export async function updateTask(taskId: string, payload: Partial<FieldTask>): P
 
 // --- Evidence ----------------------------------------------------------
 
-export async function listProjectEvidencePage(projectId: string, page: number, pageSize: number): Promise<Page<Evidence>> {
-  return fetchPage<Evidence>(`/projects/${projectId}/evidence`, page, pageSize);
+export async function listProjectEvidencePage(
+  projectId: string, page: number, pageSize: number, filters: { kind?: "photo" | "document"; q?: string } = {},
+): Promise<Page<Evidence>> {
+  return fetchPage<Evidence>(`/projects/${projectId}/evidence`, page, pageSize, { kind: filters.kind, q: filters.q || undefined });
+}
+
+/** Cambia el nombre que se ve de un archivo de la obra; null vuelve al original. */
+export async function renameEvidence(evidenceId: string, displayName: string | null): Promise<Evidence> {
+  return (await apiClient.patch<Evidence>(`/evidence/${evidenceId}`, { display_name: displayName })).data;
 }
 
 export async function listProjectEvidence(projectId: string): Promise<Evidence[]> {
@@ -219,6 +226,7 @@ export interface ElectricalInspectionFile {
   id: string;
   inspection_id: string;
   original_filename: string | null;
+  display_name?: string | null;
   mime_type: string | null;
   size_bytes: number | null;
   is_pdf: boolean;
@@ -230,8 +238,16 @@ export interface ElectricalInspectionFile {
 /** Fotos (cualquier formato) y PDF que acepta la inspección eléctrica. */
 export const INSPECTION_FILE_ACCEPT = "image/*,application/pdf";
 
-export async function listInspectionFiles(inspectionId: string): Promise<ElectricalInspectionFile[]> {
-  return (await apiClient.get<ElectricalInspectionFile[]>(`/electrical-inspections/${inspectionId}/files`)).data;
+/** Adjuntos de la inspección, paginados (X-Total-Count). */
+export async function listInspectionFilesPage(
+  inspectionId: string, page: number, pageSize: number,
+): Promise<Page<ElectricalInspectionFile>> {
+  return fetchPage<ElectricalInspectionFile>(`/electrical-inspections/${inspectionId}/files`, page, pageSize);
+}
+
+export async function renameInspectionFile(fileId: string, displayName: string | null): Promise<ElectricalInspectionFile> {
+  return (await apiClient.patch<ElectricalInspectionFile>(`/electrical-inspection-files/${fileId}`,
+    { display_name: displayName })).data;
 }
 
 export async function uploadInspectionFile(

@@ -244,6 +244,7 @@ class EvidenceResponse(BaseModel):
     checklist_item_id: uuid.UUID | None
     category: str
     original_filename: str | None
+    display_name: str | None = None
     mime_type: str | None
     size_bytes: int | None
     latitude: float | None

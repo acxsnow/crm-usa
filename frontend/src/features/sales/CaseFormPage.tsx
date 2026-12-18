@@ -1,3 +1,4 @@
+import { nombreArchivo } from "@/lib/fileNames";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -203,7 +204,7 @@ export function CaseFormPage() {
       const resto = (Array.isArray(previa) ? previa : previa ? [previa] : []).filter((x) => x !== fileId);
       if (paso) await saveStep(caseId!, paso.code, { [key]: resto }, geo.coords);
     },
-    fileName: (id) => subidos[id] ?? form.files.find((f) => f.id === id)?.original_filename ?? undefined,
+    fileName: (id) => subidos[id] ?? nombreArchivo(form.files.find((f) => f.id === id)),
     open: openCaseFile,
     importedFiles,
     attachImported: (fileId, fieldKey) => attachImportedFile(caseId!, fileId, fieldKey),

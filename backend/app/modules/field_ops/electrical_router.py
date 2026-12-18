@@ -13,6 +13,7 @@ from app.api.deps import get_organization_id, require_any_permission, require_pe
 from app.db.session import get_db
 from app.modules.field_ops import electrical as svc
 from app.shared.errors import InvalidInputError
+from app.shared.files.display_name import DisplayNameIn
 from app.shared.files.storage import absolute_path
 from app.modules.users.models import User
 from app.shared.pagination import paginate, paginate_list, pagination_params
@@ -42,6 +43,7 @@ class ElectricalInspectionFileResponse(BaseModel):
     id: uuid.UUID
     inspection_id: uuid.UUID
     original_filename: str | None
+    display_name: str | None = None
     mime_type: str | None
     size_bytes: int | None
     is_pdf: bool
@@ -52,7 +54,7 @@ class ElectricalInspectionFileResponse(BaseModel):
 
 def _file_out(f) -> ElectricalInspectionFileResponse:
     return ElectricalInspectionFileResponse(
-        id=f.id, inspection_id=f.inspection_id, original_filename=f.original_filename,
+        id=f.id, inspection_id=f.inspection_id, original_filename=f.original_filename, display_name=f.display_name,
         mime_type=f.mime_type, size_bytes=f.size_bytes, is_pdf=(f.mime_type == "application/pdf"),
         captured_at=f.captured_at, created_at=f.created_at, uploaded_by_user_id=f.uploaded_by_user_id)
 
@@ -276,12 +278,17 @@ async def assign_electrical_inspection_technician(
             response_model=list[ElectricalInspectionFileResponse])
 async def list_electrical_inspection_files(
     inspection_id: uuid.UUID,
+    response: Response,
     db: AsyncSession = Depends(get_db),
     organization_id: uuid.UUID = Depends(get_organization_id),
     current_user: User = Depends(_ver),
+    pagination: tuple[int, int] = Depends(pagination_params),
 ):
-    filas = await svc.list_files(db, organization_id=organization_id, user=current_user,
+    """Adjuntos de la inspección, paginados (total en X-Total-Count)."""
+    stmt = await svc.files_query(db, organization_id=organization_id, user=current_user,
                                  inspection_id=inspection_id)
+    limit, offset = pagination
+    filas = await paginate(db, stmt, limit=limit, offset=offset, response=response)
     return [_file_out(f) for f in filas]
 
 
@@ -315,6 +322,20 @@ async def download_electrical_inspection_file(
     svc.ensure_can_see(ins, current_user)
     return FileResponse(str(absolute_path(f.file_path)),
                         media_type=f.mime_type or "application/octet-stream")
+
+
+@router.patch("/electrical-inspection-files/{file_id}", response_model=ElectricalInspectionFileResponse)
+async def rename_electrical_inspection_file(
+    file_id: uuid.UUID,
+    payload: DisplayNameIn,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_any_permission("checklists.complete", "dispatch.manage")),
+):
+    """Cambia el nombre que se ve de un adjunto; vacío vuelve al original."""
+    f = await svc.rename_file(db, organization_id=organization_id, user=current_user, file_id=file_id,
+                              display_name=payload.display_name)
+    return _file_out(f)
 
 
 @router.delete("/electrical-inspection-files/{file_id}", status_code=204)

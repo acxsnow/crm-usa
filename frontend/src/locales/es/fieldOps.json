@@ -905,5 +905,23 @@
     "change": "Cambiar horario",
     "conflictTag": "Se cruza con otra obra",
     "at": "Horario: {{slot}}"
+  },
+  "files": {
+    "title": "Archivos",
+    "lead": "Todas las fotos y documentos de la obra y del expediente. Toca el lápiz para cambiarle el nombre a un archivo; solo cambia el nombre que se ve.",
+    "show": "Ver archivos",
+    "hide": "Ocultar",
+    "tabsAria": "Tipo de archivo",
+    "tabDocuments": "Documentos",
+    "tabPhotos": "Fotos y videos",
+    "tabCase": "Del expediente",
+    "search": "Buscar por nombre",
+    "loading": "Cargando archivos…",
+    "loadError": "No se pudieron cargar los archivos. Inténtalo de nuevo.",
+    "empty": "Todavía no hay archivos aquí.",
+    "noMatch": "Ningún archivo se llama «{{q}}».",
+    "view": "Ver",
+    "downloadError": "No se pudo bajar el archivo. Inténtalo de nuevo.",
+    "download": "Descargar"
   }
 }

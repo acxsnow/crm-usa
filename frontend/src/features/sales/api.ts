@@ -1,5 +1,6 @@
 /** API del módulo 2: el vendedor en la puerta. */
 import { apiClient } from "@/lib/apiClient";
+import { fetchPage } from "@/lib/pagination";
 import { shrinkImage } from "@/lib/shrinkImage";
 import type { ConsentNotice } from "@/components/DataConsentNotice";
 import type { Case } from "@/features/cases/api";
@@ -22,7 +23,7 @@ export interface CaseForm {
   answers: Record<string, unknown>;
   saved_at: Record<string, string>;
   evaluation: Evaluation;
-  files: { id: string; field_key: string; original_filename: string | null; mime_type: string | null; watermarked: boolean;
+  files: { id: string; field_key: string; original_filename: string | null; display_name?: string | null; mime_type: string | null; watermarked: boolean;
     review_status: "pending" | "accepted" | "rejected"; review_notes: string | null }[];
   terms: { id: string; version: string; language: string; title: string; body: string } | null;
   /** Aviso de tratamiento de datos: se muestra con la firma y queda en la constancia. */
@@ -137,6 +138,7 @@ export const getBoardColumn = async (stage: string, early: boolean, offset: numb
 
 export interface CaseDocument {
   id: string; field_key: string; step_title: string; label: string; original_filename: string | null;
+  display_name?: string | null;
   mime_type: string | null; size_bytes: number | null; watermarked: boolean; latitude: number | null;
   longitude: number | null; captured_at: string | null; uploaded_at: string | null;
   review_status: "pending" | "accepted" | "rejected"; review_label: string; review_notes: string | null;
@@ -282,3 +284,18 @@ export const decideProgram = async (caseId: string, programId: string, body: {
   decision: "approved" | "rejected" | "pending"; approval_code?: string; reason?: string;
 }) => (await apiClient.post<{ programs: CaseProgramDetail[] }>(`/cases/${caseId}/programs/${programId}/decision`, body))
   .data.programs;
+
+/** Un archivo vigente del expediente en la vista «Archivos» (formulario, adicionales e importados). */
+export interface CaseFileRow {
+  id: string; case_id: string; field_key: string; source: "form" | "extra" | "companycam"; section: string;
+  display_name: string | null; original_filename: string | null; mime_type: string | null; size_bytes: number | null;
+  review_status: string | null; captured_at: string | null; uploaded_at: string | null;
+}
+
+export const listCaseFilesPage = (caseId: string, page: number, pageSize: number,
+  filters: { kind?: "photo" | "document"; q?: string } = {}) =>
+  fetchPage<CaseFileRow>(`/cases/${caseId}/files`, page, pageSize, { kind: filters.kind, q: filters.q || undefined });
+
+/** Cambia el nombre que se ve de un archivo del expediente; null vuelve al original. */
+export const renameCaseFile = async (fileId: string, displayName: string | null) =>
+  (await apiClient.patch(`/case-files/${fileId}`, { display_name: displayName })).data;

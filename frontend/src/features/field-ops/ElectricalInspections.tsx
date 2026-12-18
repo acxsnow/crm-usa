@@ -12,8 +12,11 @@ import { toast } from "@/lib/toast";
 import { formatDateWith } from "@/lib/format";
 import {
   INSPECTION_FILE_ACCEPT, assignInspectionTechnician, deleteInspectionFile, fetchInspectionFileObjectUrl,
-  listInspectionFiles, uploadInspectionFile, type ElectricalInspectionFile,
+  listInspectionFilesPage, renameInspectionFile, uploadInspectionFile, type ElectricalInspectionFile,
 } from "./api";
+import { EditableFileName } from "@/components/EditableFileName";
+import { PaginationControls } from "@/components/PaginationControls";
+import { fileTitle } from "@/lib/fileNames";
 import { apiErrorMessage, localISODate, useInstallers } from "./module5Api";
 import "./dispatch.css";
 
@@ -27,9 +30,10 @@ function bestEffortCoords(): Promise<{ latitude?: number; longitude?: number }> 
   });
 }
 
-function InspectionFileItem({ f, canDelete, onDelete }:
-  { f: ElectricalInspectionFile; canDelete: boolean; onDelete: () => void }) {
+function InspectionFileItem({ f, canDelete, onDelete, onRenamed }:
+  { f: ElectricalInspectionFile; canDelete: boolean; onDelete: () => void; onRenamed: () => void }) {
   const { t } = useTranslation("fieldOps");
+  const nombre = fileTitle(f, f.is_pdf ? "PDF" : t("electrical.filesTitle"));
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
@@ -40,12 +44,13 @@ function InspectionFileItem({ f, canDelete, onDelete }:
   return (
     <li className="electrical-file">
       {f.is_pdf
-        ? <a className="electrical-file-pdf" href={url ?? undefined} target="_blank" rel="noreferrer">
-            PDF · {f.original_filename ?? ""}</a>
+        ? <a className="electrical-file-pdf" href={url ?? undefined} target="_blank" rel="noreferrer">PDF</a>
         : (url
             ? <a href={url} target="_blank" rel="noreferrer">
-                <img className="electrical-file-thumb" src={url} alt={f.original_filename ?? ""} /></a>
+                <img className="electrical-file-thumb" src={url} alt={nombre} /></a>
             : <span className="electrical-file-thumb is-loading" />)}
+      <EditableFileName name={nombre} current={f.display_name} canEdit={canDelete}
+        onSave={(v) => renameInspectionFile(f.id, v)} onSaved={onRenamed} />
       {canDelete && (
         <button type="button" className="acta-btn is-quiet" onClick={() => {
           if (window.confirm(t("electrical.filesRemoveConfirm"))) onDelete();
@@ -56,13 +61,17 @@ function InspectionFileItem({ f, canDelete, onDelete }:
 }
 
 const MAX_INSPECTION_FILES_PER_UPLOAD = 15;
+const INSPECTION_FILES_PAGE_SIZE = 12;
 
 /** Evidencias de la inspección: fotos de cualquier formato y PDF. */
 function InspectionFiles({ inspectionId, canUpload }: { inspectionId: string; canUpload: boolean }) {
   const { t } = useTranslation("fieldOps");
   const qc = useQueryClient();
   const key = ["electrical-inspection-files", inspectionId];
-  const { data } = useQuery({ queryKey: key, queryFn: () => listInspectionFiles(inspectionId) });
+  const [pagina, setPagina] = useState(1);
+  const { data } = useQuery({
+    queryKey: [...key, pagina], queryFn: () => listInspectionFilesPage(inspectionId, pagina, INSPECTION_FILES_PAGE_SIZE),
+  });
   const [error, setError] = useState<string | null>(null);
   const subir = useMutation({
     mutationFn: async (files: File[]) => {
@@ -86,11 +95,12 @@ function InspectionFiles({ inspectionId, canUpload }: { inspectionId: string; ca
     onSuccess: () => qc.invalidateQueries({ queryKey: key }),
     onError: (e) => toast(apiErrorMessage(e)),
   });
-  const files = data ?? [];
-  if (!canUpload && files.length === 0) return null;
+  const files = data?.items ?? [];
+  const total = data?.total ?? 0;
+  if (!canUpload && total === 0) return null;
   return (
     <section className="electrical-files">
-      <h4>{t("electrical.filesTitle")} <span className="annex-count">{files.length}</span></h4>
+      <h4>{t("electrical.filesTitle")} <span className="annex-count">{total}</span></h4>
       {canUpload && (
         <FileDrop className="annex-drop" accept={`${INSPECTION_FILE_ACCEPT},${HEIC_ACCEPT}`} multiple
           disabled={subir.isPending} onFiles={elegir}>
@@ -102,9 +112,13 @@ function InspectionFiles({ inspectionId, canUpload }: { inspectionId: string; ca
       {files.length > 0 && (
         <ul className="electrical-files-list">
           {files.map((f) => (
-            <InspectionFileItem key={f.id} f={f} canDelete={canUpload} onDelete={() => borrar.mutate(f.id)} />
+            <InspectionFileItem key={f.id} f={f} canDelete={canUpload} onDelete={() => borrar.mutate(f.id)}
+              onRenamed={() => qc.invalidateQueries({ queryKey: key })} />
           ))}
         </ul>
+      )}
+      {total > INSPECTION_FILES_PAGE_SIZE && (
+        <PaginationControls page={pagina} pageSize={INSPECTION_FILES_PAGE_SIZE} total={total} onPageChange={setPagina} />
       )}
     </section>
   );

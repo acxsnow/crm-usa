@@ -905,5 +905,23 @@
     "change": "Change time",
     "conflictTag": "Overlaps another job",
     "at": "Time: {{slot}}"
+  },
+  "files": {
+    "title": "Files",
+    "lead": "Every photo and document of the job and its project. Tap the pencil to rename a file; only the name shown changes.",
+    "show": "View files",
+    "hide": "Hide",
+    "tabsAria": "File type",
+    "tabDocuments": "Documents",
+    "tabPhotos": "Photos & videos",
+    "tabCase": "From the project",
+    "search": "Search by name",
+    "loading": "Loading files…",
+    "loadError": "Couldn’t load the files. Try again.",
+    "empty": "No files here yet.",
+    "noMatch": "No file is named “{{q}}”.",
+    "view": "View",
+    "downloadError": "Couldn’t download the file. Try again.",
+    "download": "Download"
   }
 }

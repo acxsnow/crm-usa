@@ -79,7 +79,13 @@
     "cannotDisplay": "Este archivo no se puede mostrar aquí. Usa «Descargar».",
     "dropOrChoose": "Arrastra un archivo aquí o haz clic para elegirlo",
     "defaultName": "archivo",
-    "view": "Ver archivo"
+    "view": "Ver archivo",
+    "rename": "Cambiar nombre",
+    "renameAria": "Cambiar el nombre de «{{name}}»",
+    "newName": "Nombre nuevo del archivo",
+    "renameHint": "Solo cambia el nombre que se ve. Vacío vuelve al nombre original.",
+    "renamed": "Nombre actualizado.",
+    "download": "Descargar"
   },
   "language": {
     "label": "Idioma",

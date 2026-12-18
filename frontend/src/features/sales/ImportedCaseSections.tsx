@@ -4,12 +4,15 @@ import { useTranslation } from "react-i18next";
 import { formatDateTime as fecha } from "@/lib/format";
 
 import { PaginationControls } from "@/components/PaginationControls";
+import { EditableFileName } from "@/components/EditableFileName";
+import { useAuth } from "@/features/auth/AuthContext";
 import { listPrograms } from "@/features/programs/api";
 import { apiErrorMessage } from "@/features/field-ops/module5Api";
 import { usePaginatedQuery } from "@/lib/usePaginatedQuery";
 import {
   thumbBlobUrl,
   importedKeys,
+  renameCaseFile,
   openCaseFile,
   setImportedProgram,
   type ImportedFile,
@@ -104,6 +107,9 @@ export function ImportedFiles({ caseId }: { caseId: string }) {
   const lista = usePaginatedQuery<ImportedFile>({
     key: importedKeys.files(caseId), path: `/cases/${caseId}/imported-files`, pageSize: PAGINA_ARCHIVOS,
   });
+  const qc = useQueryClient();
+  const { hasPermission } = useAuth();
+  const puedeRenombrar = hasPermission("cases.review") || hasPermission("documents.manage") || hasPermission("cases.create");
   return (
     <section className="review-section" aria-labelledby="imp-files">
       <div className="review-section-head">
@@ -116,7 +122,9 @@ export function ImportedFiles({ caseId }: { caseId: string }) {
           <li key={f.id} className="imp-card">
             <MiniaturaPerezosa file={f} />
             <div className="imp-card-body">
-              <strong>{f.label ?? f.original_filename ?? (f.kind === "photo" ? t("imported.photo") : t("imported.document"))}</strong>
+              <EditableFileName name={f.label ?? f.original_filename ?? (f.kind === "photo" ? t("imported.photo") : t("imported.document"))}
+                current={f.label} canEdit={puedeRenombrar} onSave={(v) => renameCaseFile(f.id, v)}
+                onSaved={() => qc.invalidateQueries({ queryKey: importedKeys.files(caseId) })} />
               {f.author_name && <small>{f.author_name}</small>}
               {f.captured_at && <small>{fecha(f.captured_at)}</small>}
               {f.latitude != null && f.longitude != null && <small>{f.latitude.toFixed(4)}, {f.longitude.toFixed(4)}</small>}

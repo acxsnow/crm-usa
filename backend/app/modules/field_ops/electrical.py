@@ -254,16 +254,18 @@ ALLOWED_INSPECTION_MIME_TYPES = {
 }
 
 
-async def list_files(db: AsyncSession, *, organization_id, user, inspection_id):
+async def files_query(db: AsyncSession, *, organization_id, user, inspection_id):
+    """Consulta de los adjuntos vigentes de la inspección (más recientes
+    primero), para paginarla en el router."""
     from app.modules.field_ops.models import ElectricalInspectionFile
 
     ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
     ensure_can_see(ins, user)
-    return list((await db.execute(
-        select(ElectricalInspectionFile).where(
-            ElectricalInspectionFile.inspection_id == inspection_id,
-            ElectricalInspectionFile.deleted_at.is_(None))
-        .order_by(ElectricalInspectionFile.created_at.desc()))).scalars().all())
+    return (select(ElectricalInspectionFile).where(
+        ElectricalInspectionFile.inspection_id == inspection_id,
+        ElectricalInspectionFile.organization_id == organization_id,
+        ElectricalInspectionFile.deleted_at.is_(None))
+        .order_by(ElectricalInspectionFile.created_at.desc(), ElectricalInspectionFile.id))
 
 
 async def get_file(db: AsyncSession, *, organization_id, file_id):
@@ -357,3 +359,32 @@ async def delete_file(db: AsyncSession, *, organization_id, user, file_id):
         action="electrical_inspection_file.deleted", entity_type="ElectricalInspectionFile",
         entity_id=str(f.id), before_data={"inspection_id": str(f.inspection_id)})
     await db.commit()
+
+
+async def rename_file(db: AsyncSession, *, organization_id, user, file_id, display_name: str | None):
+    """Cambia el nombre que se ve de un adjunto (pedido del cliente, 16 dic
+    2026). Las mismas reglas que borrarlo: el técnico de la inspección o quien
+    despacha, y no en una inspección cancelada. Vacío vuelve al original."""
+    from app.shared.files.display_name import clean_display_name
+
+    f = await get_file(db, organization_id=organization_id, file_id=file_id)
+    ins = await get_inspection(db, organization_id=organization_id, inspection_id=f.inspection_id)
+    ensure_can_see(ins, user)
+    if ins.technician_user_id != user.id and not _dispatches(user):
+        raise ForbiddenError("Las evidencias las renombra el técnico de la inspección.",
+                             code="electrical_inspection_forbidden")
+    if ins.status == "cancelled":
+        raise ConflictError("La inspección está cancelada; no se tocan sus evidencias.",
+                            code="electrical_inspection_cancelled")
+    nuevo = clean_display_name(display_name)
+    if nuevo != f.display_name:
+        antes = f.display_name
+        f.display_name = nuevo
+        await record_audit_event(
+            db, organization_id=organization_id, actor_user_id=user.id,
+            action="electrical_inspection_file.renamed", entity_type="ElectricalInspectionFile",
+            entity_id=str(f.id), before_data={"display_name": antes, "original_filename": f.original_filename},
+            after_data={"display_name": nuevo})
+        await db.commit()
+        await db.refresh(f)
+    return f

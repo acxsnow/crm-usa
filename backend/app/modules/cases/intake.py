@@ -298,7 +298,8 @@ async def list_imported_files(db, case: Case, *, limit: int, offset: int) -> tup
         .order_by(CaseFile.captured_at.desc().nulls_last(), CaseFile.created_at.desc(), CaseFile.id)
         .limit(limit).offset(offset))).scalars().all()
     return [{"id": str(f.id), "kind": "photo" if f.field_key == "companycam_photo" else "document",
-             "label": f.label, "original_filename": f.original_filename, "mime_type": f.mime_type,
+             "label": f.label, "display_name": f.label, "original_filename": f.original_filename,
+             "mime_type": f.mime_type,
              "size_bytes": f.size_bytes, "author_name": f.author_name, "tags": f.tags or [],
              "latitude": f.latitude, "longitude": f.longitude,
              "captured_at": f.captured_at.isoformat() if f.captured_at else None} for f in archivos], total
@@ -449,6 +450,7 @@ async def form_state(db, *, user, case: Case) -> dict:
         "saved_at": {k: v.isoformat() for k, v in guardados.items()},
         "evaluation": engine.evaluate(definicion, respuestas),
         "files": [{"id": str(f.id), "field_key": f.field_key, "original_filename": f.original_filename,
+                   "display_name": f.label,
                    "mime_type": f.mime_type, "watermarked": f.watermarked, "review_status": f.review_status,
                    "review_notes": f.review_notes} for f in archivos],
         "terms": terminos,
