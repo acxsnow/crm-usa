@@ -1,0 +1,131 @@
+{
+ "ZOOM-VISOR-COMPUTADOR": [
+  {
+   "check": "abre una foto en el visor",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "arranca ajustada a la pantalla (100 %)",
+   "ok": true,
+   "dato": "{'nivel': '100%', 'ancho': 640, 'scroll': 0, 'caja': 1256}"
+  },
+  {
+   "check": "«Reducir» y «Ajustar» apagados al 100 %",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "«+» amplía a 150 %",
+   "ok": true,
+   "dato": "{'nivel': '150%', 'ancho': 960, 'scroll': 0, 'caja': 1256}"
+  },
+  {
+   "check": "la foto ampliada se puede recorrer",
+   "ok": true,
+   "dato": "{'nivel': '150%', 'ancho': 960, 'scroll': 0, 'caja': 1256}"
+  },
+  {
+   "check": "«Ajustar» vuelve al 100 %",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "doble clic amplía a 250 %",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "otro doble clic vuelve al 100 %",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la rueda amplía",
+   "ok": true,
+   "dato": "{'nivel': '182%', 'ancho': 1166.140625, 'scroll': 0, 'caja': 1256}"
+  },
+  {
+   "check": "el pellizco amplía (dos dedos que se separan)",
+   "ok": true,
+   "dato": "{'nivel': '300%', 'ancho': 1920, 'scroll': 664, 'caja': 1256}"
+  },
+  {
+   "check": "el pellizco al revés reduce",
+   "ok": true,
+   "dato": "{'nivel': '100%', 'ancho': 640, 'scroll': 0, 'caja': 1256}"
+  },
+  {
+   "check": "tope de 500 %",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la página no se desborda (solo la foto se recorre)",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "«Cerrar» quita el visor",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "ZOOM-VISOR-CELULAR": [
+  {
+   "check": "abre una foto en el visor",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "arranca ajustada a la pantalla (100 %)",
+   "ok": true,
+   "dato": "{'nivel': '100%', 'ancho': 366, 'scroll': 0, 'caja': 366}"
+  },
+  {
+   "check": "«Reducir» y «Ajustar» apagados al 100 %",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "«+» amplía a 150 %",
+   "ok": true,
+   "dato": "{'nivel': '150%', 'ancho': 549, 'scroll': 183, 'caja': 366}"
+  },
+  {
+   "check": "la foto ampliada se puede recorrer",
+   "ok": true,
+   "dato": "{'nivel': '150%', 'ancho': 549, 'scroll': 183, 'caja': 366}"
+  },
+  {
+   "check": "«Ajustar» vuelve al 100 %",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el pellizco amplía (dos dedos que se separan)",
+   "ok": true,
+   "dato": "{'nivel': '300%', 'ancho': 1098, 'scroll': 732, 'caja': 366}"
+  },
+  {
+   "check": "el pellizco al revés reduce",
+   "ok": true,
+   "dato": "{'nivel': '100%', 'ancho': 366, 'scroll': 0, 'caja': 366}"
+  },
+  {
+   "check": "tope de 500 %",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la página no se desborda (solo la foto se recorre)",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "«Cerrar» quita el visor",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}
