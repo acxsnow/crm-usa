@@ -38,6 +38,7 @@ import { PermitsPage } from "@/features/finance/PermitsPage";
 import { UsersPage } from "@/features/users/UsersPage";
 import { AuditLogPage } from "@/features/audit/AuditLogPage";
 import { QuickBooksPage } from "@/features/quickbooks/QuickBooksPage";
+import { CompanyPage } from "@/features/organization/CompanyPage";
 import { RolesPage } from "@/features/roles/RolesPage";
 import { CustomerSignaturePage } from "@/features/field-ops/CustomerSignaturePage";
 import { WarehouseStockPage } from "@/features/warehouse/WarehouseStockPage";
@@ -430,6 +431,14 @@ export const router = createBrowserRouter([
         element: (
           <RequireAccess permission="quickbooks.manage" moduleLabel="QuickBooks">
             <QuickBooksPage />
+          </RequireAccess>
+        ),
+      },
+      {
+        path: "company",
+        element: (
+          <RequireAccess permission="organization.manage" moduleLabel="Company details">
+            <CompanyPage />
           </RequireAccess>
         ),
       },

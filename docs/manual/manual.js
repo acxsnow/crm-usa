@@ -253,6 +253,13 @@ add(
   li("**Dónde se renombra:** en las tarjetas de los pasos de la obra (evidencias, checklist, permiso, acta), en el visor al abrir un archivo, en los documentos del expediente (revisión y fotos traídas de CompanyCam) y en los adjuntos de **Inspecciones eléctricas**."),
   li("**Quién puede:** quien puede subir archivos en ese lugar: la oficina en cualquier obra y el técnico en las obras que trabaja; en el expediente, el vendedor en los suyos y Administración. Cada cambio queda en la auditoría con el nombre de antes y el de después."),
   p("**Vista «Archivos».** En la obra, debajo del mapa, **Ver archivos** abre todos los archivos en un solo lugar: **Documentos**, **Fotos y videos** y **Del expediente** (lo que subió el vendedor y lo traído de CompanyCam), cada pestaña con su total. Tiene buscador por nombre, y en cada archivo **Ver**, **Descargar** (baja con el nombre que se le puso) y el lápiz para renombrar. Va cerrada y solo carga al abrirla; las listas van por páginas. Para subir archivos se sigue usando cada paso de la obra, que es donde se clasifican."),
+  h2("4.5 Datos de la empresa: nombre, logo y licencia en los documentos"),
+  p("En el menú, **Administración → Datos de la empresa** (solo el Administrador, con el permiso «Administrar la organización»). Lo que se guarda ahí sale en el **acta de instalación** que firma el cliente y en la **factura**."),
+  li("**Datos:** nombre de la empresa (obligatorio), número de licencia, dirección, teléfono y correo. Lo que se deje vacío no sale en los documentos."),
+  li("**Logo:** **Subir logo** (PNG o JPG de hasta 5 MB, mejor con fondo blanco o transparente). La plataforma lo deja en un tamaño liviano. **Cambiar logo** lo reemplaza y **Quitar logo** deja los documentos nuevos sin logo."),
+  li("**En el acta**, arriba: el logo, el título del acta, el nombre de la empresa, la dirección, el teléfono y el correo, y la licencia. Sigue cabiendo en una hoja."),
+  li("**En la factura**, arriba a la izquierda: el logo, el nombre, los datos y la licencia. Si el programa tiene configurada otra entidad que factura (Configuración de cobro), la factura sale con los datos de esa entidad y sin el logo de la empresa."),
+  li("**Las actas ya firmadas** guardan el PDF de cuando se firmaron. Para que salgan con los datos nuevos, el equipo técnico las vuelve a generar (mismas firmas y fechas; el PDF anterior se conserva). Cada cambio de datos o de logo queda en la auditoría."),
 );
 
 // --- 5 ---------------------------------------------------------------------------

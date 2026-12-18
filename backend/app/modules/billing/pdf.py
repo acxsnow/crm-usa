@@ -48,6 +48,7 @@ LABELS = {
     "balance": "Balance due",
     "draft": "PREVIEW — NOT ISSUED", "void": "VOID",
     "replaces": "Replaces invoice",
+    "license": "License #",
 }
 
 EQUIPMENT_LABELS = {
@@ -95,13 +96,19 @@ async def invoice_document(db: AsyncSession, invoice: Invoice, *, program=None, 
     # Entidad que factura: la del perfil del programa si la tiene; si no, la
     # organización.
     issuer = {"name": org.name, "address": org.primary_address, "phone": org.contact_phone,
-              "email": org.contact_email}
+              "email": org.contact_email,
+              # Logo y licencia de la empresa (17 dic 2026).
+              "license": org.license_number, "logo_path": org.logo_path}
     legal_text = None
     if program is not None:
         perfil = await ensure_profile(db, organization_id=invoice.organization_id, program_id=program.id)
         issuer = {
             "name": perfil.issuer_name or issuer["name"], "address": perfil.issuer_address or issuer["address"],
             "phone": perfil.issuer_phone or issuer["phone"], "email": perfil.issuer_email or issuer["email"],
+            # Si factura otra entidad (perfil del programa con su nombre), no se
+            # le pone el logo ni la licencia de la empresa.
+            "license": None if perfil.issuer_name else issuer["license"],
+            "logo_path": None if perfil.issuer_name else issuer["logo_path"],
         }
         legal_text = perfil.legal_text
 
@@ -269,8 +276,17 @@ def render_invoice_pdf(doc: dict) -> bytes:
 
     # Encabezado: quien factura a la izquierda, número y fechas a la derecha.
     issuer = doc["issuer"]
-    izquierda = [Paragraph(f"<b><font size=13>{_esc(issuer['name'])}</font></b>", normal)]
-    for extra in (issuer["address"], issuer["phone"], issuer["email"]):
+    from app.shared.branding import logo_flowable
+
+    izquierda = []
+    logo = logo_flowable(issuer.get("logo_path"), max_width=1.6 * inch, max_height=0.8 * inch)
+    if logo is not None:
+        logo.hAlign = "LEFT"
+        izquierda += [logo, Spacer(1, 4)]
+    izquierda.append(Paragraph(f"<b><font size=13>{_esc(issuer['name'])}</font></b>", normal))
+    licencia = issuer.get("license")
+    for extra in (issuer["address"], issuer["phone"], issuer["email"],
+                  f"{L['license']} {licencia}" if licencia else None):
         if extra:
             izquierda.append(Paragraph(_esc(extra), small))
     derecha = [

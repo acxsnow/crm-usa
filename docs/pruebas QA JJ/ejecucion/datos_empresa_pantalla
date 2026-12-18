@@ -1,0 +1,111 @@
+{
+ "DATOS-EMPRESA-COMPUTADOR": [
+  {
+   "check": "el menú tiene «Datos de la empresa»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "abre la pantalla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin logo al empezar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "guarda los datos (aviso)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "quedan guardados en el servidor",
+   "ok": true,
+   "dato": "{'id': '0c940083-4af9-493a-8ecf-a272a3e669df', 'name': 'Delta HVAC', 'logo_url': None, 'primary_address': '12707 Foothill Blvd. Unit G, Sylmar, CA 91342', 'timezone': 'America/Bogota', 'currency': 'USD', 'contact_email': 'office@example.com', 'contact_phone': '(818) 403-3776', 'max_active_users': 30"
+  },
+  {
+   "check": "se ve el logo (reducido a 800 px)",
+   "ok": true,
+   "dato": "800"
+  },
+  {
+   "check": "el botón dice «Cambiar logo»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "quita el logo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde horizontal",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "Administración no la ve en el menú",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Administración no entra",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "DATOS-EMPRESA-CELULAR": [
+  {
+   "check": "abre la pantalla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin logo al empezar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "guarda los datos (aviso)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "quedan guardados en el servidor",
+   "ok": true,
+   "dato": "{'id': '0c940083-4af9-493a-8ecf-a272a3e669df', 'name': 'Delta HVAC', 'logo_url': None, 'primary_address': '12707 Foothill Blvd. Unit G, Sylmar, CA 91342', 'timezone': 'America/Bogota', 'currency': 'USD', 'contact_email': 'office@example.com', 'contact_phone': '(818) 403-3776', 'max_active_users': 30"
+  },
+  {
+   "check": "se ve el logo (reducido a 800 px)",
+   "ok": true,
+   "dato": "800"
+  },
+  {
+   "check": "el botón dice «Cambiar logo»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "quita el logo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde horizontal",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "Administración no la ve en el menú",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Administración no entra",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

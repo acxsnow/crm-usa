@@ -10,7 +10,7 @@ from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import Image as RLImage
 from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
@@ -50,15 +50,16 @@ def _tabla(filas, anchos, *, cabecera=True):
 
 def build_attestation_pdf(
     *, project, customer, checklist_items: list, attestation, organization_name: str, equipment: list = (),
+    company=None,
     language: str | None = None,
 ) -> bytes:
     """El acta va en el idioma del cliente que la firma (`customers.preferred_language`)."""
     with use_locale(language or (customer.preferred_language if customer else None) or current_language()):
         return _build(project=project, customer=customer, checklist_items=checklist_items, attestation=attestation,
-                      organization_name=organization_name, equipment=equipment)
+                      organization_name=organization_name, equipment=equipment, company=company)
 
 
-def _build(*, project, customer, checklist_items, attestation, organization_name, equipment) -> bytes:
+def _build(*, project, customer, checklist_items, attestation, organization_name, equipment, company=None) -> bytes:
     buffer = io.BytesIO()
     titulo = t(TITULO)
     doc = SimpleDocTemplate(buffer, pagesize=letter, topMargin=0.4 * inch, bottomMargin=0.4 * inch,
@@ -66,11 +67,25 @@ def _build(*, project, customer, checklist_items, attestation, organization_name
     styles = getSampleStyleSheet()
     story = []
 
-    # El título es el del documento; la empresa va debajo (antes decía «CRM Field Ops»).
-    story.append(Paragraph(titulo, styles["Title"]))
-    if organization_name:
-        story.append(Paragraph(organization_name, styles["Heading3"]))
+    # Encabezado con el logo, el título y los datos de la empresa en una franja
+    # (17 dic 2026: así el acta sigue cabiendo en una hoja). Sin datos de la
+    # empresa, el título y debajo el nombre, como antes.
+    from app.shared.branding import company_block
+
+    bloque = company_block(company, width=6.5 * inch, logo_height=0.9 * inch, title=titulo) if company else None
+    if bloque is not None:
+        story.append(bloque)
+    else:
+        story.append(Paragraph(titulo, styles["Title"]))
+        if organization_name:
+            story.append(Paragraph(organization_name, styles["Heading3"]))
     story.append(Spacer(1, 0.1 * inch))
+    # Con el encabezado de la empresa, secciones más juntas para que el acta
+    # completa (16 líneas, equipos y firmas) siga en una hoja.
+    compacto = bloque is not None
+    seccion = ParagraphStyle("acta-section", parent=styles["Heading3"], spaceBefore=2, spaceAfter=3) if compacto \
+        else styles["Heading3"]
+    separacion = 0.07 * inch if compacto else 0.15 * inch
 
     address = ", ".join(
         filter(None, [project.address_street, project.address_unit, project.address_city, project.address_state, project.address_zip])
@@ -93,29 +108,29 @@ def _build(*, project, customer, checklist_items, attestation, organization_name
     # Alcance del trabajo (texto libre). Las notas internas del técnico NO van
     # en el acta: son privadas del equipo.
     if getattr(project, "scope_of_work", None):
-        story.append(Spacer(1, 0.15 * inch))
-        story.append(Paragraph(t("Alcance del trabajo"), styles["Heading3"]))
+        story.append(Spacer(1, separacion))
+        story.append(Paragraph(t("Alcance del trabajo"), seccion))
         story.append(
             Paragraph(escape(project.scope_of_work).replace("\n", "<br/>"), styles["Normal"])
         )
 
     if equipment:
-        story.append(Spacer(1, 0.15 * inch))
-        story.append(Paragraph(t("Equipos instalados"), styles["Heading3"]))
+        story.append(Spacer(1, separacion))
+        story.append(Paragraph(t("Equipos instalados"), seccion))
         filas = [[t("Tipo"), t("Marca y modelo"), t("Serial"), t("Cant."), t("Unidad")]]
         for e in equipment:
             filas.append([t(EQUIPMENT_TYPES.get(e.equipment_type, e.equipment_type)), f"{e.brand} {e.model}",
                           e.serial_number or "—", str(e.quantity), e.unit_label or "—"])
-        story.append(_tabla(filas, [1.9 * inch, 1.8 * inch, 1.2 * inch, 0.5 * inch, 1.1 * inch]))
+        story.append(_tabla(filas, [1.5 * inch, 1.8 * inch, 1.65 * inch, 0.45 * inch, 1.1 * inch]))
 
-    story.append(Spacer(1, 0.15 * inch))
-    story.append(Paragraph(t("Lista de verificación"), styles["Heading3"]))
+    story.append(Spacer(1, separacion))
+    story.append(Paragraph(t("Lista de verificación"), seccion))
     checklist_rows = [[t("Hecho"), t("Elemento"), t("Requerido")]]
     for item in checklist_items:
         hecho = "N/A" if getattr(item, "not_applicable", False) else (t("Sí") if item.is_complete else t("No"))
         checklist_rows.append([hecho, t(item.label), t("Sí") if item.is_required else t("No")])
     story.append(_tabla(checklist_rows, [0.6 * inch, 4.8 * inch, 1.1 * inch]))
-    story.append(Spacer(1, 0.15 * inch))
+    story.append(Spacer(1, separacion))
 
     sig_cells = []
     sig_labels = []

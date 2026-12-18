@@ -50,6 +50,7 @@
     "roles": "Roles y permisos",
     "audit": "Auditoría",
     "notifications": "Notificaciones",
-    "quickbooks": "QuickBooks"
+    "quickbooks": "QuickBooks",
+    "company": "Datos de la empresa"
   }
 }

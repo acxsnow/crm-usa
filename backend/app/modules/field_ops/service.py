@@ -26,6 +26,7 @@ from app.modules.field_ops.pdf import build_attestation_pdf, decode_signature_pn
 from app.modules.notifications.email import send_email
 from app.modules.organizations.models import Organization
 from app.shared.audit import record_audit_event
+from app.shared.branding import company_info
 from app.shared.datetime_utils import as_utc
 from app.shared.errors import ConflictError, InvalidInputError, NotFoundError
 from app.shared.files.storage import save_bytes
@@ -443,6 +444,7 @@ async def _maybe_generate_pdf(db: AsyncSession, *, organization_id: uuid.UUID, p
     pdf_bytes = build_attestation_pdf(
         project=project, customer=customer, checklist_items=checklist_items, attestation=attestation,
         equipment=equipos, organization_name=organizacion.name if organizacion else "",
+        company=company_info(organizacion),
     )
     relative_path = save_bytes(
         organization_id=organization_id, subfolder=f"projects/{project.id}/attestation",
@@ -450,6 +452,44 @@ async def _maybe_generate_pdf(db: AsyncSession, *, organization_id: uuid.UUID, p
     )
     attestation.pdf_path = relative_path
     attestation.generated_at = datetime.now(timezone.utc)
+
+
+async def regenerate_attestation_pdfs(db: AsyncSession, *, apply: bool = False,
+                                      organization_id: uuid.UUID | None = None) -> list[dict]:
+    """Vuelve a generar el PDF de las actas ya firmadas por las dos partes, para
+    que salgan con el nombre, el logo y los datos actuales de la empresa (las
+    firmadas antes del 15 dic 2026 dicen «Demo Organization»).
+
+    Las firmas, sus fechas y el contenido del acta son los mismos; cambia el
+    encabezado y la fecha de generación. El PDF anterior NO se borra: el nuevo
+    se guarda con otro nombre y el acta pasa a apuntarle. Sin `apply` solo lista."""
+    q = select(Attestation, Project).join(Project, Project.id == Attestation.project_id).where(
+        Attestation.technician_signed_at.is_not(None), Attestation.customer_signed_at.is_not(None),
+        Attestation.organization_id == Project.organization_id,
+    ).order_by(Attestation.customer_signed_at)
+    if organization_id is not None:
+        q = q.where(Attestation.organization_id == organization_id)
+    filas = []
+    for attestation, project in (await db.execute(q)).all():
+        fila = {"attestation_id": str(attestation.id), "project": project.title,
+                "case_number": project.case_number, "anterior": attestation.pdf_path, "resultado": "pending"}
+        if apply:
+            anterior = attestation.pdf_path
+            try:
+                await _maybe_generate_pdf(db, organization_id=attestation.organization_id, project=project,
+                                          attestation=attestation)
+                await record_audit_event(
+                    db, organization_id=attestation.organization_id, actor_user_id=None,
+                    action="attestation.pdf_regenerated", entity_type="Attestation", entity_id=str(attestation.id),
+                    before_data={"pdf_path": anterior}, after_data={"pdf_path": attestation.pdf_path},
+                )
+                await db.commit()
+                fila.update(resultado="regenerated", nuevo=attestation.pdf_path)
+            except Exception as exc:  # una que falle no frena las demás
+                await db.rollback()
+                fila.update(resultado="failed", error=str(exc))
+        filas.append(fila)
+    return filas
 
 
 async def technician_sign(

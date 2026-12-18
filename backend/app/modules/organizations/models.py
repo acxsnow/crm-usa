@@ -17,6 +17,9 @@ class Organization(UUIDPKMixin, TimestampMixin, Base):
     currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
     contact_email: Mapped[str | None] = mapped_column(String(255))
     contact_phone: Mapped[str | None] = mapped_column(String(64))
+    # Datos de la empresa en los documentos (17 dic 2026, migración 0082).
+    license_number: Mapped[str | None] = mapped_column(String(64))
+    logo_path: Mapped[str | None] = mapped_column(String(1024))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 

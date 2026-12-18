@@ -265,6 +265,8 @@ const NAV_GROUPS: NavGroup[] = [
       { labelKey: "items.users", to: "/users", icon: "♧", permission: ["users.manage", "users.set_password"] },
       { labelKey: "items.roles", to: "/roles", icon: "⚿", permission: "roles.manage" },
       { labelKey: "items.quickbooks", to: "/quickbooks", icon: "◈", permission: "quickbooks.manage" },
+      // Nombre, logo y datos que salen en el acta y la factura (17 dic 2026).
+      { labelKey: "items.company", to: "/company", icon: "▣", permission: "organization.manage" },
       { labelKey: "items.audit", to: "/audit-log", icon: "◷", permission: "audit.read" },
       {
         labelKey: "items.notifications",

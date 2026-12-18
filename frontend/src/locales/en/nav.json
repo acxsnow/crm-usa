@@ -50,6 +50,7 @@
     "roles": "Roles & permissions",
     "audit": "Audit log",
     "notifications": "Notifications",
-    "quickbooks": "QuickBooks"
+    "quickbooks": "QuickBooks",
+    "company": "Company details"
   }
 }

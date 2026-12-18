@@ -1,4 +1,7 @@
 {
+  "No se pudo leer la imagen del logo. Sube un PNG o JPG.": "The logo image could not be read. Upload a PNG or JPG.",
+  "La empresa no tiene logo.": "The company has no logo.",
+  "El nombre de la empresa es obligatorio.": "The company name is required.",
   "(sin firmar)": "(not signed)",
   "1 a 30 días": "1 to 30 days",
   "31 a 60 días": "31 to 60 days",
