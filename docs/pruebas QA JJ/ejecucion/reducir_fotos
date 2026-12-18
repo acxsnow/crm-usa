@@ -1,0 +1,66 @@
+{
+ "REDUCIR-FOTOS-COMPUTADOR": [
+  {
+   "check": "[computador] La foto grande queda de lado máximo 2560",
+   "ok": true,
+   "dato": "[2560, 1707]"
+  },
+  {
+   "check": "[computador] La foto grande pesa mucho menos",
+   "ok": true,
+   "dato": "22.2 MB → 2.0 MB"
+  },
+  {
+   "check": "[computador] Sale en JPEG con nombre .jpg",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La foto pequeña va tal cual",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] El PDF va tal cual",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Lo que el navegador no abre (HEIC) va tal cual",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "REDUCIR-FOTOS-CELULAR": [
+  {
+   "check": "[celular] La foto grande queda de lado máximo 2560",
+   "ok": true,
+   "dato": "[2560, 1707]"
+  },
+  {
+   "check": "[celular] La foto grande pesa mucho menos",
+   "ok": true,
+   "dato": "22.2 MB → 2.0 MB"
+  },
+  {
+   "check": "[celular] Sale en JPEG con nombre .jpg",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La foto pequeña va tal cual",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] El PDF va tal cual",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Lo que el navegador no abre (HEIC) va tal cual",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

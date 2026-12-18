@@ -1,0 +1,76 @@
+{
+ "QBO-MAPEO-COMPUTADOR": [
+  {
+   "check": "el campo de equipos está en el mapeo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la etiqueta dice que es la cuenta Ventas",
+   "ok": true,
+   "dato": "ID de artículo de equipos (cuenta Ventas: facturas con aire y cobros a programas)"
+  },
+  {
+   "check": "muestra lo guardado",
+   "ok": true,
+   "dato": "20"
+  },
+  {
+   "check": "el de servicios sigue",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "se guarda",
+   "ok": true,
+   "dato": "20"
+  },
+  {
+   "check": "sin desborde horizontal",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "QBO-MAPEO-CELULAR": [
+  {
+   "check": "el campo de equipos está en el mapeo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la etiqueta dice que es la cuenta Ventas",
+   "ok": true,
+   "dato": "ID de artículo de equipos (cuenta Ventas: facturas con aire y cobros a programas)"
+  },
+  {
+   "check": "muestra lo guardado",
+   "ok": true,
+   "dato": "20"
+  },
+  {
+   "check": "el de servicios sigue",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "se guarda",
+   "ok": true,
+   "dato": "20"
+  },
+  {
+   "check": "sin desborde horizontal",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ]
+}

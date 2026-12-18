@@ -1,0 +1,146 @@
+{
+ "QBO-RENTABILIDAD-COMPUTADOR": [
+  {
+   "check": "expense_account_id: está y su etiqueta lo explica",
+   "ok": true,
+   "dato": "ID de cuenta de materiales (Suministros y materiales - COGS: aires y materiales)"
+  },
+  {
+   "check": "expense_account_id: muestra lo guardado",
+   "ok": true,
+   "dato": "80"
+  },
+  {
+   "check": "contractor_account_id: está y su etiqueta lo explica",
+   "ok": true,
+   "dato": "ID de cuenta de contratistas externos (rentabilidad de la obra)"
+  },
+  {
+   "check": "contractor_account_id: muestra lo guardado",
+   "ok": true,
+   "dato": "59"
+  },
+  {
+   "check": "field_expense_account_id: está y su etiqueta lo explica",
+   "ok": true,
+   "dato": "ID de cuenta de gastos de campo (gasolina, comida, hotel, viáticos)"
+  },
+  {
+   "check": "field_expense_account_id: muestra lo guardado",
+   "ok": true,
+   "dato": "55"
+  },
+  {
+   "check": "expense_cash_account_id: está y su etiqueta lo explica",
+   "ok": true,
+   "dato": "ID de cuenta de donde salen los gastos pagados con dinero propio (reembolsos; tipo banco)"
+  },
+  {
+   "check": "expense_cash_account_id: muestra lo guardado",
+   "ok": true,
+   "dato": "35"
+  },
+  {
+   "check": "expense_card_account_id: está y su etiqueta lo explica",
+   "ok": true,
+   "dato": "ID de cuenta de la tarjeta de crédito de la empresa"
+  },
+  {
+   "check": "expense_card_account_id: muestra lo guardado",
+   "ok": true,
+   "dato": "41"
+  },
+  {
+   "check": "se guarda la cuenta de la tarjeta",
+   "ok": true,
+   "dato": "42"
+  },
+  {
+   "check": "las demás cuentas no cambian",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde horizontal",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "QBO-RENTABILIDAD-CELULAR": [
+  {
+   "check": "expense_account_id: está y su etiqueta lo explica",
+   "ok": true,
+   "dato": "ID de cuenta de materiales (Suministros y materiales - COGS: aires y materiales)"
+  },
+  {
+   "check": "expense_account_id: muestra lo guardado",
+   "ok": true,
+   "dato": "80"
+  },
+  {
+   "check": "contractor_account_id: está y su etiqueta lo explica",
+   "ok": true,
+   "dato": "ID de cuenta de contratistas externos (rentabilidad de la obra)"
+  },
+  {
+   "check": "contractor_account_id: muestra lo guardado",
+   "ok": true,
+   "dato": "59"
+  },
+  {
+   "check": "field_expense_account_id: está y su etiqueta lo explica",
+   "ok": true,
+   "dato": "ID de cuenta de gastos de campo (gasolina, comida, hotel, viáticos)"
+  },
+  {
+   "check": "field_expense_account_id: muestra lo guardado",
+   "ok": true,
+   "dato": "55"
+  },
+  {
+   "check": "expense_cash_account_id: está y su etiqueta lo explica",
+   "ok": true,
+   "dato": "ID de cuenta de donde salen los gastos pagados con dinero propio (reembolsos; tipo banco)"
+  },
+  {
+   "check": "expense_cash_account_id: muestra lo guardado",
+   "ok": true,
+   "dato": "35"
+  },
+  {
+   "check": "expense_card_account_id: está y su etiqueta lo explica",
+   "ok": true,
+   "dato": "ID de cuenta de la tarjeta de crédito de la empresa"
+  },
+  {
+   "check": "expense_card_account_id: muestra lo guardado",
+   "ok": true,
+   "dato": "42"
+  },
+  {
+   "check": "se guarda la cuenta de la tarjeta",
+   "ok": true,
+   "dato": "42"
+  },
+  {
+   "check": "las demás cuentas no cambian",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde horizontal",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  }
+ ]
+}
