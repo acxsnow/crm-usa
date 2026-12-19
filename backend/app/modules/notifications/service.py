@@ -164,6 +164,15 @@ async def _resolve(db, event: str, payload: dict) -> tuple[str | None, list, dic
             ctx["motivo"] = payload["reason"]
         return (f"case.{payload['to_stage']}", await _user(db, case.assigned_salesperson_id), ctx,
                 f"/cases/{case.id}/form", ("case", str(case.id)))
+    if event == "case.salesperson_reassigned":
+        # Al vendedor nuevo; no a quien se lo asignó a sí mismo (18 dic 2026).
+        case, ctx = await _case_context(db, payload["case_id"])
+        if case is None or payload.get("salesperson_id") == payload.get("by_user_id"):
+            return None, [], {}, None, (None, None)
+        quien = await _user(db, payload.get("by_user_id"))
+        ctx["quien"] = quien[0].full_name if quien else N_("Administración")
+        return ("case.reassigned", await _user(db, payload.get("salesperson_id")), ctx,
+                f"/cases/{case.id}/form", ("case", str(case.id)))
     if event == "installation.scheduled":
         p, ctx = await _project_context(db, payload["project_id"])
         if p is None:

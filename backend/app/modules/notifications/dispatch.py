@@ -15,6 +15,8 @@ logger = structlog.get_logger(__name__)
 
 EVENTS = (
     "case.submitted", "case.substatus_changed", "case.stage_changed", "installation.scheduled",
+    # Reasignar el vendedor del expediente (pedido de Mariana, 18 dic 2026).
+    "case.salesperson_reassigned",
     "installation.closed",
     # Visita fallida y obra cancelada (D-001).
     "installation.visit_failed", "project.cancelled",

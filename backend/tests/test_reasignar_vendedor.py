@@ -94,3 +94,37 @@ async def test_otra_organizacion_no_ve_ni_reasigna(app_client, active_admin_user
     r = await app_client.put(f"/api/v1/cases/{caso['id']}/salesperson",
                              json={"salesperson_id": str(second_org_admin_user.id)}, headers=otra)
     assert r.status_code == 404
+
+
+async def test_el_vendedor_nuevo_recibe_el_aviso(db, seeded_org, active_admin_user, active_salesperson_user,
+                                                 active_admin_staff_user):
+    """«Te asignaron un expediente» (18 dic 2026): al vendedor nuevo, con la
+    dirección y quién se lo pasó; nada si alguien se lo asigna a sí mismo."""
+    from app.modules.cases import reassign
+    from app.modules.cases import service as case_service
+    from app.modules.notifications import service as avisos
+    from app.modules.notifications.models import Notification
+    from app.shared import events as domain_events
+
+    org = seeded_org["org"].id
+    vendedor_id, staff_id, admin_id = active_salesperson_user.id, active_admin_staff_user.id, active_admin_user.id
+    emitidos = []
+    domain_events.subscribe("case.salesperson_reassigned", lambda n, p: emitidos.append(p))
+    try:
+        case = await case_service.create_case(db, organization_id=org, actor_id=admin_id, stage_code="new_prospect",
+                                              assigned_salesperson_id=admin_id, address_street="18206 Napa St",
+                                              address_unit="Spc 10", address_city="Van Nuys")
+        await reassign.reassign(db, organization_id=org, case=case, salesperson_id=vendedor_id, actor_id=staff_id)
+        assert emitidos and emitidos[-1]["salesperson_id"] == str(vendedor_id)
+        assert await avisos.process_event(db, "case.salesperson_reassigned", emitidos[-1]) == 1
+        aviso = (await db.execute(select(Notification).where(Notification.user_id == vendedor_id))).scalar_one()
+        assert aviso.event == "case.reassigned" and aviso.link == f"/cases/{case.id}/form"
+        assert "18206 Napa St, Spc 10, Van Nuys" in aviso.title
+        assert "Ana Administración" in aviso.body and case.case_number in aviso.body
+
+        # Asignárselo a uno mismo no avisa.
+        await reassign.reassign(db, organization_id=org, case=case, salesperson_id=admin_id,
+                                actor_id=admin_id)
+        assert await avisos.process_event(db, "case.salesperson_reassigned", emitidos[-1]) == 0
+    finally:
+        domain_events.clear_subscribers()

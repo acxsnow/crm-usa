@@ -36,6 +36,11 @@ NOTICES: dict[str, dict] = {
         "title": N_("Expediente en espera: {{expediente}}"),
         "body": N_("El expediente de {{cliente}} quedó en espera del programa: {{motivo}}"),
     },
+    "case.reassigned": {
+        "label": N_("Expediente asignado al vendedor"), "audience": N_("Vendedor del expediente"),
+        "title": N_("Te asignaron un expediente: {{direccion}}"),
+        "body": N_("{{quien}} te asignó el expediente {{expediente}} de {{cliente}} ({{direccion}}). Ya lo ves en tu tablero."),
+    },
     "installation.scheduled": {
         "label": N_("Instalación agendada"), "audience": N_("Técnico asignado"),
         "title": N_("Instalación agendada: {{fecha}}"),

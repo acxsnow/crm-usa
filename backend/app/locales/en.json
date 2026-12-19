@@ -1,4 +1,7 @@
 {
+  "Expediente asignado al vendedor": "Project assigned to the sales rep",
+  "Te asignaron un expediente: {{direccion}}": "A project was assigned to you: {{direccion}}",
+  "{{quien}} te asignó el expediente {{expediente}} de {{cliente}} ({{direccion}}). Ya lo ves en tu tablero.": "{{quien}} assigned you project {{expediente}} for {{cliente}} ({{direccion}}). You can see it on your board now.",
   "Ese usuario no existe, no está activo o no puede abrir expedientes.": "That user does not exist, is not active or cannot open projects.",
   "Prospecto": "Lead",
   "En aprobación": "In approval",

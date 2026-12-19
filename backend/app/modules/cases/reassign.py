@@ -3,8 +3,9 @@
 Mariana abre en la app los expedientes que los vendedores le pasan, así que
 quedan a su nombre y el vendedor no los ve (quien no tiene `cases.read_all` solo
 ve los suyos). Reasignar cambia `Case.assigned_salesperson_id`: el expediente
-pasa al tablero y a «Mi día» del nuevo vendedor, y los avisos de ese
-expediente le llegan a él. No cambia la etapa ni el historial
+pasa al tablero y a «Mi día» del nuevo vendedor, le llega el aviso «Te
+asignaron un expediente» (`case.reassigned`) y los avisos siguientes de ese
+expediente. No cambia la etapa ni el historial
 (`case_stage_events`) ni quién hizo cada paso; queda en la auditoría.
 
 Lo hace quien revisa expedientes (`cases.review`: Administrador y
@@ -20,6 +21,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import get_effective_permissions
 from app.modules.cases.models import Case
 from app.modules.users.models import User, UserRole, UserStatus
+from app.shared import events as domain_events
 from app.shared.audit import record_audit_event
 from app.shared.errors import InvalidInputError
 
@@ -56,4 +58,8 @@ async def reassign(db, *, organization_id: uuid.UUID, case: Case, salesperson_id
     )
     await db.commit()
     await db.refresh(case)
+    # Aviso al vendedor nuevo («Te asignaron un expediente», módulo 7).
+    domain_events.emit("case.salesperson_reassigned", {
+        "case_id": str(case.id), "organization_id": str(organization_id),
+        "salesperson_id": str(destino.id), "by_user_id": str(actor_id)})
     return case
