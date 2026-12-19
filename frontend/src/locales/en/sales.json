@@ -244,6 +244,13 @@
     "sendForReview": "Send for review"
   },
   "caseReview": {
+    "salesperson": "Sales rep",
+    "salespersonChange": "Change",
+    "salespersonPick": "Choose the sales rep",
+    "salespersonHint": "They will see it on their board and in “My day”, and get this project’s notifications. The stage and history do not change.",
+    "salespersonSave": "Assign",
+    "salespersonSaving": "Assigning…",
+    "salespersonInactive": "inactive",
     "sent": "Sent",
     "installation": "Installation",
     "approvalCode": "Approval code",

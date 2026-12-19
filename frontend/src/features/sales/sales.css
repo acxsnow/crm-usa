@@ -245,3 +245,11 @@
 .board-col ul > li, .board-card { min-width: 0; }
 .board-card strong, .board-card small { overflow-wrap: anywhere; }
 #root .board .board-card .billing-chip, #root .board .board-card .approval-days { white-space: normal; max-width: 100%; }
+
+/* Vendedor del expediente con «Cambiar» (CaseSalesperson, 18 dic 2026). */
+.case-salesperson { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.case-salesperson-change { background: none; border: 0; padding: 0; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.case-salesperson-form { display: grid; gap: 0.4rem; max-width: 24rem; }
+.case-salesperson-form select { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0.6rem;
+  font: inherit; background: #fff; max-width: 100%; }
+.case-salesperson-form .review-hint { margin: 0; font-size: 0.8rem; }

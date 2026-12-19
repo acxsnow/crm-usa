@@ -244,6 +244,13 @@
     "sendForReview": "Enviar a revisión"
   },
   "caseReview": {
+    "salesperson": "Vendedor",
+    "salespersonChange": "Cambiar",
+    "salespersonPick": "Elige el vendedor",
+    "salespersonHint": "Lo verá en su tablero y en «Mi día», y le llegarán los avisos de este expediente. La etapa y el historial no cambian.",
+    "salespersonSave": "Asignar",
+    "salespersonSaving": "Asignando…",
+    "salespersonInactive": "inactivo",
     "sent": "Enviado",
     "installation": "Instalación",
     "approvalCode": "Código de aprobación",

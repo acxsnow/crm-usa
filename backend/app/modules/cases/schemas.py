@@ -44,6 +44,18 @@ class CaseSubstatusRequest(BaseModel):
     reason: str | None = Field(default=None, max_length=2000)
 
 
+class CaseSalespersonRequest(BaseModel):
+    salesperson_id: uuid.UUID
+
+
+class SalespersonOption(BaseModel):
+    """Un usuario al que se le puede asignar el expediente, o el asignado hoy."""
+    id: uuid.UUID
+    full_name: str
+    email: str | None = None
+    active: bool = True
+
+
 class CaseResponse(BaseModel):
     id: uuid.UUID
     case_number: str

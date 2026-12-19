@@ -18,6 +18,7 @@ import { SignatureImage } from "./CaseFormPage";
 import { ApprovalDays } from "./ApprovalDays";
 import { CasePrograms } from "./CasePrograms";
 import { CloseCase } from "./CloseCase";
+import { CaseSalesperson } from "./CaseSalesperson";
 import { ImportedBadge, ImportedFiles, ImportedNotes, ImportedProgram } from "./ImportedCaseSections";
 import {
   caseEvents,
@@ -110,6 +111,7 @@ export function CaseReviewPage() {
               <dl className="acta-meta">
                 <div><dt>{t("common.project")}</dt><dd className="acta-data">{c.case_number}</dd></div>
                 <div><dt>{t("common.address")}</dt><dd>{[c.address_street, c.address_unit, c.address_city, c.address_state].filter(Boolean).join(", ")}</dd></div>
+                <div><dt>{t("caseReview.salesperson")}</dt><dd><CaseSalesperson caseId={caseId!} canEdit={hasPermission("cases.review")} onDone={refrescar} /></dd></div>
                 <div><dt>{t("caseReview.sent")}</dt><dd>{c.submitted_at ? formatDateTime(c.submitted_at) : "—"}
                   {form?.approval_wait && <><br /><ApprovalDays wait={form.approval_wait} /></>}</dd></div>
                 <div><dt>{t("common.form")}</dt><dd>{form ? t("common.formVersion", { version: form.definition.version }) : t("common.noForm")}</dd></div>

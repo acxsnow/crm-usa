@@ -303,3 +303,20 @@ export const listCaseFilesPage = (caseId: string, page: number, pageSize: number
 /** Cambia el nombre que se ve de un archivo del expediente; null vuelve al original. */
 export const renameCaseFile = async (fileId: string, displayName: string | null) =>
   (await apiClient.patch(`/case-files/${fileId}`, { display_name: displayName })).data;
+
+// ---------------------------------------------------------------------------
+// Vendedor del expediente (pedido de Mariana, 18 dic 2026; `cases/reassign.py`)
+// ---------------------------------------------------------------------------
+
+export interface SalespersonOption { id: string; full_name: string; email: string | null; active: boolean }
+
+/** Quién tiene hoy el expediente (puede estar inactivo). */
+export const caseSalesperson = async (caseId: string) =>
+  (await apiClient.get<SalespersonOption | null>(`/cases/${caseId}/salesperson`)).data;
+
+/** A quién se le puede pasar: usuarios activos que pueden abrir expedientes. */
+export const salespersonOptions = async (caseId: string) =>
+  (await apiClient.get<SalespersonOption[]>(`/cases/${caseId}/salesperson-options`, { params: { limit: 200 } })).data;
+
+export const reassignSalesperson = async (caseId: string, salespersonId: string) =>
+  (await apiClient.put<Case>(`/cases/${caseId}/salesperson`, { salesperson_id: salespersonId })).data;

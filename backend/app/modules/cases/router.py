@@ -25,11 +25,13 @@ from app.modules.cases.schemas import (
     CaseActivityItem,
     CaseCreateRequest,
     CaseResponse,
+    CaseSalespersonRequest,
     CaseStageEventResponse,
     CaseSubstatusRequest,
     CaseTransitionRequest,
     StageCatalogResponse,
     StageInfo,
+    SalespersonOption,
 )
 from app.modules.users.models import User
 from app.shared.pagination import paginate, paginate_list, pagination_params
@@ -142,6 +144,68 @@ async def get_case(
         db, organization_id=organization_id, case_id=case_id
     )
     await _require_can_see(current_user, case)
+    return _to_response(case)
+
+
+# --- Vendedor del expediente (pedido de Mariana, 18 dic 2026; `cases/reassign.py`) ---
+
+_reasigna = require_permission("cases.review")
+
+
+@router.get("/{case_id}/salesperson", response_model=SalespersonOption | None)
+async def case_salesperson(
+    case_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_any_permission("cases.read_own", "cases.read_all")),
+):
+    """Quién tiene hoy el expediente (puede ser un usuario inactivo, como los
+    creadores importados de CompanyCam)."""
+    from app.modules.users.models import UserStatus
+
+    case = await case_service.get_case_or_404(db, organization_id=organization_id, case_id=case_id)
+    await _require_can_see(current_user, case)
+    if case.assigned_salesperson_id is None:
+        return None
+    u = await db.get(User, case.assigned_salesperson_id)
+    if u is None or u.organization_id != organization_id:
+        return None
+    return SalespersonOption(id=u.id, full_name=u.full_name, email=u.email, active=u.status == UserStatus.active)
+
+
+@router.get("/{case_id}/salesperson-options", response_model=list[SalespersonOption])
+async def case_salesperson_options(
+    case_id: uuid.UUID,
+    response: Response,
+    pagination: tuple[int, int] = Depends(pagination_params),
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(_reasigna),
+):
+    """A quién se le puede pasar: usuarios activos que pueden abrir expedientes."""
+    from app.modules.cases import reassign
+
+    await case_service.get_case_or_404(db, organization_id=organization_id, case_id=case_id)
+    limit, offset = pagination
+    usuarios = await reassign.eligible_salespeople(db, organization_id=organization_id)
+    return paginate_list([SalespersonOption(id=u.id, full_name=u.full_name, email=u.email) for u in usuarios],
+                         limit=limit, offset=offset, response=response)
+
+
+@router.put("/{case_id}/salesperson", response_model=CaseResponse)
+async def reassign_salesperson(
+    case_id: uuid.UUID,
+    payload: CaseSalespersonRequest,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(_reasigna),
+):
+    """Pasa el expediente a otro vendedor: lo ve en su tablero y le llegan sus avisos."""
+    from app.modules.cases import reassign
+
+    case = await case_service.get_case_or_404(db, organization_id=organization_id, case_id=case_id)
+    case = await reassign.reassign(db, organization_id=organization_id, case=case,
+                                   salesperson_id=payload.salesperson_id, actor_id=current_user.id)
     return _to_response(case)
 
 

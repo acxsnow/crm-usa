@@ -352,6 +352,7 @@ add(
     ["Cerrado", "Cerrado; con «Mostrar puertas cerradas», también Sin contacto, No interesado y No califica"],
   ], [2600, 6760]),
   li("En «En aprobación» cada tarjeta lleva **⏱ N días hábiles** desde el envío: gris a tiempo, rojo desde el límite. Devolver no reinicia la cuenta."),
+  li("**Vendedor · Cambiar:** en la revisión y en el formulario, Administrador y Administración pasan el expediente a otro vendedor (o lo devuelven). Sirve cuando la oficina abre en la app los expedientes que le pasan los vendedores: quedan a nombre de quien los abrió y el vendedor no los ve hasta que se le asignan. Al asignar, el vendedor lo ve en su tablero y en «Mi día» y le llegan sus avisos; la etapa y el historial no cambian y el cambio queda en la auditoría. La lista trae los usuarios activos que pueden abrir expedientes."),
   li("En la revisión: **✓ Aceptar** cada documento o rechazarlo con una nota; **+ Agregar documento** si falta uno."),
   ...fig("revision"),
   li("**Devolver al vendedor** con un motivo, si hay que corregir."),

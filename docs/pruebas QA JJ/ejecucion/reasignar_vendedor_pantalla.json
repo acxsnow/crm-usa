@@ -1,0 +1,196 @@
+{
+ "REASIGNAR-VENDEDOR-COMPUTADOR": [
+  {
+   "check": "el expediente nace a nombre de la Administradora",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el formulario dice quién es el vendedor",
+   "ok": true,
+   "dato": "Admin Demo\nCambiar"
+  },
+  {
+   "check": "la lista trae al vendedor",
+   "ok": true,
+   "dato": "['Admin Demo', 'Prueba Clave 1', 'Prueba Clave 2', 'Valeria Ventas', 'Vendedora (piloto local)', 'Vicky Vendedora']"
+  },
+  {
+   "check": "la lista no trae técnicos",
+   "ok": true,
+   "dato": "['Admin Demo', 'Prueba Clave 1', 'Prueba Clave 2', 'Valeria Ventas', 'Vendedora (piloto local)', 'Vicky Vendedora']"
+  },
+  {
+   "check": "explica qué pasa al asignar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin elegir otro, «Asignar» está apagado",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "queda el nombre del vendedor nuevo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde (Administradora)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el servidor lo guardó",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la etapa no cambió",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el vendedor lo ve en su tablero",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el vendedor abre el expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/f0954d4a-f862-4f68-be77-60c8b7f8dd67/form"
+  },
+  {
+   "check": "el vendedor no ve «Cambiar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin errores de JavaScript (vendedor)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "la revisión dice el vendedor",
+   "ok": true,
+   "dato": "Vicky Vendedora\nChange"
+  },
+  {
+   "check": "Administración lo devuelve",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde (Administración)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin errores de JavaScript (Administración)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "ya no está en el tablero del vendedor",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "REASIGNAR-VENDEDOR-CELULAR": [
+  {
+   "check": "el expediente nace a nombre de la Administradora",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el formulario dice quién es el vendedor",
+   "ok": true,
+   "dato": "Admin Demo\nCambiar"
+  },
+  {
+   "check": "la lista trae al vendedor",
+   "ok": true,
+   "dato": "['Admin Demo', 'Prueba Clave 1', 'Prueba Clave 2', 'Valeria Ventas', 'Vendedora (piloto local)', 'Vicky Vendedora']"
+  },
+  {
+   "check": "la lista no trae técnicos",
+   "ok": true,
+   "dato": "['Admin Demo', 'Prueba Clave 1', 'Prueba Clave 2', 'Valeria Ventas', 'Vendedora (piloto local)', 'Vicky Vendedora']"
+  },
+  {
+   "check": "explica qué pasa al asignar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin elegir otro, «Asignar» está apagado",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "queda el nombre del vendedor nuevo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde (Administradora)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el servidor lo guardó",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la etapa no cambió",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el vendedor lo ve en su tablero",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el vendedor abre el expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/4b3bcfab-40ed-4289-b175-4f2e6e8e53f6/form"
+  },
+  {
+   "check": "el vendedor no ve «Cambiar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin errores de JavaScript (vendedor)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "la revisión dice el vendedor",
+   "ok": true,
+   "dato": "Vicky Vendedora\nChange"
+  },
+  {
+   "check": "Administración lo devuelve",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde (Administración)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin errores de JavaScript (Administración)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "ya no está en el tablero del vendedor",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

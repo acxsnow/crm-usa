@@ -19,6 +19,7 @@ import { formatDateTime } from "@/lib/format";
 import { useGeolocation } from "@/lib/useGeolocation";
 import { CasePrograms } from "./CasePrograms";
 import { CloseCase } from "./CloseCase";
+import { CaseSalesperson } from "./CaseSalesperson";
 import type { Evaluation } from "@/types/programs";
 import {
   acceptTerms,
@@ -52,7 +53,11 @@ export function CaseFormPage() {
   // La evaluación en vivo exige `programs.read`. Contabilidad y Gerencia solo
   // consultan el formulario: les basta la evaluación que trae el servidor, y
   // pedirla en vivo les daba 403 (QA-REG-10).
-  const evaluaEnVivo = useAuth().hasPermission("programs.read");
+  const { hasPermission: puede } = useAuth();
+  const evaluaEnVivo = puede("programs.read");
+  // Quien revisa ve y cambia el vendedor también aquí: los «Nuevo prospecto»
+  // que abre Mariana se abren en el formulario (18 dic 2026).
+  const reasigna = puede("cases.review");
   const geo = useGeolocation();
   useEffect(() => { geo.request(); }, [geo.request]);
   // Sin recargar al volver a la ventana: abrir la cámara o el selector de
@@ -235,6 +240,7 @@ export function CaseFormPage() {
           <dl className="acta-meta">
             <div><dt>{t("common.project")}</dt><dd className="acta-data">{c.case_number}</dd></div>
             <div><dt>{t("common.address")}</dt><dd>{[c.address_street, c.address_unit, c.address_city].filter(Boolean).join(", ")}</dd></div>
+            {reasigna && <div><dt>{t("caseReview.salesperson")}</dt><dd><CaseSalesperson caseId={caseId!} canEdit onDone={() => qc.invalidateQueries({ queryKey: ["case-board"] })} /></dd></div>}
             <div><dt>{t("common.form")}</dt><dd>{t("common.formVersion", { version: form.definition.version })}</dd></div>
             <div><dt>{t("form.progress")}</dt><dd>{t("form.progressValue", { done: evaluacion.steps.filter((s) => s.complete).length, total: evaluacion.steps.length })}</dd></div>
           </dl>
