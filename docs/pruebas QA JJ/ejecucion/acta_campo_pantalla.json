@@ -3,12 +3,12 @@
   {
    "check": "[computador] El calendario muestra la instalación agendada",
    "ok": true,
-   "dato": "P\nPAP.CRM\nHome\nSALES\nCustomers\nFIELD OPERATIONS\nJobs\nSchedule\nϟ\nElectrical inspections\nJob calendar\nSHIFTS & ATTENDANCE\nMy shift\nWAREHOUSE\nMaterial releases\nFINANCE\nField expenses\nADMINISTRATION\nNotifications\n/\n67\nEnglish\nEspañol\nT\nTito Técnico\nTécnico\nSign out\nJob calendar\n\nWho was on each job and "
+   "dato": "P\nPAP.CRM\nInicio\nOPERACIÓN COMERCIAL\nClientes\nOPERACIÓN DE CAMPO\nObras\nAgenda\nϟ\nInspecciones eléctricas\nCalendario de obras\nTURNOS Y ASISTENCIA\nMi turno\nBODEGA\nSalidas de bodega\nFINANZAS\nGastos de campo\nADMINISTRACIÓN\nNotificaciones\n/\n25\nEnglish\nEspañol\nT\nTito Técnico\nTécnico\nSalir\nCalendario de obr"
   },
   {
    "check": "[computador] Al tocarla sale la ficha con dirección, cliente y técnicos",
    "ok": true,
-   "dato": "Instalación · CASE-2026-0003\nCASE-2026-0003 · TECH Clean California\n×\nDate\nMonday, October 26\nCustomer\nQA 1026023321 Cliente 403 · (818) 555-1403\nAddress\n503 QA 1026023321 Mobile Park Dr Spc 403, San Fernando, CA 91340 · Open map\nTechnicians\nTito Técnico lead\nOpen job"
+   "dato": "Instalación · CASE-2026-0101\nCASE-2026-0101 · TECH Clean California\n×\nFecha\nlunes, 30 de noviembre · Todo el día\nCliente\nQA 1110040052 Cliente 704 · (818) 555-1704\nDirección\n804 QA 1130001535 Mobile Park Dr Spc 704, San Fernando, CA 91340 · Ver en mapa\nTécnicos\nTito Técnico responsable\nAbrir obra"
   },
   {
    "check": "[computador] La lista trae «Foto de la unidad exterior»",
@@ -33,7 +33,7 @@
   {
    "check": "[computador] La línea dice cuántas lleva de 10",
    "ok": true,
-   "dato": "9\n\nFoto de la unidad exterior\n\nConfirmed on Nov 30, 11:19 PM\n\n10 of 10 photos\n\nAdd a note\nUndo\n\n✓"
+   "dato": "9\n\nFoto de la unidad exterior\n\nConfirmado el 30 nov, 11:19 p.m.\n\n10 de 10 fotos\n\nAgregar observación\nDeshacer\n\n✓"
   },
   {
    "check": "[computador] Con fotos sigue ofreciendo «Agregar foto»",
@@ -53,7 +53,7 @@
   {
    "check": "[computador] Administración ve todo lo que subió el técnico al confirmar el acta",
    "ok": true,
-   "dato": "P\nPAP.CRM\nHome\nSALES\nCustomers\nCampaigns\nProjects\nTo review\nFIELD OPERATIONS\nJobs\nTechnician monitor\nSchedule\nDispatch\nϟ\nElectrical inspections\nJob calendar\nInstallation checklists\nPermits & inspectio"
+   "dato": "P\nPAP.CRM\nInicio\nOPERACIÓN COMERCIAL\nClientes\nCampañas\nExpedientes\nPor revisar\nOPERACIÓN DE CAMPO\nObras\nMonitor de técnicos\nAgenda\nDespacho\nϟ\nInspecciones eléctricas\nCalendario de obras\nChecklists de "
   },
   {
    "check": "[computador] Y las observaciones del técnico",
@@ -63,12 +63,12 @@
   {
    "check": "[computador] Se sube el permiso radicado en PDF",
    "ok": true,
-   "dato": "antes 6"
+   "dato": "antes 8"
   },
   {
    "check": "[computador] La pantalla lo muestra en la fila del permiso radicado",
    "ok": true,
-   "dato": "Permit as filed (not yet signed by the inspector)\n7 files\nPDF\nPermit as filed (not yet signed by the inspector)\n11/30/26"
+   "dato": "Permiso radicado (sin firma del inspector)\n9 archivos\nPDF\npermiso-radicado.pdf\n19/12/26, 11:58\nSin GPS\nPDF\npermiso-radic"
   },
   {
    "check": "[computador] El PDF se ve como PDF",
@@ -85,12 +85,12 @@
   {
    "check": "[celular] El calendario muestra la instalación agendada",
    "ok": true,
-   "dato": "☰\nMenu\n67\nT\nJob calendar\n\nWho was on each job and what was done each day. Solid entries are daily log days; dotted ones are the day a technician takes the job (the first time or when the lead changes).\n\n‹\nToday\n›\nWeek of Nov 30 to Dec 6\nMonth\nWeek\nMon 30\nInstalación · CASE-2026-0101\nInstall · Tito T"
+   "dato": "☰\nMenú\n25\nT\nCalendario de obras\n\nQuién estuvo en cada obra y qué se hizo cada día. Lo marcado es una jornada del diario; lo punteado, el día en que un técnico toma la obra (la primera vez o cuando cambia el responsable).\n\n‹\nHoy\n›\nSemana del 14 dic al 20 dic\nMes\nSemana\nsáb 19\nTodo el día\nInstalación "
   },
   {
    "check": "[celular] Al tocarla sale la ficha con dirección, cliente y técnicos",
    "ok": true,
-   "dato": "Instalación · CASE-2026-0101\nCASE-2026-0101 · TECH Clean California\n×\nDate\nMonday, November 30\nCustomer\nQA 1110040052 Cliente 704 · (818) 555-1704\nAddress\n804 QA 1130001535 Mobile Park Dr Spc 704, San Fernando, CA 91340 · Open map\nTechnicians\nTito Técnico lead\nOpen job"
+   "dato": "Instalación · CASE-2026-0150\nCASE-2026-0150 · TECH Clean California\n×\nFecha\nsábado, 19 de diciembre · Todo el día\nCliente\nQA 1110040052 Cliente 704 · (818) 555-1704\nDirección\n804 QA 1210051620 Mobile Park Dr Spc 704, San Fernando, CA 91340 · Ver en mapa\nTécnicos\nTito Técnico responsable\nAbrir obra"
   },
   {
    "check": "[celular] La lista trae «Foto de la unidad exterior»",
@@ -115,7 +115,7 @@
   {
    "check": "[celular] La línea dice cuántas lleva de 10",
    "ok": true,
-   "dato": "9\n\nFoto de la unidad exterior\n\nConfirmed on Nov 30, 11:19 PM\n\n10 of 10 photos\n\nAdd a note\nUndo\n\n✓"
+   "dato": "9\n\nFoto de la unidad exterior\n\nConfirmado el 30 nov, 11:19 p.m.\n\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\n10 de 10 fotos\n\nAgregar observación"
   },
   {
    "check": "[celular] Con fotos sigue ofreciendo «Agregar foto»",
@@ -135,7 +135,7 @@
   {
    "check": "[celular] Administración ve todo lo que subió el técnico al confirmar el acta",
    "ok": true,
-   "dato": "☰\nMenu\n99+\nA\n‹\nBack to Jobs\nCompletion certificate\nPaid\nProject\nCASE-2026-0117\nAddress\n102 QA 1130051426 Mobile Park Dr, Spc 2, Phoenix\nTechnician\nTito Técnico\nDate\nDec 2\nMunicipal permit\nApproved on "
+   "dato": "☰\nMenú\n79\nA\n‹\nVolver a Proyectos\nFalta el permiso municipal aprobado. Se puede instalar y cobrar sin él (radicado, en trámite o sin registrar), pero el expediente no se cierra hasta registrar la aprob"
   },
   {
    "check": "[celular] Y las observaciones del técnico",
@@ -145,12 +145,12 @@
   {
    "check": "[celular] Se sube el permiso radicado en PDF",
    "ok": true,
-   "dato": "antes 7"
+   "dato": "antes 9"
   },
   {
    "check": "[celular] La pantalla lo muestra en la fila del permiso radicado",
    "ok": true,
-   "dato": "Permit as filed (not yet signed by the inspector)\n8 files\nPDF\nPermit as filed (not yet signed by the inspector)\n11/30/26"
+   "dato": "Permiso radicado (sin firma del inspector)\n10 archivos\nPDF\npermiso-radicado.pdf\n19/12/26, 12:00\nSin GPS\nPDF\npermiso-radi"
   },
   {
    "check": "[celular] El PDF se ve como PDF",

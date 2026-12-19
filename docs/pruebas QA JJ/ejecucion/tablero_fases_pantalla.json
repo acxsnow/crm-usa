@@ -16,14 +16,14 @@
    "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
-   "check": "«Lead»: lleva sus tarjetas (44 en total)",
+   "check": "«Lead»: lleva sus tarjetas (54 en total)",
    "ok": true,
-   "dato": "(20, 44)"
+   "dato": "(20, 54)"
   },
   {
-   "check": "«In approval»: lleva sus tarjetas (21 en total)",
+   "check": "«In approval»: lleva sus tarjetas (22 en total)",
    "ok": true,
-   "dato": "(20, 21)"
+   "dato": "(20, 22)"
   },
   {
    "check": "«To install»: lleva sus tarjetas (39 en total)",
@@ -41,24 +41,24 @@
    "dato": "(6, 6)"
   },
   {
-   "check": "«Collected»: lleva sus tarjetas (19 en total)",
+   "check": "«Collected»: lleva sus tarjetas (20 en total)",
    "ok": true,
-   "dato": "(19, 19)"
+   "dato": "(20, 20)"
   },
   {
-   "check": "«Closed»: lleva sus tarjetas (66 en total)",
+   "check": "«Closed»: lleva sus tarjetas (68 en total)",
    "ok": true,
-   "dato": "(20, 66)"
+   "dato": "(20, 68)"
   },
   {
    "check": "el título dice «Lead» (o «Prospecto») y su total",
    "ok": true,
-   "dato": "Prospecto\n44"
+   "dato": "Prospecto\n54"
   },
   {
    "check": "el título dice «In approval» (o «En aprobación») y su total",
    "ok": true,
-   "dato": "En aprobación\n21"
+   "dato": "En aprobación\n22"
   },
   {
    "check": "el título dice «To install» (o «Por instalar») y su total",
@@ -78,12 +78,12 @@
   {
    "check": "el título dice «Collected» (o «Cobrado») y su total",
    "ok": true,
-   "dato": "Cobrado\n19"
+   "dato": "Cobrado\n20"
   },
   {
    "check": "el título dice «Closed» (o «Cerrado») y su total",
    "ok": true,
-   "dato": "Cerrado\n66"
+   "dato": "Cerrado\n68"
   },
   {
    "check": "las 7 columnas caben sin barra horizontal a 1280 px",
@@ -113,7 +113,7 @@
   {
    "check": "con puertas cerradas, «Cerrado» muestra el total del servidor",
    "ok": true,
-   "dato": "('Cerrado\\n80', 80)"
+   "dato": "('Cerrado\\n84', 84)"
   },
   {
    "check": "la tarjeta abre el expediente",
@@ -143,14 +143,14 @@
    "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
-   "check": "«Lead»: lleva sus tarjetas (34 en total)",
+   "check": "«Lead»: lleva sus tarjetas (42 en total)",
    "ok": true,
-   "dato": "(20, 34)"
+   "dato": "(20, 42)"
   },
   {
-   "check": "«In approval»: lleva sus tarjetas (8 en total)",
+   "check": "«In approval»: lleva sus tarjetas (9 en total)",
    "ok": true,
-   "dato": "(8, 8)"
+   "dato": "(9, 9)"
   },
   {
    "check": "«To install»: lleva sus tarjetas (39 en total)",
@@ -168,24 +168,24 @@
    "dato": "(6, 6)"
   },
   {
-   "check": "«Collected»: lleva sus tarjetas (19 en total)",
+   "check": "«Collected»: lleva sus tarjetas (20 en total)",
    "ok": true,
-   "dato": "(19, 19)"
+   "dato": "(20, 20)"
   },
   {
-   "check": "«Closed»: lleva sus tarjetas (34 en total)",
+   "check": "«Closed»: lleva sus tarjetas (36 en total)",
    "ok": true,
-   "dato": "(20, 34)"
+   "dato": "(20, 36)"
   },
   {
    "check": "el título dice «Lead» (o «Prospecto») y su total",
    "ok": true,
-   "dato": "Lead\n34"
+   "dato": "Lead\n42"
   },
   {
    "check": "el título dice «In approval» (o «En aprobación») y su total",
    "ok": true,
-   "dato": "In approval\n8"
+   "dato": "In approval\n9"
   },
   {
    "check": "el título dice «To install» (o «Por instalar») y su total",
@@ -205,12 +205,12 @@
   {
    "check": "el título dice «Collected» (o «Cobrado») y su total",
    "ok": true,
-   "dato": "Collected\n19"
+   "dato": "Collected\n20"
   },
   {
    "check": "el título dice «Closed» (o «Cerrado») y su total",
    "ok": true,
-   "dato": "Closed\n34"
+   "dato": "Closed\n36"
   },
   {
    "check": "las 7 columnas caben sin barra horizontal a 1280 px",
@@ -240,7 +240,7 @@
   {
    "check": "con puertas cerradas, «Cerrado» muestra el total del servidor",
    "ok": true,
-   "dato": "('Closed\\n48', 48)"
+   "dato": "('Closed\\n52', 52)"
   },
   {
    "check": "la tarjeta abre el expediente",
@@ -270,14 +270,14 @@
    "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
-   "check": "«Lead»: lleva sus tarjetas (44 en total)",
+   "check": "«Lead»: lleva sus tarjetas (54 en total)",
    "ok": true,
-   "dato": "(20, 44)"
+   "dato": "(20, 54)"
   },
   {
-   "check": "«In approval»: lleva sus tarjetas (21 en total)",
+   "check": "«In approval»: lleva sus tarjetas (22 en total)",
    "ok": true,
-   "dato": "(20, 21)"
+   "dato": "(20, 22)"
   },
   {
    "check": "«To install»: lleva sus tarjetas (39 en total)",
@@ -295,14 +295,14 @@
    "dato": "(6, 6)"
   },
   {
-   "check": "«Collected»: lleva sus tarjetas (19 en total)",
+   "check": "«Collected»: lleva sus tarjetas (20 en total)",
    "ok": true,
-   "dato": "(19, 19)"
+   "dato": "(20, 20)"
   },
   {
-   "check": "«Closed»: lleva sus tarjetas (66 en total)",
+   "check": "«Closed»: lleva sus tarjetas (68 en total)",
    "ok": true,
-   "dato": "(20, 66)"
+   "dato": "(20, 68)"
   },
   {
    "check": "«Por instalar»: cada tarjeta dice su etapa exacta",
@@ -347,7 +347,7 @@
   {
    "check": "con puertas cerradas, «Cerrado» muestra el total del servidor",
    "ok": true,
-   "dato": "('Cerrado\\n80', 80)"
+   "dato": "('Cerrado\\n84', 84)"
   },
   {
    "check": "la tarjeta abre el expediente",
@@ -377,14 +377,14 @@
    "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
-   "check": "«Lead»: lleva sus tarjetas (34 en total)",
+   "check": "«Lead»: lleva sus tarjetas (42 en total)",
    "ok": true,
-   "dato": "(20, 34)"
+   "dato": "(20, 42)"
   },
   {
-   "check": "«In approval»: lleva sus tarjetas (8 en total)",
+   "check": "«In approval»: lleva sus tarjetas (9 en total)",
    "ok": true,
-   "dato": "(8, 8)"
+   "dato": "(9, 9)"
   },
   {
    "check": "«To install»: lleva sus tarjetas (39 en total)",
@@ -402,14 +402,14 @@
    "dato": "(6, 6)"
   },
   {
-   "check": "«Collected»: lleva sus tarjetas (19 en total)",
+   "check": "«Collected»: lleva sus tarjetas (20 en total)",
    "ok": true,
-   "dato": "(19, 19)"
+   "dato": "(20, 20)"
   },
   {
-   "check": "«Closed»: lleva sus tarjetas (34 en total)",
+   "check": "«Closed»: lleva sus tarjetas (36 en total)",
    "ok": true,
-   "dato": "(20, 34)"
+   "dato": "(20, 36)"
   },
   {
    "check": "«Por instalar»: cada tarjeta dice su etapa exacta",
@@ -454,7 +454,7 @@
   {
    "check": "con puertas cerradas, «Cerrado» muestra el total del servidor",
    "ok": true,
-   "dato": "('Closed\\n48', 48)"
+   "dato": "('Closed\\n52', 52)"
   },
   {
    "check": "la tarjeta abre el expediente",
@@ -471,12 +471,12 @@
   {
    "check": "el vendedor no ve más que el Administrador",
    "ok": true,
-   "dato": "(146, 201)"
+   "dato": "(158, 215)"
   },
   {
    "check": "«mine» del Administrador solo trae los suyos",
    "ok": true,
-   "dato": "(7, 201)"
+   "dato": "(7, 215)"
   }
  ]
 }

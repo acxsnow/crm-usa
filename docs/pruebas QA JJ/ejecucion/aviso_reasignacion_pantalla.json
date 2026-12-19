@@ -1,0 +1,136 @@
+{
+ "AVISO-REASIGNACION-COMPUTADOR": [
+  {
+   "check": "la Administradora ve el nombre del vendedor nuevo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin errores de JavaScript (Administradora)",
+   "ok": true,
+   "dato": "[\"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.\", \"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:"
+  },
+  {
+   "check": "el aviso «Te asignaron un expediente» llega al vendedor con la dirección",
+   "ok": true,
+   "dato": "[('case.reassigned', 'Te asignaron un expediente: 97641 QA Aviso Ave, Spc 7, Sylmar'), ('case.reassigned', 'Te asignaron un expediente: 97518 QA Dbg St, Sylmar'), ('case.reassigned', 'Te asignaron un expediente: 97479 QA Dbg St, Sylmar')]"
+  },
+  {
+   "check": "la campana muestra avisos sin leer",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "el primer aviso dice la dirección del expediente",
+   "ok": true,
+   "dato": "Te asignaron un expediente: 97641 QA Aviso Ave, Spc 7, Sylmar\nAdmin Demo te asignó el expediente CASE-2026-0193 de 97641 QA Aviso Ave (97641 QA Aviso Ave, Spc 7, Sylmar). Ya lo ves en tu tablero.\nahor"
+  },
+  {
+   "check": "el panel cabe en la pantalla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "tocar el aviso abre el formulario del expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/774731a2-7040-480f-b514-6328889126ee/form"
+  },
+  {
+   "check": "el vendedor no ve «Cambiar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde (vendedor)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el vendedor puede leer el formulario (servidor)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "el vendedor guarda un paso del expediente que le pasaron",
+   "ok": true,
+   "dato": "{\"case\":{\"id\":\"774731a2-7040-480f-b514-6328889126ee\",\"case_number\":\"CASE-2026-0193\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage_label\":\"New lead\",\"substatus_code\":null,\"sta"
+  },
+  {
+   "check": "sin errores de JavaScript (vendedor)",
+   "ok": true,
+   "dato": "[\"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.\", \"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:"
+  },
+  {
+   "check": "la Administradora no se avisa a sí misma",
+   "ok": true,
+   "dato": "[('warehouse.release_pending', True), ('warehouse.release_pending', True), ('case.reassigned', True)]"
+  }
+ ],
+ "AVISO-REASIGNACION-CELULAR": [
+  {
+   "check": "la Administradora ve el nombre del vendedor nuevo",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin errores de JavaScript (Administradora)",
+   "ok": true,
+   "dato": "[\"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.\", \"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:"
+  },
+  {
+   "check": "el aviso «Te asignaron un expediente» llega al vendedor con la dirección",
+   "ok": true,
+   "dato": "[('case.reassigned', 'Te asignaron un expediente: 97729 QA Aviso Ave, Spc 7, Sylmar'), ('case.reassigned', 'Te asignaron un expediente: 97641 QA Aviso Ave, Spc 7, Sylmar'), ('case.reassigned', 'Te asignaron un expediente: 97518 QA Dbg St, Sylmar')]"
+  },
+  {
+   "check": "la campana muestra avisos sin leer",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "el primer aviso dice la dirección del expediente",
+   "ok": true,
+   "dato": "Te asignaron un expediente: 97729 QA Aviso Ave, Spc 7, Sylmar\nAdmin Demo te asignó el expediente CASE-2026-0194 de 97729 QA Aviso Ave (97729 QA Aviso Ave, Spc 7, Sylmar). Ya lo ves en tu tablero.\nahor"
+  },
+  {
+   "check": "el panel cabe en la pantalla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "tocar el aviso abre el formulario del expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/95104e43-0e7f-4ef5-9b4b-272d6f19866b/form"
+  },
+  {
+   "check": "el vendedor no ve «Cambiar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde (vendedor)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el vendedor puede leer el formulario (servidor)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "el vendedor guarda un paso del expediente que le pasaron",
+   "ok": true,
+   "dato": "{\"case\":{\"id\":\"95104e43-0e7f-4ef5-9b4b-272d6f19866b\",\"case_number\":\"CASE-2026-0194\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage_label\":\"New lead\",\"substatus_code\":null,\"sta"
+  },
+  {
+   "check": "sin errores de JavaScript (vendedor)",
+   "ok": true,
+   "dato": "[\"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.\", \"Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:"
+  },
+  {
+   "check": "la Administradora no se avisa a sí misma",
+   "ok": true,
+   "dato": "[('warehouse.release_pending', True), ('warehouse.release_pending', True), ('case.reassigned', True)]"
+  }
+ ]
+}

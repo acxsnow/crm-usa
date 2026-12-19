@@ -3,7 +3,7 @@
   {
    "check": "visita nueva creada",
    "ok": true,
-   "dato": "{'status': 201, 'body': '{\"outcome\":\"created\",\"case\":{\"id\":\"cc12d104-147f-47a4-b18d-4ef83f1b381a\",\"case_number\":\"CASE-2026-0160\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage"
+   "dato": "{'status': 201, 'body': '{\"outcome\":\"created\",\"case\":{\"id\":\"bea898f8-aaef-43c8-a33f-5a16a941d2db\",\"case_number\":\"CASE-2026-0186\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage"
   },
   {
    "check": "aparece la opción 1099",
@@ -35,7 +35,7 @@
   {
    "check": "visita nueva creada",
    "ok": true,
-   "dato": "{'status': 201, 'body': '{\"outcome\":\"created\",\"case\":{\"id\":\"9841ec5a-ab53-438c-833e-491b7687c6cb\",\"case_number\":\"CASE-2026-0161\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage"
+   "dato": "{'status': 201, 'body': '{\"outcome\":\"created\",\"case\":{\"id\":\"400c790e-02bf-4982-920e-a61221125a2d\",\"case_number\":\"CASE-2026-0187\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage"
   },
   {
    "check": "aparece la opción 1099",

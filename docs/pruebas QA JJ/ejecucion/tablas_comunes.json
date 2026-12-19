@@ -1,6 +1,6 @@
 {
  "admin": {
-  "pantallas": 37,
+  "pantallas": 44,
   "fallas": [
    [
     "pc",
@@ -31,6 +31,7 @@
     "/campaigns",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ],
@@ -76,6 +77,22 @@
    ],
    [
     "pc",
+    "/dispatch",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/electrical-inspections",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
     "/works-calendar",
     "error JS",
     [
@@ -111,6 +128,7 @@
     "/shifts",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ],
@@ -151,8 +169,31 @@
     "/warehouse",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
+   ],
+   [
+    "pc",
+    "/warehouse/receipts",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/warehouse/counts",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/warehouse/counts",
+    "tabla hecha a mano",
+    1
    ],
    [
     "pc",
@@ -244,6 +285,14 @@
    ],
    [
     "pc",
+    "/accounting",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
     "/finance-close",
     "error JS",
     [
@@ -277,6 +326,22 @@
    [
     "pc",
     "/roles",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/quickbooks",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/company",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -372,6 +437,22 @@
    ],
    [
     "cel",
+    "/dispatch",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/electrical-inspections",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
     "/works-calendar",
     "error JS",
     [
@@ -449,6 +530,28 @@
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
+   ],
+   [
+    "cel",
+    "/warehouse/receipts",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/warehouse/counts",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/warehouse/counts",
+    "tabla hecha a mano",
+    1
    ],
    [
     "cel",
@@ -540,6 +643,14 @@
    ],
    [
     "cel",
+    "/accounting",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
     "/finance-close",
     "error JS",
     [
@@ -573,6 +684,22 @@
    [
     "cel",
     "/roles",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/quickbooks",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/company",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -597,7 +724,7 @@
   ]
  },
  "adm": {
-  "pantallas": 30,
+  "pantallas": 41,
   "fallas": [
    [
     "pc",
@@ -665,6 +792,22 @@
    ],
    [
     "pc",
+    "/dispatch",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/electrical-inspections",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
     "/works-calendar",
     "error JS",
     [
@@ -745,6 +888,28 @@
    ],
    [
     "pc",
+    "/warehouse/receipts",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/warehouse/counts",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/warehouse/counts",
+    "tabla hecha a mano",
+    1
+   ],
+   [
+    "pc",
     "/warehouse/items",
     "error JS",
     [
@@ -809,6 +974,46 @@
    ],
    [
     "pc",
+    "/expenses",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/payables",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/banking",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/accounting",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/finance-close",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
     "/reports",
     "error JS",
     [
@@ -818,6 +1023,22 @@
    [
     "pc",
     "/programs",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/users",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/quickbooks",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -905,6 +1126,22 @@
    ],
    [
     "cel",
+    "/dispatch",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/electrical-inspections",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
     "/works-calendar",
     "error JS",
     [
@@ -985,6 +1222,22 @@
    ],
    [
     "cel",
+    "/warehouse/receipts",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/warehouse/counts",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
     "/warehouse/items",
     "error JS",
     [
@@ -1049,6 +1302,46 @@
    ],
    [
     "cel",
+    "/expenses",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/payables",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/banking",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/accounting",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/finance-close",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
     "/reports",
     "error JS",
     [
@@ -1058,6 +1351,22 @@
    [
     "cel",
     "/programs",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/users",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/quickbooks",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1082,7 +1391,7 @@
   ]
  },
  "vendedor": {
-  "pantallas": 7,
+  "pantallas": 8,
   "fallas": [
    [
     "pc",
@@ -1111,6 +1420,14 @@
    [
     "pc",
     "/cases",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/electrical-inspections",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1167,6 +1484,14 @@
    [
     "cel",
     "/cases",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/electrical-inspections",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1199,7 +1524,7 @@
   ]
  },
  "tecnico": {
-  "pantallas": 9,
+  "pantallas": 10,
   "fallas": [
    [
     "pc",
@@ -1228,6 +1553,14 @@
    [
     "pc",
     "/my-schedule",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/electrical-inspections",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1300,6 +1633,14 @@
    [
     "cel",
     "/my-schedule",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/electrical-inspections",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1348,7 +1689,7 @@
   ]
  },
  "conta": {
-  "pantallas": 26,
+  "pantallas": 28,
   "fallas": [
    [
     "pc",
@@ -1432,7 +1773,7 @@
    ],
    [
     "pc",
-    "/operations-map",
+    "/warehouse",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1440,7 +1781,7 @@
    ],
    [
     "pc",
-    "/warehouse",
+    "/warehouse/receipts",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1528,6 +1869,14 @@
    ],
    [
     "pc",
+    "/accounting",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
     "/finance-close",
     "error JS",
     [
@@ -1537,6 +1886,14 @@
    [
     "pc",
     "/reports",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/quickbooks",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1640,7 +1997,7 @@
    ],
    [
     "cel",
-    "/operations-map",
+    "/warehouse",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1648,7 +2005,7 @@
    ],
    [
     "cel",
-    "/warehouse",
+    "/warehouse/receipts",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1675,6 +2032,7 @@
     "/warehouse/releases",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ],
@@ -1691,6 +2049,7 @@
     "/warehouse/serials",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ],
@@ -1715,6 +2074,7 @@
     "/expenses",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ],
@@ -1723,12 +2083,21 @@
     "/payables",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ],
    [
     "cel",
     "/banking",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/accounting",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1752,6 +2121,14 @@
    ],
    [
     "cel",
+    "/quickbooks",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
     "/audit-log",
     "error JS",
     [
@@ -1763,13 +2140,14 @@
     "/notifications",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ]
   ]
  },
  "gerencia": {
-  "pantallas": 24,
+  "pantallas": 25,
   "fallas": [
    [
     "pc",
@@ -1784,6 +2162,7 @@
     "/customers",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ],
@@ -1853,7 +2232,7 @@
    ],
    [
     "pc",
-    "/operations-map",
+    "/warehouse",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1861,7 +2240,7 @@
    ],
    [
     "pc",
-    "/warehouse",
+    "/warehouse/receipts",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1912,6 +2291,7 @@
     "/warehouse/purchasing",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ],
@@ -1926,6 +2306,14 @@
    [
     "pc",
     "/payables",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "pc",
+    "/accounting",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -1968,6 +2356,7 @@
     "/",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ],
@@ -2024,7 +2413,8 @@
     "/my-shift",
     "error JS",
     [
-     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An unknown error occurred when fetching the script."
     ]
    ],
    [
@@ -2045,7 +2435,7 @@
    ],
    [
     "cel",
-    "/operations-map",
+    "/warehouse",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -2053,7 +2443,7 @@
    ],
    [
     "cel",
-    "/warehouse",
+    "/warehouse/receipts",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -2096,6 +2486,7 @@
     "/warehouse/serials",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ],
@@ -2118,6 +2509,14 @@
    [
     "cel",
     "/payables",
+    "error JS",
+    [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
+    ]
+   ],
+   [
+    "cel",
+    "/accounting",
     "error JS",
     [
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
@@ -2152,6 +2551,7 @@
     "/notifications",
     "error JS",
     [
+     "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script.",
      "Failed to register a ServiceWorker for scope ('https://localhost:5173/') with script ('https://localhost:5173/dev-sw.js?dev-sw'): An SSL certificate error occurred when fetching the script."
     ]
    ]

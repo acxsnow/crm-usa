@@ -58,7 +58,7 @@
   {
    "check": "el vendedor abre el expediente",
    "ok": true,
-   "dato": "https://localhost:5173/cases/80b4104a-e3dc-4762-8ab6-6d277294b8c9/form"
+   "dato": "https://localhost:5173/cases/989074dd-0e81-4ca0-9b3a-56eabf58e5f1/form"
   },
   {
    "check": "el vendedor no ve «Cambiar»",
@@ -73,7 +73,7 @@
   {
    "check": "la revisión dice el vendedor",
    "ok": true,
-   "dato": "Vicky Vendedora\nChange"
+   "dato": "Vicky Vendedora\nCambiar"
   },
   {
    "check": "Administración lo devuelve",
@@ -155,7 +155,7 @@
   {
    "check": "el vendedor abre el expediente",
    "ok": true,
-   "dato": "https://localhost:5173/cases/a003ae14-6c07-4d4a-9c4a-e37116eb0c3a/form"
+   "dato": "https://localhost:5173/cases/df5e75b5-d748-4b63-b548-a999c8c927d6/form"
   },
   {
    "check": "el vendedor no ve «Cambiar»",
@@ -170,7 +170,7 @@
   {
    "check": "la revisión dice el vendedor",
    "ok": true,
-   "dato": "Vicky Vendedora\nChange"
+   "dato": "Vicky Vendedora\nCambiar"
   },
   {
    "check": "Administración lo devuelve",

@@ -48,7 +48,7 @@
   {
    "check": "expense_card_account_id: muestra lo guardado",
    "ok": true,
-   "dato": "41"
+   "dato": "42"
   },
   {
    "check": "se guarda la cuenta de la tarjeta",

@@ -1,0 +1,1120 @@
+{
+ "": [
+  {
+   "check": "Requisitos de cobro de TECH",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "R. Reasignar el vendedor del expediente": [
+  {
+   "check": "El vendedor abre una puerta (expediente nuevo)",
+   "ok": true,
+   "dato": "201 {\"outcome\":\"created\",\"case\":{\"id\":\"22e0329b-9876-4908-8f60-7b8db98f6359\",\"case_number\":\"CASE-2026-0182\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage_label\":\"New lead\",\"subst"
+  },
+  {
+   "check": "vendedor: no ve las opciones ni reasigna (403/404)",
+   "ok": true,
+   "dato": "403/403"
+  },
+  {
+   "check": "vendedor2: no ve las opciones ni reasigna (403/404)",
+   "ok": true,
+   "dato": "403/403"
+  },
+  {
+   "check": "tecnico: no ve las opciones ni reasigna (403/404)",
+   "ok": true,
+   "dato": "403/403"
+  },
+  {
+   "check": "conta: no ve las opciones ni reasigna (403/404)",
+   "ok": true,
+   "dato": "403/403"
+  },
+  {
+   "check": "gerencia: no ve las opciones ni reasigna (403/404)",
+   "ok": true,
+   "dato": "403/403"
+  },
+  {
+   "check": "Otra organización: 404 al reasignar un expediente ajeno",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "Otra organización: 404 al ver el vendedor",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "Administración ve el vendedor actual",
+   "ok": true,
+   "dato": "{\"id\":\"da49ad57-c1b3-4887-9481-b331610b7c68\",\"full_name\":\"Vicky Vendedora\",\"email\":\"vendedor@demo-org.com\",\"active\":true}"
+  },
+  {
+   "check": "Las opciones vienen paginadas (X-Total-Count)",
+   "ok": true,
+   "dato": "{'date': 'Sat, 19 Dec 2026 15:48:54 GMT', 'server': 'uvicorn', 'content-length': '741', 'content-type': 'application/json', 'x-total-count': '6', 'x-request-id': '47f9a3f9-5090-483a-b9f5-2e0b19a67f9c', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', "
+  },
+  {
+   "check": "Las opciones incluyen a los dos vendedores y al Administrador",
+   "ok": true,
+   "dato": "6"
+  },
+  {
+   "check": "Las opciones no incluyen técnico, contabilidad ni gerencia",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Las opciones no incluyen usuarios de otra organización",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Las opciones no incluyen usuarios inactivos",
+   "ok": true,
+   "dato": "33"
+  },
+  {
+   "check": "No se asigna a técnico (400 salesperson_not_eligible)",
+   "ok": true,
+   "dato": "400 {\"detail\":\"That user does not exist, is not active or cannot open projects.\",\"code\":\"salesperson_not_eligible\",\"request_id\":\"a21bdba1-ebea-478c-a4e8-3"
+  },
+  {
+   "check": "No se asigna a contabilidad (400 salesperson_not_eligible)",
+   "ok": true,
+   "dato": "400 {\"detail\":\"That user does not exist, is not active or cannot open projects.\",\"code\":\"salesperson_not_eligible\",\"request_id\":\"b3d23ac2-5ef9-4a39-b556-2"
+  },
+  {
+   "check": "No se asigna a usuario de otra organización (400 salesperson_not_eligible)",
+   "ok": true,
+   "dato": "400 {\"detail\":\"That user does not exist, is not active or cannot open projects.\",\"code\":\"salesperson_not_eligible\",\"request_id\":\"0a963b1d-e03c-4b0f-80fe-a"
+  },
+  {
+   "check": "No se asigna a id inventado (400 salesperson_not_eligible)",
+   "ok": true,
+   "dato": "400 {\"detail\":\"That user does not exist, is not active or cannot open projects.\",\"code\":\"salesperson_not_eligible\",\"request_id\":\"1f70dee8-c813-4f43-8724-7"
+  },
+  {
+   "check": "No se asigna a un usuario inactivo",
+   "ok": true,
+   "dato": "400"
+  },
+  {
+   "check": "Cuerpo basura {} → 422 sin 500",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Cuerpo basura {'salesperson_id': 'no-es-uuid → 422 sin 500",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Cuerpo basura {'salesperson_id': None} → 422 sin 500",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Cuerpo basura [] → 422 sin 500",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Cuerpo basura x → 422 sin 500",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Expediente que no existe → 404",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "Administración lo pasa a Vendedor 2",
+   "ok": true,
+   "dato": "{\"id\":\"22e0329b-9876-4908-8f60-7b8db98f6359\",\"case_number\":\"CASE-2026-0182\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage_label\":\"New lead\",\"substatus_code\":null,\"stage_reaso"
+  },
+  {
+   "check": "La etapa no cambia",
+   "ok": true,
+   "dato": "new_prospect"
+  },
+  {
+   "check": "El historial de etapas no cambia",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "Queda en la auditoría con antes y después",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El vendedor anterior ya no lo ve (404)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El vendedor anterior no puede renombrar ni subir al expediente",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Vendedor 2 lo ve",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Vendedor 2 lo ve en su tablero por fases",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El vendedor anterior ya no lo ve en su tablero",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Vendedor 2 puede abrir el formulario",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "A Vendedor 2 le llega el aviso «Te asignaron un expediente»",
+   "ok": true,
+   "dato": "A project was assigned to you: 1 QA DIC 1219154846 Olive St, Spc 1, San Fernando\nA project was assigned to you: calle 80 #56-12, 3131, Mesa\nA project was assigned to you: 1 QA DIC 1219154659 Olive St,"
+  },
+  {
+   "check": "Asignar al mismo vendedor otra vez no falla",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "…y no duplica la auditoría",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El Administrador se lo asigna a sí mismo",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "…y no se manda un aviso a sí mismo",
+   "ok": true,
+   "dato": "641"
+  },
+  {
+   "check": "Se devuelve al vendedor original y lo vuelve a ver",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Ida y vuelta entre vendedores sin error",
+   "ok": true,
+   "dato": "200/200"
+  },
+  {
+   "check": "El vendedor original recibe el aviso al volver a ser suyo",
+   "ok": true,
+   "dato": "2"
+  },
+  {
+   "check": "El aviso queda en la bandeja del vendedor (API /notifications)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Un expediente cerrado también se reasigna y sigue cerrado",
+   "ok": true,
+   "dato": "200"
+  }
+ ],
+ "T. Tablero de Proyectos por fases": [
+  {
+   "check": "admin: el tablero por fases responde",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "admin: 7 columnas en orden",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
+  },
+  {
+   "check": "admin: el total por fases es igual al total por etapas (214)",
+   "ok": true,
+   "dato": "214 vs 214"
+  },
+  {
+   "check": "admin: con puertas cerradas solo crece «Cerrado»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "admin: cada tarjeta está en la fase de su etapa",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "admin: cada tarjeta trae su etapa exacta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "adm: el tablero por fases responde",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "adm: 7 columnas en orden",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
+  },
+  {
+   "check": "adm: el total por fases es igual al total por etapas (214)",
+   "ok": true,
+   "dato": "214 vs 214"
+  },
+  {
+   "check": "adm: con puertas cerradas solo crece «Cerrado»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "adm: cada tarjeta está en la fase de su etapa",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "adm: cada tarjeta trae su etapa exacta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "vendedor: el tablero por fases responde",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "vendedor: 7 columnas en orden",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
+  },
+  {
+   "check": "vendedor: el total por fases es igual al total por etapas (157)",
+   "ok": true,
+   "dato": "157 vs 157"
+  },
+  {
+   "check": "vendedor: con puertas cerradas solo crece «Cerrado»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "vendedor: cada tarjeta está en la fase de su etapa",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "vendedor: cada tarjeta trae su etapa exacta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "gerencia: el tablero por fases responde",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "gerencia: 7 columnas en orden",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
+  },
+  {
+   "check": "gerencia: el total por fases es igual al total por etapas (214)",
+   "ok": true,
+   "dato": "214 vs 214"
+  },
+  {
+   "check": "gerencia: con puertas cerradas solo crece «Cerrado»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "gerencia: cada tarjeta está en la fase de su etapa",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "gerencia: cada tarjeta trae su etapa exacta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "ajeno: el tablero por fases responde",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "ajeno: 7 columnas en orden",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
+  },
+  {
+   "check": "ajeno: el total por fases es igual al total por etapas (0)",
+   "ok": true,
+   "dato": "0 vs 0"
+  },
+  {
+   "check": "ajeno: con puertas cerradas solo crece «Cerrado»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "ajeno: cada tarjeta está en la fase de su etapa",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "ajeno: cada tarjeta trae su etapa exacta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Paginar «closed» de 7 en 7 no repite ni salta tarjetas",
+   "ok": true,
+   "dato": "63 vistos, 63 únicos, total 68"
+  },
+  {
+   "check": "El vendedor solo ve sus expedientes en el tablero",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "Otra organización no ve expedientes de esta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Filtro {'source': 'companycam'} con fases responde sin error",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Filtro {'source': 'app'} con fases responde sin error",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Filtro {'q': 'QA'} con fases responde sin error",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Filtro {'q': '%_\\'\";--'} con fases responde sin error",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Filtro {'q': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx con fases responde sin error",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Filtro {'mine': True} con fases responde sin error",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Filtro {'salesperson_id': 'da49ad57-c1b3-4887-9 con fases responde sin error",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Parámetro inválido {'group': 'fase'} → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Parámetro inválido {'group': 'phase', 'phase': 'nada'} → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Parámetro inválido {'group': 'phase', 'limit': 0} → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Parámetro inválido {'group': 'phase', 'limit': 999} → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Parámetro inválido {'group': 'phase', 'offset': -1} → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Parámetro inválido {'q': 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Sin `group` sigue por etapa (lo usa «Mi día»)",
+   "ok": true,
+   "dato": "['new_prospect', 'pending_approval', 'approved']"
+  },
+  {
+   "check": "El técnico (sin permiso de expedientes) no ve el tablero",
+   "ok": true,
+   "dato": "403"
+  }
+ ],
+ "A. Actividad reciente con dirección": [
+  {
+   "check": "admin: la actividad responde (200 o 403 si no tiene permiso)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "admin: cada fila trae número y etiqueta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "adm: la actividad responde (200 o 403 si no tiene permiso)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "adm: cada fila trae número y etiqueta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "vendedor: la actividad responde (200 o 403 si no tiene permiso)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "vendedor: cada fila trae número y etiqueta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "gerencia: la actividad responde (200 o 403 si no tiene permiso)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "gerencia: cada fila trae número y etiqueta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "conta: la actividad responde (200 o 403 si no tiene permiso)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "conta: cada fila trae número y etiqueta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "ajeno: la actividad responde (200 o 403 si no tiene permiso)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "ajeno: cada fila trae número y etiqueta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "La dirección lleva la ciudad al final",
+   "ok": true,
+   "dato": "['1 QA DIC 1219154846 Olive St, Spc 1, San Fernando', '3 QA DIC 1219154659 Olive St, Spc 3, San Fernando', '1 QA DIC 1219154659 Olive St, Spc 1, San Fernando']"
+  },
+  {
+   "check": "El vendedor solo ve actividad de sus expedientes",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "Otra organización no ve actividad de esta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "limit=0 → 422",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "limit=51 → 422",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "limit=-1 → 422",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "limit=x → 422",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "N. Renombrar adjuntos": [
+  {
+   "check": "Administración sube una foto a la obra",
+   "ok": true,
+   "dato": "{\"id\":\"12ac9479-cdad-48ec-ac03-8eb88c0190d4\",\"project_id\":\"df5b7887-1702-4fd2-8a6b-b91a27d132c7\",\"task_id\":null,\"checklist_item_id\":null,\"category\":\"additional_photo\",\"original_filename\":\"foto origina"
+  },
+  {
+   "check": "Renombrar limpia espacios de sobra",
+   "ok": true,
+   "dato": "{\"id\":\"12ac9479-cdad-48ec-ac03-8eb88c0190d4\",\"project_id\":\"df5b7887-1702-4fd2-8a6b-b91a27d132c7\",\"task_id\":null,\"checklist_item_id\":null,\"category\":\"a"
+  },
+  {
+   "check": "La categoría no cambia al renombrar",
+   "ok": true,
+   "dato": "additional_photo"
+  },
+  {
+   "check": "Un nombre con HTML se guarda como texto (la pantalla lo escapa)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Caracteres de control se quitan",
+   "ok": true,
+   "dato": "'abcd'"
+  },
+  {
+   "check": "Nombre largo se corta a 120",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Nombre de más de 500 → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Tildes, ñ y emoji se guardan",
+   "ok": true,
+   "dato": "{\"id\":\"12ac9479-cdad-48ec-ac03-8eb88c0190d4\",\"project_id\":\"df5b7887-1702-4fd2-8a6b-b91a27d132c7\",\"ta"
+  },
+  {
+   "check": "La búsqueda encuentra por el nombre puesto (sin importar mayúsculas)",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "Buscar «%» no rompe ni trae todo por comodín",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Buscar «_» no rompe ni trae todo por comodín",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Buscar «\\» no rompe ni trae todo por comodín",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Buscar «'» no rompe ni trae todo por comodín",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "kind inválido → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "kind=photo trae la foto",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "kind=document no trae la foto",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Vacío vuelve al nombre original",
+   "ok": true,
+   "dato": "{\"id\":\"12ac9479-cdad-48ec-ac03-8eb88c0190d4\",\"project_id\":\"df5b7887-1702-4fd2-8a6b-b91a27d132c7\",\"ta"
+  },
+  {
+   "check": "Cuerpo sin campo también vuelve al original (200)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "vendedor: no renombra ((403, 404))",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "conta: no renombra ((403, 404))",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "ajeno: no renombra ((404,))",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "gerencia: no renombra ((403, 404))",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "Técnico de la obra (tecnico) renombra",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Técnico ajeno a la obra (luis) no renombra",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "Administración no borra evidencias (403)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Una evidencia borrada no se renombra (404)",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "Evidencia inexistente → 404",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "Id que no es uuid → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Cada cambio de nombre queda en la auditoría",
+   "ok": true,
+   "dato": "7"
+  }
+ ],
+ "N2. Renombrar archivos del expediente": [
+  {
+   "check": "El vendedor sube un archivo al formulario",
+   "ok": true,
+   "dato": "{\"id\":\"5d72768d-0554-4ff3-8000-61f1572c6e9d\",\"field_key\":\"docs.additional_photos\",\"original_filename\":\"cedula.jpg\",\"display_name\":null,\"mime_type\":\"image/jpeg\",\"watermarked\":true}"
+  },
+  {
+   "check": "Un archivo subido sin guardar el paso todavía no sale en la lista (no es vigente)",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "El vendedor guarda el paso con la foto",
+   "ok": true,
+   "dato": "documents 200 {\"case\":{\"id\":\"22e0329b-9876-4908-8f60-7b8db98f6359\",\"case_number\":\"CASE-2026-0182\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\""
+  },
+  {
+   "check": "El vendedor renombra el archivo de su expediente",
+   "ok": true,
+   "dato": "{\"id\":\"5d72768d-0554-4ff3-8000-61f1572c6e9d\",\"field_key\":\"docs.additional_photos\",\"display_name\":\"Foto de la casa\",\"original_filename\":\"cedula.jpg\"}"
+  },
+  {
+   "check": "La lista del expediente trae el nombre puesto",
+   "ok": true,
+   "dato": "[{'id': '5d72768d-0554-4ff3-8000-61f1572c6e9d', 'case_id': '22e0329b-9876-4908-8f60-7b8db98f6359', 'field_key': 'docs.additional_photos', 'source': 'form', 'section': 'Documents and photos · Additional photos for the installer', 'display_name': 'Foto de la casa', 'original_filename': 'cedula.jpg', '"
+  },
+  {
+   "check": "Otro vendedor no renombra archivos de un expediente ajeno",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "Otra organización → 404",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "El técnico no renombra archivos del expediente",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "Administración renombra cualquier archivo del expediente",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "La lista del expediente viene paginada",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Otro vendedor no ve la lista de archivos",
+   "ok": true,
+   "dato": "404"
+  }
+ ],
+ "E. Datos y logo de la empresa": [
+  {
+   "check": "adm: no cambia el nombre de la empresa",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "adm: no sube logo",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "adm: no quita el logo",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "vendedor: no cambia el nombre de la empresa",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "vendedor: no sube logo",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "vendedor: no quita el logo",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "tecnico: no cambia el nombre de la empresa",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "tecnico: no sube logo",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "tecnico: no quita el logo",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "conta: no cambia el nombre de la empresa",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "conta: no sube logo",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "conta: no quita el logo",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "gerencia: no cambia el nombre de la empresa",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "gerencia: no sube logo",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "gerencia: no quita el logo",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "Nombre/campo inválido (vacío) → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Nombre/campo inválido (solo espacios) → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Nombre/campo inválido (null) → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Nombre/campo inválido (256 caracteres) → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Nombre/campo inválido (licencia 65) → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "Nombre/campo inválido (correo 256) → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "El nombre no cambió con los intentos inválidos",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El Administrador guarda licencia y dirección (sin espacios de sobra)",
+   "ok": true,
+   "dato": "{\"id\":\"0c940083-4af9-493a-8ecf-a272a3e669df\",\"name\":\"Demo Organization\",\"logo_url\":null,\"primary_address\":\"12707 Foothill Blvd. Unit G, Sylmar, CA 91342\",\"timezone\":\"America/Bogota\",\"currency\":\"USD\",\""
+  },
+  {
+   "check": "PNG con transparencia se acepta",
+   "ok": true,
+   "dato": "{\"id\":\"0c940083-4af9-493a-8ecf-a272a3e669df\",\"name\":\"Demo Organization\",\"logo_url\":null,\"primary_address\":\"12707 Foothill Blvd. Unit G, Sylmar, CA 91342\",\"timezone\":\"America/Bogota\",\"currency\":\"USD\",\""
+  },
+  {
+   "check": "JPEG grande se acepta y se reduce",
+   "ok": true,
+   "dato": "{\"id\":\"0c940083-4af9-493a-8ecf-a272a3e669df\",\"name\":\"Demo Organization\",\"logo_url\":null,\"primary_address\":\"12707 Foothill Blvd. Unit G, Sylmar, CA 91342\",\"timezone\":\"America/Bogota\",\"currency\":\"USD\",\""
+  },
+  {
+   "check": "El logo guardado es PNG de máximo 800 px",
+   "ok": true,
+   "dato": "(800, 600)"
+  },
+  {
+   "check": "El vendedor ve el logo (lo usan los documentos)",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Otra organización no ve el logo de esta",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "Logo inválido (texto disfrazado de PNG) se rechaza sin 500",
+   "ok": true,
+   "dato": "400 {\"detail\":\"El contenido del archivo no corresponde a su tipo. Sube una foto, video o PDF real.\",\"code\":\"file_content_mis"
+  },
+  {
+   "check": "Logo inválido (SVG con script) se rechaza sin 500",
+   "ok": true,
+   "dato": "400 {\"detail\":\"Tipo de archivo no permitido para este campo.\",\"code\":\"invalid_file_type\",\"request_id\":\"4fa7c2f8-5659-492d-b6"
+  },
+  {
+   "check": "Logo inválido (PDF) se rechaza sin 500",
+   "ok": true,
+   "dato": "400 {\"detail\":\"Tipo de archivo no permitido para este campo.\",\"code\":\"invalid_file_type\",\"request_id\":\"fb80ea1c-14ed-43fa-96"
+  },
+  {
+   "check": "Logo inválido (archivo vacío) se rechaza sin 500",
+   "ok": true,
+   "dato": "400 {\"detail\":\"El archivo está vacío.\",\"code\":\"file_empty\",\"request_id\":\"903f4c2c-4f24-4a6e-a00b-4abe32d04c36\"}"
+  },
+  {
+   "check": "Logo inválido (más de 5 MB) se rechaza sin 500",
+   "ok": true,
+   "dato": "400 {\"detail\":\"El archivo supera el límite de 5 MB.\",\"code\":\"file_too_large\",\"request_id\":\"aa9020bb-2efa-4228-aa73-23654eff4"
+  },
+  {
+   "check": "PNG de 30000x30000 px (bomba) no tumba el servidor",
+   "ok": true,
+   "dato": "400 109283"
+  },
+  {
+   "check": "El servidor sigue respondiendo después",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Quitar el logo",
+   "ok": true,
+   "dato": "{\"id\":\"0c940083-4af9-493a-8ecf-a272a3e669df\",\"name\":\"Demo Organization\",\"logo_url\":null,\"primary_address\":\"12707 Foothil"
+  },
+  {
+   "check": "Quitarlo otra vez no falla",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Sin logo, GET da 404",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Se dejan los datos como estaban",
+   "ok": true,
+   "dato": "200"
+  }
+ ],
+ "C. Hasta 4 correos y 3 teléfonos por cliente": [
+  {
+   "check": "Se crea un cliente",
+   "ok": true,
+   "dato": "{\"id\":\"c2157a01-4acd-49c7-9ecb-dab8d6fa3dc6\",\"legal_name\":\"QA DIC 1219154846 Contactos\",\"customer_type\":\"individual\",\"main_phone\":\"8185550100\",\"email\":\"qa.dic.1219154846@example.com\",\"extra_emails\":null,\"extra_phones\":null,\"website\":null,\"billing_address\":null,\"status\":\"active\",\"tags\":null,\"notes\":n"
+  },
+  {
+   "check": "3 correos y 2 teléfonos adicionales se guardan",
+   "ok": true,
+   "dato": "{\"id\":\"c2157a01-4acd-49c7-9ecb-dab8d6fa3dc6\",\"legal_name\":\"QA DIC 1219154846 Contactos\",\"customer_type\":\"individual\",\"main_phone\":\"8185550100\",\"email\":\"qa.dic.1219154846@example.com\",\"extra_emails\":[\"b@example.com\",\"c@example.com\",\"d@example.com\"],\"extra_phones\":[\"8185550101\",\"8185550102\"],\"website\""
+  },
+  {
+   "check": "4 correos extra → 422",
+   "ok": true,
+   "dato": "422 {\"detail\":\"Invalid data in: extra_emails.\",\"code\":\"validation_error\",\"request_id\":\"5e346b4a-6ab3-41f2-bbe4-653fae0454b5\""
+  },
+  {
+   "check": "3 teléfonos extra → 422",
+   "ok": true,
+   "dato": "422 {\"detail\":\"Invalid data in: extra_phones.\",\"code\":\"validation_error\",\"request_id\":\"96494d43-bf38-4331-a625-d52ee199f5be\""
+  },
+  {
+   "check": "correo inválido → 422",
+   "ok": true,
+   "dato": "422 {\"detail\":\"Invalid data in: extra_emails.\",\"code\":\"validation_error\",\"request_id\":\"ea9a62d1-88bb-4098-a020-2bb4ad18683f\""
+  },
+  {
+   "check": "texto en vez de lista → 422",
+   "ok": true,
+   "dato": "422 {\"detail\":\"Invalid data in: extra_emails.\",\"code\":\"validation_error\",\"request_id\":\"44787e77-4c52-4a1f-aa48-c6d622656ae4\""
+  },
+  {
+   "check": "4 correos extra con vacíos → 422",
+   "ok": true,
+   "dato": "422 {\"detail\":\"Invalid data in: extra_emails.\",\"code\":\"validation_error\",\"request_id\":\"e2d91400-1047-4ec0-9fab-1244710683dd\""
+  },
+  {
+   "check": "Repetidos (aun con mayúsculas o formato distinto) y vacíos se descartan",
+   "ok": true,
+   "dato": "200 {\"id\":\"c2157a01-4acd-49c7-9ecb-dab8d6fa3dc6\",\"legal_name\":\"QA DIC 1219154846 Contactos\",\"customer_type\":\"individual\",\"main_phone\":\"8185550100\",\"email\":\"qa.dic.1219154846@example.com\",\"extra_emails\":[\""
+  },
+  {
+   "check": "Número en vez de correo → 422",
+   "ok": true,
+   "dato": "422"
+  },
+  {
+   "check": "(Aviso) correo adicional igual al principal",
+   "ok": false,
+   "dato": "se guarda repetido: ['QA.DIC.1219154846@example.com']"
+  },
+  {
+   "check": "Cambiar correos sin la autorización de datos se rechaza",
+   "ok": true,
+   "dato": "400 {\"detail\":\"Customer data consent is missing: check the box before saving.\",\"code\":\"consent_required\",\"request_id\":\"367eba3a-c74a-486a-964e-cb5493b22d3"
+  },
+  {
+   "check": "El listado de clientes lo encuentra por un correo adicional",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "…y por un teléfono adicional",
+   "ok": true,
+   "dato": "1"
+  },
+  {
+   "check": "El buscador general lo encuentra por teléfono adicional",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Otra organización no lo encuentra",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Otra organización no lo edita (404)",
+   "ok": true,
+   "dato": "404"
+  },
+  {
+   "check": "El técnico no edita clientes",
+   "ok": true,
+   "dato": "403"
+  },
+  {
+   "check": "Cada cambio de contacto deja constancia de la autorización",
+   "ok": true,
+   "dato": "5"
+  },
+  {
+   "check": "Se pueden quitar todos los adicionales",
+   "ok": true,
+   "dato": "{\"id\":\"c2157a01-4acd-49c7-9ecb-dab8d6fa3dc6\",\"legal_name\":\"QA DIC 1219154846 Contactos\",\"customer_type\":\"individual\",\"main_phone\":\"8185550100\",\"email\":\"qa.dic.1219154846@example.com\",\"extra_emails\":nu"
+  },
+  {
+   "check": "La ficha del cliente sin adicionales sigue abriendo",
+   "ok": true,
+   "dato": "200"
+  },
+  {
+   "check": "Un cliente viejo (columnas vacías) abre sin error",
+   "ok": true,
+   "dato": "{\"id\":\"498a79e7-e91a-4492-9bcc-f4ffa58d584f\",\"legal_name\":\"<script>alert(1)</script> QA\",\"customer_type\":\"individual\",\"main_phone\":null,\"email\":null,\""
+  }
+ ],
+ "P. 1099 en la elegibilidad de California": [
+  {
+   "check": "Visita nueva con TECH",
+   "ok": true,
+   "dato": "{\"outcome\":\"created\",\"case\":{\"id\":\"51619ed2-b7f4-4c06-9466-5b8c814aba82\",\"case_number\":\"CASE-2026-0183\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage_label\":\"New lead\",\"subst"
+  },
+  {
+   "check": "El formulario ofrece 1099",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "La opción 1099 va antes de «Ninguno»",
+   "ok": true,
+   "dato": "['care', 'fera', 'medi_cal', 'calfresh', 'wic', 'calworks', 'ssi', 'tax_1040', 'w2', 'pay_stubs', 'form_1099', 'none']"
+  },
+  {
+   "check": "Se guarda la respuesta 1099",
+   "ok": true,
+   "dato": "200 {\"case\":{\"id\":\"51619ed2-b7f4-4c06-9466-5b8c814aba82\",\"case_number\":\"CASE-2026-0183\",\"source\":\"visit\",\"external_ref\":null,\"stage_code\":\"new_prospect\",\"stage_label\":\"New lead\",\"substatus_code\":null,\"sta tipo=multi_select"
+  },
+  {
+   "check": "Al marcar 1099 aparece y se exige el documento del beneficio",
+   "ok": true,
+   "dato": "{'id': 'bcd18599-34a8-4794-a870-c36081b66b2a', 'field_id': '7bfeec73-771f-448e-a06a-a083b216d258', 'key': 'eligibility.benefit_document', 'label': 'Proof of benefit', 'help': None, 'type': 'document', 'options': None, 'validation': None, 'binding': None, 'requirement': 'conditional', 'condition': {'"
+  },
+  {
+   "check": "Con «Ninguno» ya no exige el documento",
+   "ok": true,
+   "dato": "None"
+  },
+  {
+   "check": "Un expediente con versión anterior abre su formulario",
+   "ok": true,
+   "dato": "200"
+  }
+ ]
+}

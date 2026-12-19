@@ -3,7 +3,7 @@
   {
    "check": "el servidor manda la dirección con la ciudad",
    "ok": true,
-   "dato": "['1786 QA Laurel Canyon Blvd, Pacoima', '4418 QA Laurel Canyon Blvd, Pacoima', '4889 QA Laurel Canyon Blvd, Pacoima']"
+   "dato": "['3 QA DIC 1219154846 Olive St, Spc 3, San Fernando', '1 QA DIC 1219154846 Olive St, Spc 1, San Fernando', '3 QA DIC 1219154659 Olive St, Spc 3, San Fernando']"
   },
   {
    "check": "salen tantas filas como manda el servidor",
@@ -13,42 +13,42 @@
   {
    "check": "fila 1: empieza por la dirección",
    "ok": true,
-   "dato": "1786 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+   "dato": "3 QA DIC 1219154846 Olive St, Spc 3, San Fernando · Nuevo prospecto"
   },
   {
    "check": "fila 1: el número del expediente va debajo",
    "ok": true,
-   "dato": "('1786 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0161 · por Vicky Vendedora')"
+   "dato": "('3 QA DIC 1219154846 Olive St, Spc 3, San Fernando · Nuevo prospecto', 'CASE-2026-0183 · por Vicky Vendedora')"
   },
   {
    "check": "fila 2: empieza por la dirección",
    "ok": true,
-   "dato": "4418 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+   "dato": "1 QA DIC 1219154846 Olive St, Spc 1, San Fernando · Nuevo prospecto"
   },
   {
    "check": "fila 2: el número del expediente va debajo",
    "ok": true,
-   "dato": "('4418 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0160 · por Vicky Vendedora')"
+   "dato": "('1 QA DIC 1219154846 Olive St, Spc 1, San Fernando · Nuevo prospecto', 'CASE-2026-0182 · por Vicky Vendedora')"
   },
   {
    "check": "fila 3: empieza por la dirección",
    "ok": true,
-   "dato": "4889 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+   "dato": "3 QA DIC 1219154659 Olive St, Spc 3, San Fernando · Nuevo prospecto"
   },
   {
    "check": "fila 3: el número del expediente va debajo",
    "ok": true,
-   "dato": "('4889 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0159 · por Vicky Vendedora')"
+   "dato": "('3 QA DIC 1219154659 Olive St, Spc 3, San Fernando · Nuevo prospecto', 'CASE-2026-0181 · por Vicky Vendedora')"
   },
   {
    "check": "fila 4: empieza por la dirección",
    "ok": true,
-   "dato": "9946 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+   "dato": "1 QA DIC 1219154659 Olive St, Spc 1, San Fernando · Nuevo prospecto"
   },
   {
    "check": "fila 4: el número del expediente va debajo",
    "ok": true,
-   "dato": "('9946 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0158 · por Vicky Vendedora')"
+   "dato": "('1 QA DIC 1219154659 Olive St, Spc 1, San Fernando · Nuevo prospecto', 'CASE-2026-0180 · por Vicky Vendedora')"
   },
   {
    "check": "sin desborde de la página",
@@ -58,7 +58,7 @@
   {
    "check": "la fila abre el expediente",
    "ok": true,
-   "dato": "https://localhost:5173/cases/9841ec5a-ab53-438c-833e-491b7687c6cb/review"
+   "dato": "https://localhost:5173/cases/51619ed2-b7f4-4c06-9466-5b8c814aba82/review"
   },
   {
    "check": "sin errores de JavaScript",
@@ -70,7 +70,7 @@
   {
    "check": "el servidor manda la dirección con la ciudad",
    "ok": true,
-   "dato": "['1786 QA Laurel Canyon Blvd, Pacoima', '4418 QA Laurel Canyon Blvd, Pacoima', '4889 QA Laurel Canyon Blvd, Pacoima']"
+   "dato": "['3 QA DIC 1219154846 Olive St, Spc 3, San Fernando', '1 QA DIC 1219154846 Olive St, Spc 1, San Fernando', '3 QA DIC 1219154659 Olive St, Spc 3, San Fernando']"
   },
   {
    "check": "salen tantas filas como manda el servidor",
@@ -80,42 +80,42 @@
   {
    "check": "fila 1: empieza por la dirección",
    "ok": true,
-   "dato": "1786 QA Laurel Canyon Blvd, Pacoima · New lead"
+   "dato": "3 QA DIC 1219154846 Olive St, Spc 3, San Fernando · New lead"
   },
   {
    "check": "fila 1: el número del expediente va debajo",
    "ok": true,
-   "dato": "('1786 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0161 · by Vicky Vendedora')"
+   "dato": "('3 QA DIC 1219154846 Olive St, Spc 3, San Fernando · New lead', 'CASE-2026-0183 · by Vicky Vendedora')"
   },
   {
    "check": "fila 2: empieza por la dirección",
    "ok": true,
-   "dato": "4418 QA Laurel Canyon Blvd, Pacoima · New lead"
+   "dato": "1 QA DIC 1219154846 Olive St, Spc 1, San Fernando · New lead"
   },
   {
    "check": "fila 2: el número del expediente va debajo",
    "ok": true,
-   "dato": "('4418 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0160 · by Vicky Vendedora')"
+   "dato": "('1 QA DIC 1219154846 Olive St, Spc 1, San Fernando · New lead', 'CASE-2026-0182 · by Vicky Vendedora')"
   },
   {
    "check": "fila 3: empieza por la dirección",
    "ok": true,
-   "dato": "4889 QA Laurel Canyon Blvd, Pacoima · New lead"
+   "dato": "3 QA DIC 1219154659 Olive St, Spc 3, San Fernando · New lead"
   },
   {
    "check": "fila 3: el número del expediente va debajo",
    "ok": true,
-   "dato": "('4889 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0159 · by Vicky Vendedora')"
+   "dato": "('3 QA DIC 1219154659 Olive St, Spc 3, San Fernando · New lead', 'CASE-2026-0181 · by Vicky Vendedora')"
   },
   {
    "check": "fila 4: empieza por la dirección",
    "ok": true,
-   "dato": "9946 QA Laurel Canyon Blvd, Pacoima · New lead"
+   "dato": "1 QA DIC 1219154659 Olive St, Spc 1, San Fernando · New lead"
   },
   {
    "check": "fila 4: el número del expediente va debajo",
    "ok": true,
-   "dato": "('9946 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0158 · by Vicky Vendedora')"
+   "dato": "('1 QA DIC 1219154659 Olive St, Spc 1, San Fernando · New lead', 'CASE-2026-0180 · by Vicky Vendedora')"
   },
   {
    "check": "sin desborde de la página",
@@ -125,7 +125,7 @@
   {
    "check": "la fila abre el expediente",
    "ok": true,
-   "dato": "https://localhost:5173/cases/9841ec5a-ab53-438c-833e-491b7687c6cb/form"
+   "dato": "https://localhost:5173/cases/51619ed2-b7f4-4c06-9466-5b8c814aba82/form"
   },
   {
    "check": "sin errores de JavaScript",
@@ -137,7 +137,7 @@
   {
    "check": "el servidor manda la dirección con la ciudad",
    "ok": true,
-   "dato": "['1786 QA Laurel Canyon Blvd, Pacoima', '4418 QA Laurel Canyon Blvd, Pacoima', '4889 QA Laurel Canyon Blvd, Pacoima']"
+   "dato": "['3 QA DIC 1219154846 Olive St, Spc 3, San Fernando', '1 QA DIC 1219154846 Olive St, Spc 1, San Fernando', '3 QA DIC 1219154659 Olive St, Spc 3, San Fernando']"
   },
   {
    "check": "salen tantas filas como manda el servidor",
@@ -147,42 +147,42 @@
   {
    "check": "fila 1: empieza por la dirección",
    "ok": true,
-   "dato": "1786 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+   "dato": "3 QA DIC 1219154846 Olive St, Spc 3, San Fernando · Nuevo prospecto"
   },
   {
    "check": "fila 1: el número del expediente va debajo",
    "ok": true,
-   "dato": "('1786 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0161 · por Vicky Vendedora')"
+   "dato": "('3 QA DIC 1219154846 Olive St, Spc 3, San Fernando · Nuevo prospecto', 'CASE-2026-0183 · por Vicky Vendedora')"
   },
   {
    "check": "fila 2: empieza por la dirección",
    "ok": true,
-   "dato": "4418 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+   "dato": "1 QA DIC 1219154846 Olive St, Spc 1, San Fernando · Nuevo prospecto"
   },
   {
    "check": "fila 2: el número del expediente va debajo",
    "ok": true,
-   "dato": "('4418 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0160 · por Vicky Vendedora')"
+   "dato": "('1 QA DIC 1219154846 Olive St, Spc 1, San Fernando · Nuevo prospecto', 'CASE-2026-0182 · por Vicky Vendedora')"
   },
   {
    "check": "fila 3: empieza por la dirección",
    "ok": true,
-   "dato": "4889 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+   "dato": "3 QA DIC 1219154659 Olive St, Spc 3, San Fernando · Nuevo prospecto"
   },
   {
    "check": "fila 3: el número del expediente va debajo",
    "ok": true,
-   "dato": "('4889 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0159 · por Vicky Vendedora')"
+   "dato": "('3 QA DIC 1219154659 Olive St, Spc 3, San Fernando · Nuevo prospecto', 'CASE-2026-0181 · por Vicky Vendedora')"
   },
   {
    "check": "fila 4: empieza por la dirección",
    "ok": true,
-   "dato": "9946 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+   "dato": "1 QA DIC 1219154659 Olive St, Spc 1, San Fernando · Nuevo prospecto"
   },
   {
    "check": "fila 4: el número del expediente va debajo",
    "ok": true,
-   "dato": "('9946 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0158 · por Vicky Vendedora')"
+   "dato": "('1 QA DIC 1219154659 Olive St, Spc 1, San Fernando · Nuevo prospecto', 'CASE-2026-0180 · por Vicky Vendedora')"
   },
   {
    "check": "sin desborde de la página",
@@ -192,7 +192,7 @@
   {
    "check": "la fila abre el expediente",
    "ok": true,
-   "dato": "https://localhost:5173/cases/9841ec5a-ab53-438c-833e-491b7687c6cb/review"
+   "dato": "https://localhost:5173/cases/51619ed2-b7f4-4c06-9466-5b8c814aba82/review"
   },
   {
    "check": "sin errores de JavaScript",
@@ -204,7 +204,7 @@
   {
    "check": "el servidor manda la dirección con la ciudad",
    "ok": true,
-   "dato": "['1786 QA Laurel Canyon Blvd, Pacoima', '4418 QA Laurel Canyon Blvd, Pacoima', '4889 QA Laurel Canyon Blvd, Pacoima']"
+   "dato": "['3 QA DIC 1219154846 Olive St, Spc 3, San Fernando', '1 QA DIC 1219154846 Olive St, Spc 1, San Fernando', '3 QA DIC 1219154659 Olive St, Spc 3, San Fernando']"
   },
   {
    "check": "salen tantas filas como manda el servidor",
@@ -214,42 +214,42 @@
   {
    "check": "fila 1: empieza por la dirección",
    "ok": true,
-   "dato": "1786 QA Laurel Canyon Blvd, Pacoima · New lead"
+   "dato": "3 QA DIC 1219154846 Olive St, Spc 3, San Fernando · New lead"
   },
   {
    "check": "fila 1: el número del expediente va debajo",
    "ok": true,
-   "dato": "('1786 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0161 · by Vicky Vendedora')"
+   "dato": "('3 QA DIC 1219154846 Olive St, Spc 3, San Fernando · New lead', 'CASE-2026-0183 · by Vicky Vendedora')"
   },
   {
    "check": "fila 2: empieza por la dirección",
    "ok": true,
-   "dato": "4418 QA Laurel Canyon Blvd, Pacoima · New lead"
+   "dato": "1 QA DIC 1219154846 Olive St, Spc 1, San Fernando · New lead"
   },
   {
    "check": "fila 2: el número del expediente va debajo",
    "ok": true,
-   "dato": "('4418 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0160 · by Vicky Vendedora')"
+   "dato": "('1 QA DIC 1219154846 Olive St, Spc 1, San Fernando · New lead', 'CASE-2026-0182 · by Vicky Vendedora')"
   },
   {
    "check": "fila 3: empieza por la dirección",
    "ok": true,
-   "dato": "4889 QA Laurel Canyon Blvd, Pacoima · New lead"
+   "dato": "3 QA DIC 1219154659 Olive St, Spc 3, San Fernando · New lead"
   },
   {
    "check": "fila 3: el número del expediente va debajo",
    "ok": true,
-   "dato": "('4889 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0159 · by Vicky Vendedora')"
+   "dato": "('3 QA DIC 1219154659 Olive St, Spc 3, San Fernando · New lead', 'CASE-2026-0181 · by Vicky Vendedora')"
   },
   {
    "check": "fila 4: empieza por la dirección",
    "ok": true,
-   "dato": "9946 QA Laurel Canyon Blvd, Pacoima · New lead"
+   "dato": "1 QA DIC 1219154659 Olive St, Spc 1, San Fernando · New lead"
   },
   {
    "check": "fila 4: el número del expediente va debajo",
    "ok": true,
-   "dato": "('9946 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0158 · by Vicky Vendedora')"
+   "dato": "('1 QA DIC 1219154659 Olive St, Spc 1, San Fernando · New lead', 'CASE-2026-0180 · by Vicky Vendedora')"
   },
   {
    "check": "sin desborde de la página",
@@ -259,7 +259,7 @@
   {
    "check": "la fila abre el expediente",
    "ok": true,
-   "dato": "https://localhost:5173/cases/9841ec5a-ab53-438c-833e-491b7687c6cb/form"
+   "dato": "https://localhost:5173/cases/51619ed2-b7f4-4c06-9466-5b8c814aba82/form"
   },
   {
    "check": "sin errores de JavaScript",
