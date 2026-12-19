@@ -354,7 +354,7 @@ async def test_recent_activity_comes_from_the_stage_history_newest_first(app_cli
     primero = actividad[0]
     assert primero["case_number"] == caso["case_number"]
     assert primero["label"] == "Nuevo prospecto"
-    assert primero["address"] == "123 Main St, Spc 14"
+    assert primero["address"] == "123 Main St, Spc 14, Phoenix"
     assert primero["customer_name"] is None  # nadie ha dado sus datos todavía
     assert primero["actor_name"]
 

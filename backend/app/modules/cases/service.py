@@ -536,7 +536,8 @@ async def recent_activity(
             "case_id": case.id,
             "case_number": case.case_number,
             "customer_name": cliente,
-            "address": ", ".join(p for p in (case.address_street, case.address_unit) if p) or None,
+            # La dirección encabeza la fila del Inicio (pedido de Mariana, 18 dic 2026).
+            "address": ", ".join(p for p in (case.address_street, case.address_unit, case.address_city) if p) or None,
             "to_stage_code": evento.to_stage_code,
             "label": stages.event_label(evento.to_stage_code, evento.to_substatus_code),
             "reason": evento.reason,

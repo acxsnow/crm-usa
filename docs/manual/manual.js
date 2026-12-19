@@ -216,6 +216,7 @@ add(
 add(
   h1("4. Lo que es igual en toda la plataforma"),
   ...fig("inicio"),
+  li("**Actividad reciente** del Inicio: cada fila empieza por la **dirección** de la casa y la etapa a la que pasó (por ejemplo «18206 Napa St, Spc 10, Van Nuys · Instalado»); debajo, el cliente, el número del expediente y quién hizo el cambio. Al tocarla abre el expediente."),
   li("**Avisos de guardado:** cada vez que algo se guarda aparece abajo un aviso corto (por ejemplo «Cambios guardados.» o «Equipos instalados guardados.»). Se cierra solo o al tocarlo. Los errores, en cambio, se muestran en rojo dentro del mismo formulario."),
   li("**La campana:** arriba a la derecha, con el número de avisos sin leer. Al tocar un aviso lo lleva directo a lo que tiene que hacer. Todos los avisos están en **Notificaciones**."),
   ...fig("campana"),

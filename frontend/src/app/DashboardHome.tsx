@@ -131,8 +131,9 @@ export function DashboardHome() {
                 >
                   <span className={`activity-avatar ${colorDeEtapa(a.to_stage_code)}`}>{iniciales(a.actor_name)}</span>
                   <div>
-                    <strong>{a.case_number} · {a.label}</strong>
-                    <p>{t("activity.by", { what: a.customer_name ?? a.address ?? t("activity.noAddress"), who: a.actor_name ?? t("activity.system") })}</p>
+                    {/* La dirección encabeza la fila: así reconocen la obra (pedido de Mariana, 18 dic 2026). */}
+                    <strong>{a.address ?? a.case_number} · {a.label}</strong>
+                    <p>{t("activity.by", { what: [a.customer_name, a.address ? a.case_number : null].filter(Boolean).join(" · ") || t("activity.noAddress"), who: a.actor_name ?? t("activity.system") })}</p>
                   </div>
                   <time dateTime={a.occurred_at}>{formatRelative(a.occurred_at, tc("relative.justNow"))}</time>
                 </Link>

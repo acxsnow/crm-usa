@@ -1,0 +1,270 @@
+{
+ "INICIO-DIRECCION-ADMIN-COMPUTADOR": [
+  {
+   "check": "el servidor manda la dirección con la ciudad",
+   "ok": true,
+   "dato": "['1786 QA Laurel Canyon Blvd, Pacoima', '4418 QA Laurel Canyon Blvd, Pacoima', '4889 QA Laurel Canyon Blvd, Pacoima']"
+  },
+  {
+   "check": "salen tantas filas como manda el servidor",
+   "ok": true,
+   "dato": "(8, 8)"
+  },
+  {
+   "check": "fila 1: empieza por la dirección",
+   "ok": true,
+   "dato": "1786 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+  },
+  {
+   "check": "fila 1: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('1786 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0161 · por Vicky Vendedora')"
+  },
+  {
+   "check": "fila 2: empieza por la dirección",
+   "ok": true,
+   "dato": "4418 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+  },
+  {
+   "check": "fila 2: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('4418 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0160 · por Vicky Vendedora')"
+  },
+  {
+   "check": "fila 3: empieza por la dirección",
+   "ok": true,
+   "dato": "4889 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+  },
+  {
+   "check": "fila 3: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('4889 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0159 · por Vicky Vendedora')"
+  },
+  {
+   "check": "fila 4: empieza por la dirección",
+   "ok": true,
+   "dato": "9946 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+  },
+  {
+   "check": "fila 4: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('9946 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0158 · por Vicky Vendedora')"
+  },
+  {
+   "check": "sin desborde de la página",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la fila abre el expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/9841ec5a-ab53-438c-833e-491b7687c6cb/review"
+  },
+  {
+   "check": "sin errores de JavaScript",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "INICIO-DIRECCION-VENDEDOR-COMPUTADOR": [
+  {
+   "check": "el servidor manda la dirección con la ciudad",
+   "ok": true,
+   "dato": "['1786 QA Laurel Canyon Blvd, Pacoima', '4418 QA Laurel Canyon Blvd, Pacoima', '4889 QA Laurel Canyon Blvd, Pacoima']"
+  },
+  {
+   "check": "salen tantas filas como manda el servidor",
+   "ok": true,
+   "dato": "(8, 8)"
+  },
+  {
+   "check": "fila 1: empieza por la dirección",
+   "ok": true,
+   "dato": "1786 QA Laurel Canyon Blvd, Pacoima · New lead"
+  },
+  {
+   "check": "fila 1: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('1786 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0161 · by Vicky Vendedora')"
+  },
+  {
+   "check": "fila 2: empieza por la dirección",
+   "ok": true,
+   "dato": "4418 QA Laurel Canyon Blvd, Pacoima · New lead"
+  },
+  {
+   "check": "fila 2: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('4418 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0160 · by Vicky Vendedora')"
+  },
+  {
+   "check": "fila 3: empieza por la dirección",
+   "ok": true,
+   "dato": "4889 QA Laurel Canyon Blvd, Pacoima · New lead"
+  },
+  {
+   "check": "fila 3: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('4889 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0159 · by Vicky Vendedora')"
+  },
+  {
+   "check": "fila 4: empieza por la dirección",
+   "ok": true,
+   "dato": "9946 QA Laurel Canyon Blvd, Pacoima · New lead"
+  },
+  {
+   "check": "fila 4: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('9946 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0158 · by Vicky Vendedora')"
+  },
+  {
+   "check": "sin desborde de la página",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la fila abre el expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/9841ec5a-ab53-438c-833e-491b7687c6cb/form"
+  },
+  {
+   "check": "sin errores de JavaScript",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "INICIO-DIRECCION-ADMIN-CELULAR": [
+  {
+   "check": "el servidor manda la dirección con la ciudad",
+   "ok": true,
+   "dato": "['1786 QA Laurel Canyon Blvd, Pacoima', '4418 QA Laurel Canyon Blvd, Pacoima', '4889 QA Laurel Canyon Blvd, Pacoima']"
+  },
+  {
+   "check": "salen tantas filas como manda el servidor",
+   "ok": true,
+   "dato": "(8, 8)"
+  },
+  {
+   "check": "fila 1: empieza por la dirección",
+   "ok": true,
+   "dato": "1786 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+  },
+  {
+   "check": "fila 1: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('1786 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0161 · por Vicky Vendedora')"
+  },
+  {
+   "check": "fila 2: empieza por la dirección",
+   "ok": true,
+   "dato": "4418 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+  },
+  {
+   "check": "fila 2: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('4418 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0160 · por Vicky Vendedora')"
+  },
+  {
+   "check": "fila 3: empieza por la dirección",
+   "ok": true,
+   "dato": "4889 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+  },
+  {
+   "check": "fila 3: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('4889 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0159 · por Vicky Vendedora')"
+  },
+  {
+   "check": "fila 4: empieza por la dirección",
+   "ok": true,
+   "dato": "9946 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto"
+  },
+  {
+   "check": "fila 4: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('9946 QA Laurel Canyon Blvd, Pacoima · Nuevo prospecto', 'CASE-2026-0158 · por Vicky Vendedora')"
+  },
+  {
+   "check": "sin desborde de la página",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la fila abre el expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/9841ec5a-ab53-438c-833e-491b7687c6cb/review"
+  },
+  {
+   "check": "sin errores de JavaScript",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "INICIO-DIRECCION-VENDEDOR-CELULAR": [
+  {
+   "check": "el servidor manda la dirección con la ciudad",
+   "ok": true,
+   "dato": "['1786 QA Laurel Canyon Blvd, Pacoima', '4418 QA Laurel Canyon Blvd, Pacoima', '4889 QA Laurel Canyon Blvd, Pacoima']"
+  },
+  {
+   "check": "salen tantas filas como manda el servidor",
+   "ok": true,
+   "dato": "(8, 8)"
+  },
+  {
+   "check": "fila 1: empieza por la dirección",
+   "ok": true,
+   "dato": "1786 QA Laurel Canyon Blvd, Pacoima · New lead"
+  },
+  {
+   "check": "fila 1: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('1786 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0161 · by Vicky Vendedora')"
+  },
+  {
+   "check": "fila 2: empieza por la dirección",
+   "ok": true,
+   "dato": "4418 QA Laurel Canyon Blvd, Pacoima · New lead"
+  },
+  {
+   "check": "fila 2: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('4418 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0160 · by Vicky Vendedora')"
+  },
+  {
+   "check": "fila 3: empieza por la dirección",
+   "ok": true,
+   "dato": "4889 QA Laurel Canyon Blvd, Pacoima · New lead"
+  },
+  {
+   "check": "fila 3: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('4889 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0159 · by Vicky Vendedora')"
+  },
+  {
+   "check": "fila 4: empieza por la dirección",
+   "ok": true,
+   "dato": "9946 QA Laurel Canyon Blvd, Pacoima · New lead"
+  },
+  {
+   "check": "fila 4: el número del expediente va debajo",
+   "ok": true,
+   "dato": "('9946 QA Laurel Canyon Blvd, Pacoima · New lead', 'CASE-2026-0158 · by Vicky Vendedora')"
+  },
+  {
+   "check": "sin desborde de la página",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "la fila abre el expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/9841ec5a-ab53-438c-833e-491b7687c6cb/form"
+  },
+  {
+   "check": "sin errores de JavaScript",
+   "ok": true,
+   "dato": "[]"
+  }
+ ]
+}
