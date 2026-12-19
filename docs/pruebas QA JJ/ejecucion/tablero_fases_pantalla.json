@@ -1,0 +1,442 @@
+{
+ "TABLERO-FASES-ADMIN-COMPUTADOR": [
+  {
+   "check": "el servidor devuelve las 6 fases en orden",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+  },
+  {
+   "check": "la pantalla muestra 6 columnas",
+   "ok": true,
+   "dato": "6"
+  },
+  {
+   "check": "las columnas van en el orden de las fases",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+  },
+  {
+   "check": "«Lead»: lleva sus tarjetas (44 en total)",
+   "ok": true,
+   "dato": "(20, 44)"
+  },
+  {
+   "check": "«In approval»: lleva sus tarjetas (21 en total)",
+   "ok": true,
+   "dato": "(20, 21)"
+  },
+  {
+   "check": "«To install»: lleva sus tarjetas (39 en total)",
+   "ok": true,
+   "dato": "(20, 39)"
+  },
+  {
+   "check": "«Installed»: lleva sus tarjetas (6 en total)",
+   "ok": true,
+   "dato": "(6, 6)"
+  },
+  {
+   "check": "«Inspected»: lleva sus tarjetas (25 en total)",
+   "ok": true,
+   "dato": "(20, 25)"
+  },
+  {
+   "check": "«Closed»: lleva sus tarjetas (60 en total)",
+   "ok": true,
+   "dato": "(20, 60)"
+  },
+  {
+   "check": "el título dice «Lead» (o «Prospecto») y su total",
+   "ok": true,
+   "dato": "Prospecto\n44"
+  },
+  {
+   "check": "el título dice «In approval» (o «En aprobación») y su total",
+   "ok": true,
+   "dato": "En aprobación\n21"
+  },
+  {
+   "check": "el título dice «To install» (o «Por instalar») y su total",
+   "ok": true,
+   "dato": "Por instalar\n39"
+  },
+  {
+   "check": "el título dice «Installed» (o «Instalado») y su total",
+   "ok": true,
+   "dato": "Instalado\n6"
+  },
+  {
+   "check": "el título dice «Inspected» (o «Inspeccionado») y su total",
+   "ok": true,
+   "dato": "Inspeccionado\n25"
+  },
+  {
+   "check": "el título dice «Closed» (o «Cerrado») y su total",
+   "ok": true,
+   "dato": "Cerrado\n60"
+  },
+  {
+   "check": "las 6 columnas caben sin barra horizontal a 1280 px",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "«Por instalar»: cada tarjeta dice su etapa exacta",
+   "ok": true,
+   "dato": "(20, 20)"
+  },
+  {
+   "check": "«Por instalar»: distingue tantas etapas como el servidor",
+   "ok": true,
+   "dato": "2"
+  },
+  {
+   "check": "«Prospecto» no repite la etapa en la tarjeta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde de la página",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "con puertas cerradas, «Cerrado» muestra el total del servidor",
+   "ok": true,
+   "dato": "('Cerrado\\n74', 74)"
+  },
+  {
+   "check": "la tarjeta abre el expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/103f94e4-de93-4c9d-97b9-ec3c46cc6e98/review"
+  },
+  {
+   "check": "sin errores de JavaScript",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "TABLERO-FASES-VENDEDOR-COMPUTADOR": [
+  {
+   "check": "el servidor devuelve las 6 fases en orden",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+  },
+  {
+   "check": "la pantalla muestra 6 columnas",
+   "ok": true,
+   "dato": "6"
+  },
+  {
+   "check": "las columnas van en el orden de las fases",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+  },
+  {
+   "check": "«Lead»: lleva sus tarjetas (34 en total)",
+   "ok": true,
+   "dato": "(20, 34)"
+  },
+  {
+   "check": "«In approval»: lleva sus tarjetas (8 en total)",
+   "ok": true,
+   "dato": "(8, 8)"
+  },
+  {
+   "check": "«To install»: lleva sus tarjetas (39 en total)",
+   "ok": true,
+   "dato": "(20, 39)"
+  },
+  {
+   "check": "«Installed»: lleva sus tarjetas (6 en total)",
+   "ok": true,
+   "dato": "(6, 6)"
+  },
+  {
+   "check": "«Inspected»: lleva sus tarjetas (25 en total)",
+   "ok": true,
+   "dato": "(20, 25)"
+  },
+  {
+   "check": "«Closed»: lleva sus tarjetas (34 en total)",
+   "ok": true,
+   "dato": "(20, 34)"
+  },
+  {
+   "check": "el título dice «Lead» (o «Prospecto») y su total",
+   "ok": true,
+   "dato": "Lead\n34"
+  },
+  {
+   "check": "el título dice «In approval» (o «En aprobación») y su total",
+   "ok": true,
+   "dato": "In approval\n8"
+  },
+  {
+   "check": "el título dice «To install» (o «Por instalar») y su total",
+   "ok": true,
+   "dato": "To install\n39"
+  },
+  {
+   "check": "el título dice «Installed» (o «Instalado») y su total",
+   "ok": true,
+   "dato": "Installed\n6"
+  },
+  {
+   "check": "el título dice «Inspected» (o «Inspeccionado») y su total",
+   "ok": true,
+   "dato": "Inspected\n25"
+  },
+  {
+   "check": "el título dice «Closed» (o «Cerrado») y su total",
+   "ok": true,
+   "dato": "Closed\n34"
+  },
+  {
+   "check": "las 6 columnas caben sin barra horizontal a 1280 px",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "«Por instalar»: cada tarjeta dice su etapa exacta",
+   "ok": true,
+   "dato": "(20, 20)"
+  },
+  {
+   "check": "«Por instalar»: distingue tantas etapas como el servidor",
+   "ok": true,
+   "dato": "2"
+  },
+  {
+   "check": "«Prospecto» no repite la etapa en la tarjeta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde de la página",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "con puertas cerradas, «Cerrado» muestra el total del servidor",
+   "ok": true,
+   "dato": "('Closed\\n48', 48)"
+  },
+  {
+   "check": "la tarjeta abre el expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/103f94e4-de93-4c9d-97b9-ec3c46cc6e98/form"
+  },
+  {
+   "check": "sin errores de JavaScript",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "TABLERO-FASES-ADMIN-CELULAR": [
+  {
+   "check": "el servidor devuelve las 6 fases en orden",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+  },
+  {
+   "check": "la pantalla muestra 6 columnas",
+   "ok": true,
+   "dato": "6"
+  },
+  {
+   "check": "las columnas van en el orden de las fases",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+  },
+  {
+   "check": "«Lead»: lleva sus tarjetas (44 en total)",
+   "ok": true,
+   "dato": "(20, 44)"
+  },
+  {
+   "check": "«In approval»: lleva sus tarjetas (21 en total)",
+   "ok": true,
+   "dato": "(20, 21)"
+  },
+  {
+   "check": "«To install»: lleva sus tarjetas (39 en total)",
+   "ok": true,
+   "dato": "(20, 39)"
+  },
+  {
+   "check": "«Installed»: lleva sus tarjetas (6 en total)",
+   "ok": true,
+   "dato": "(6, 6)"
+  },
+  {
+   "check": "«Inspected»: lleva sus tarjetas (25 en total)",
+   "ok": true,
+   "dato": "(20, 25)"
+  },
+  {
+   "check": "«Closed»: lleva sus tarjetas (60 en total)",
+   "ok": true,
+   "dato": "(20, 60)"
+  },
+  {
+   "check": "«Por instalar»: cada tarjeta dice su etapa exacta",
+   "ok": true,
+   "dato": "(20, 20)"
+  },
+  {
+   "check": "«Por instalar»: distingue tantas etapas como el servidor",
+   "ok": true,
+   "dato": "2"
+  },
+  {
+   "check": "«Prospecto» no repite la etapa en la tarjeta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el celular trae 6 chips de fase",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "al tocar «Instalado» se ve esa fase",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "al tocar «Inspeccionado» se ve esa fase",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde de la página",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "con puertas cerradas, «Cerrado» muestra el total del servidor",
+   "ok": true,
+   "dato": "('Cerrado\\n74', 74)"
+  },
+  {
+   "check": "la tarjeta abre el expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/103f94e4-de93-4c9d-97b9-ec3c46cc6e98/review"
+  },
+  {
+   "check": "sin errores de JavaScript",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "TABLERO-FASES-VENDEDOR-CELULAR": [
+  {
+   "check": "el servidor devuelve las 6 fases en orden",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+  },
+  {
+   "check": "la pantalla muestra 6 columnas",
+   "ok": true,
+   "dato": "6"
+  },
+  {
+   "check": "las columnas van en el orden de las fases",
+   "ok": true,
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+  },
+  {
+   "check": "«Lead»: lleva sus tarjetas (34 en total)",
+   "ok": true,
+   "dato": "(20, 34)"
+  },
+  {
+   "check": "«In approval»: lleva sus tarjetas (8 en total)",
+   "ok": true,
+   "dato": "(8, 8)"
+  },
+  {
+   "check": "«To install»: lleva sus tarjetas (39 en total)",
+   "ok": true,
+   "dato": "(20, 39)"
+  },
+  {
+   "check": "«Installed»: lleva sus tarjetas (6 en total)",
+   "ok": true,
+   "dato": "(6, 6)"
+  },
+  {
+   "check": "«Inspected»: lleva sus tarjetas (25 en total)",
+   "ok": true,
+   "dato": "(20, 25)"
+  },
+  {
+   "check": "«Closed»: lleva sus tarjetas (34 en total)",
+   "ok": true,
+   "dato": "(20, 34)"
+  },
+  {
+   "check": "«Por instalar»: cada tarjeta dice su etapa exacta",
+   "ok": true,
+   "dato": "(20, 20)"
+  },
+  {
+   "check": "«Por instalar»: distingue tantas etapas como el servidor",
+   "ok": true,
+   "dato": "2"
+  },
+  {
+   "check": "«Prospecto» no repite la etapa en la tarjeta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "el celular trae 6 chips de fase",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "al tocar «Instalado» se ve esa fase",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "al tocar «Inspeccionado» se ve esa fase",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin desborde de la página",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "con puertas cerradas, «Cerrado» muestra el total del servidor",
+   "ok": true,
+   "dato": "('Closed\\n48', 48)"
+  },
+  {
+   "check": "la tarjeta abre el expediente",
+   "ok": true,
+   "dato": "https://localhost:5173/cases/103f94e4-de93-4c9d-97b9-ec3c46cc6e98/form"
+  },
+  {
+   "check": "sin errores de JavaScript",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "TABLERO-FASES-AISLAMIENTO": [
+  {
+   "check": "el vendedor no ve más que el Administrador",
+   "ok": true,
+   "dato": "(146, 195)"
+  },
+  {
+   "check": "«mine» del Administrador solo trae los suyos",
+   "ok": true,
+   "dato": "(1, 195)"
+  }
+ ]
+}

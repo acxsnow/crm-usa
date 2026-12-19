@@ -850,12 +850,17 @@ async def submit(db, *, organization_id, user, case_id) -> Case:
 
 async def board(db, *, organization_id, user, include_early_closes=False, mine=False, limit_per_stage=50,
                 stage: str | None = None, offset: int = 0, q: str | None = None,
-                salesperson_id=None, program_id=None, source: str | None = None) -> list[dict]:
+                salesperson_id=None, program_id=None, source: str | None = None,
+                group: str = "stage", phase: str | None = None) -> list[dict]:
     """Tablero por etapa: cada columna con su total real y una página de
     `limit_per_stage` expedientes, los más recientes primero. Con `stage`
     devuelve solo esa columna desde `offset` (la página siguiente o anterior de
     una columna). Los filtros (`q`, vendedor, programa) se aplican en la base,
-    también a los totales."""
+    también a los totales.
+
+    Con `group="phase"` las columnas son las 6 fases (`board_phases`), siempre
+    todas aunque estén vacías, y `phase` hace lo que `stage` en la otra forma."""
+    from app.modules.cases import board_phases
     from app.modules.cases.models import Program
     from app.modules.crm.models import Customer
 
@@ -882,16 +887,20 @@ async def board(db, *, organization_id, user, include_early_closes=False, mine=F
                            Case.customer_id.in_(clientes_que_coinciden)))
     if not include_early_closes:
         filtros.append(Case.stage_code.not_in(EARLY_CLOSES))
-    if stage:
+    por_fase = group == "phase"
+    llave = board_phases.phase_expr() if por_fase else Case.stage_code
+    if stage and not por_fase:
         filtros.append(Case.stage_code == stage)
+    if phase and por_fase:
+        filtros.append(llave == phase)
     # La base cuenta y recorta: antes se cargaban TODOS los expedientes en
     # memoria y se cortaban aquí, y «Pagado» y «Cerrado» crecen sin fin. Ahora
     # va el total por etapa (GROUP BY) y solo los `limit_per_stage` más
     # recientes de cada una (ROW_NUMBER por etapa).
     totales = dict((await db.execute(
-        select(Case.stage_code, func.count(Case.id)).where(*filtros).group_by(Case.stage_code)
+        select(llave, func.count(Case.id)).where(*filtros).group_by(llave)
     )).all())
-    puesto = func.row_number().over(partition_by=Case.stage_code,
+    puesto = func.row_number().over(partition_by=llave,
                                     order_by=(Case.updated_at.desc(), Case.id.desc())).label("puesto")
     recientes = select(Case.id.label("id"), puesto).where(*filtros).subquery()
     casos = list((await db.execute(
@@ -906,16 +915,25 @@ async def board(db, *, organization_id, user, include_early_closes=False, mine=F
     # Días esperando aprobación (spec 2026-10-14): una sola lectura de zona,
     # «hoy» y umbral para toda la página, no una por tarjeta.
     reloj = await wait_context(db, organization_id)
+    if por_fase:
+        codigos = [p for p in board_phases.PHASES if not phase or p == phase]
+        de_la_columna = lambda c: board_phases.phase_of(c.stage_code, c.substatus_code)  # noqa: E731
+        etiqueta = board_phases.phase_label
+    else:
+        codigos = [e for e in stages.STAGES
+                   if not ((not include_early_closes and e in EARLY_CLOSES) or (stage and e != stage))]
+        de_la_columna = lambda c: c.stage_code  # noqa: E731
+        etiqueta = stages.stage_label
     columnas = []
-    for code in stages.STAGES:
-        if (not include_early_closes and code in EARLY_CLOSES) or (stage and code != stage):
-            continue
-        del_codigo = [c for c in casos if c.stage_code == code]
+    for code in codigos:
+        del_codigo = [c for c in casos if de_la_columna(c) == code]
         columnas.append({
-            "code": code, "label": stages.stage_label(code), "count": totales.get(code, 0),
+            "code": code, "label": etiqueta(code), "count": totales.get(code, 0),
             "cases": [{"id": str(c.id), "case_number": c.case_number, "customer_name": clientes.get(c.customer_id),
                        "address": ", ".join(x for x in (c.address_street, c.address_unit, c.address_city) if x),
                        "program_name": programas.get(c.program_id), "substatus_code": c.substatus_code,
+                       "stage_code": c.stage_code,
+                       "stage_label": board_phases.stage_detail_label(c.stage_code, c.substatus_code),
                        "source": c.source,
                        "updated_at": c.updated_at.isoformat() if c.updated_at else None,
                        "approval_wait": approval_wait(c, reloj)}

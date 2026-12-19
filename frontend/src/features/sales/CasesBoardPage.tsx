@@ -28,11 +28,17 @@ const MARGEN = 120;
 // Sub-estados que se marcan en la tarjeta (`sales:boardSub.*`).
 const SUB = ["returned", "pending_review", "ready_to_submit", "submitted_to_program", "program_review"] as const;
 const esSub = (s: string): s is (typeof SUB)[number] => (SUB as readonly string[]).includes(s);
+// Etapas que ya dice la columna (o su sub-estado): la tarjeta no repite la etapa.
+const SIN_ETIQUETA = new Set(["new_prospect", "pending_approval", "installed", "closed"]);
+const claseEtapa = (s?: string) => s === "rejected" ? "is-rejected" : s === "on_hold" ? "is-draft"
+  : s === "paid" || s === "inspection_pending" ? "is-paid" : "is-submitted";
 
 type Tarjeta = BoardColumn["cases"][number];
 
 /**
- * Expedientes por etapa (kanban, módulo 2). Los cierres tempranos (no abrió,
+ * Expedientes por fase (kanban, módulo 2): 6 columnas fijas que agrupan las
+ * 15 etapas (`cases/board_phases.py`, pedido del cliente del 18 dic 2026) y
+ * cada tarjeta dice su etapa exacta. Los cierres tempranos (no abrió,
  * no le interesa, no califica) no se muestran salvo que se pidan. El vendedor
  * ve los suyos; Administración y Gerencia, todos, con filtros por vendedor,
  * programa y búsqueda (en el servidor, también para los totales).
@@ -70,11 +76,12 @@ export function CasesBoardPage() {
   // Revisa la revisión quien aprueba; el vendedor abre su formulario.
   const revisa = hasPermission("cases.review") || hasPermission("cases.approve");
   const { data, isLoading, isPlaceholderData } = useQuery({
-    queryKey: [...salesKeys.board(tempranos), PAGINA, filtros],
-    queryFn: () => getBoard(tempranos, false, PAGINA, filtros),
+    queryKey: [...salesKeys.board(tempranos), "phase", PAGINA, filtros],
+    queryFn: () => getBoard(tempranos, false, PAGINA, filtros, true),
     placeholderData: (anterior) => anterior,
   });
-  const columnas = (data ?? []).filter((c) => c.count > 0 || ["new_prospect", "pending_approval", "approved"].includes(c.code));
+  // Las 6 fases salen siempre, aunque estén vacías: se ve hasta dónde llega cada puerta.
+  const columnas = data ?? [];
   // Si cambian los filtros, cada columna arranca de nuevo en su primera página.
   // Mientras llega la respuesta se muestran los datos anteriores; la columna se
   // vuelve a montar cuando llegan los del filtro nuevo (si no, se quedaba con
@@ -194,7 +201,7 @@ function ColumnaPaginada({ col, tempranos, filtros, revisa, actual }: {
     const numero = hacia === "siguiente" ? primera + paginas.length : primera - 1;
     setCargando(true);
     try {
-      const nuevas = await getBoardColumn(col.code, tempranos, numero * PAGINA, PAGINA, filtros);
+      const nuevas = await getBoardColumn(col.code, tempranos, numero * PAGINA, PAGINA, filtros, true);
       fijarAncla();
       if (hacia === "siguiente") {
         const todas = [...paginas, nuevas];
@@ -218,7 +225,7 @@ function ColumnaPaginada({ col, tempranos, filtros, revisa, actual }: {
   };
 
   return (
-    <section className={actual ? "board-col is-current" : "board-col"} aria-label={col.label}>
+    <section className={actual ? "board-col is-current" : "board-col"} aria-label={col.label} data-phase={col.code}>
       <h2><span>{col.label}</span><span className="billing-count">{col.count}</span></h2>
       {col.count > tarjetas.length && tarjetas.length > 0 && (
         <p className="board-range" aria-live="polite">{t("board.range", { from: desde + 1, to: desde + tarjetas.length, total: col.count })}</p>
@@ -229,11 +236,14 @@ function ColumnaPaginada({ col, tempranos, filtros, revisa, actual }: {
         <ul>
           {tarjetas.map((c) => (
             <li key={c.id} data-case={c.id}>
-              <Link to={(revisa && col.code !== "new_prospect") || c.source === "companycam" ? `/cases/${c.id}/review` : `/cases/${c.id}/form`} className="board-card">
+              <Link to={(revisa && c.stage_code !== "new_prospect") || c.source === "companycam" ? `/cases/${c.id}/review` : `/cases/${c.id}/form`} className="board-card">
                 <strong>{c.customer_name ?? c.address ?? c.case_number}</strong>
                 {c.source === "companycam" && <span className="billing-chip is-withdrawn">{t("common.importedBadge")}</span>}
                 <small>{c.case_number}{c.program_name ? ` · ${c.program_name}` : ""}</small>
                 {c.customer_name && <small>{c.address}</small>}
+                {c.stage_label && c.stage_code && !SIN_ETIQUETA.has(c.stage_code) && (
+                  <span className={`billing-chip ${claseEtapa(c.stage_code)}`}>{c.stage_label}</span>
+                )}
                 {c.substatus_code && esSub(c.substatus_code) && (
                   <span className={`billing-chip ${c.substatus_code === "returned" ? "is-rejected" : "is-submitted"}`}>{t(`boardSub.${c.substatus_code}`)}</span>
                 )}

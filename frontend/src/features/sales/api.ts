@@ -41,7 +41,9 @@ export interface BoardColumn {
   count: number;
   cases: { id: string; case_number: string; customer_name: string | null; address: string;
     program_name: string | null; substatus_code: string | null; updated_at: string | null;
-    source?: string; approval_wait?: ApprovalWait | null }[];
+    source?: string; approval_wait?: ApprovalWait | null;
+    /** Etapa exacta; en el tablero por fases se muestra en la tarjeta. */
+    stage_code?: string; stage_label?: string }[];
 }
 
 export const salesKeys = {
@@ -119,16 +121,18 @@ export interface BoardFilters {
   source?: "companycam" | "app";
 }
 
-/** Columnas del tablero: el total de cada etapa y su primera página de `limit`. */
-export const getBoard = async (early: boolean, mine = false, limit?: number, filtros: BoardFilters = {}) =>
+/** Columnas del tablero: el total de cada etapa (o de cada fase, con
+ * `porFase`) y su primera página de `limit`. */
+export const getBoard = async (early: boolean, mine = false, limit?: number, filtros: BoardFilters = {}, porFase = false) =>
   (await apiClient.get<BoardColumn[]>("/case-board",
-    { params: { include_early_closes: early, mine, limit, ...filtros } })).data;
+    { params: { include_early_closes: early, mine, limit, ...filtros, ...(porFase ? { group: "phase" } : {}) } })).data;
 
-/** Una página de una sola columna, desde `offset`. */
-export const getBoardColumn = async (stage: string, early: boolean, offset: number, limit: number,
-                                     filtros: BoardFilters = {}) => {
+/** Una página de una sola columna (etapa, o fase con `porFase`), desde `offset`. */
+export const getBoardColumn = async (code: string, early: boolean, offset: number, limit: number,
+                                     filtros: BoardFilters = {}, porFase = false) => {
+  const columna = porFase ? { group: "phase", phase: code } : { stage: code };
   const columnas = (await apiClient.get<BoardColumn[]>("/case-board",
-    { params: { include_early_closes: early, stage, offset, limit, ...filtros } })).data;
+    { params: { include_early_closes: early, ...columna, offset, limit, ...filtros } })).data;
   return columnas[0]?.cases ?? [];
 };
 

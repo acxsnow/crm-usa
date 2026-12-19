@@ -1,4 +1,8 @@
 {
+  "Prospecto": "Lead",
+  "En aprobación": "In approval",
+  "Por instalar": "To install",
+  "Inspeccionado": "Inspected",
   "1099": "1099",
   "No se pudo leer la imagen del logo. Sube un PNG o JPG.": "The logo image could not be read. Upload a PNG or JPG.",
   "La empresa no tiene logo.": "The company has no logo.",

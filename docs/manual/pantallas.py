@@ -101,8 +101,9 @@ def formulario(pg):
 def tablero(pg):
     return [
         (pg.get_by_placeholder("Buscar por expediente, dirección, ciudad o cliente").locator(".."), "Buscar y filtrar por vendedor o programa.", "top"),
-        (pg.get_by_text("Nuevo prospecto").first, "Una columna por etapa del expediente, con cuántos tiene.", "right"),
-        (pg.get_by_text("María González").first.locator("xpath=ancestor::a[1]"), "Cada tarjeta es un expediente: tóquela para abrirlo.", "inside"),
+        (pg.locator("section.board-col[data-phase='prospect'] h2"), "Seis columnas por fase, de Prospecto a Cerrado, con cuántos tiene cada una.", "bottom"),
+        (pg.locator("section.board-col[data-phase='to_install'] .board-card .billing-chip").first, "Cada tarjeta dice su etapa exacta dentro de la fase.", "bottom"),
+        (pg.locator("section.board-col[data-phase='installed'] .board-card").first, "Cada tarjeta es un expediente: tóquela para abrirlo.", "inside"),
         (pg.get_by_text("días hábiles").first, "Días hábiles en «Pendiente de aprobación»: en rojo desde el límite.", "right"),
     ], None
 
@@ -555,7 +556,7 @@ PANTALLAS = [
     ("midia", "vendedor", CELULAR, "/sales", "Mi día (vendedor, en el celular)", midia),
     ("visita", "vendedor", alto(1330), "/sales/visit", "Tocar una puerta", visita),
     ("formulario", "vendedor", alto(1200), f"/cases/{DEMO['formulario']}/form", "Formulario: términos y firma del cliente", formulario),
-    ("tablero", "adm", ESCRITORIO, "/cases", "Expedientes: tablero por etapa", tablero),
+    ("tablero", "adm", ESCRITORIO, "/cases", "Expedientes: tablero por fases", tablero),
     ("porrevisar", "adm", {"width": 1280, "height": 1300}, "/review", "Por revisar › Documentos", porrevisar),
     ("porrevisar_inspeccion", "adm", {"width": 1280, "height": 1300}, "/review?tab=inspecciones", "Por revisar › Inspección municipal", porrevisar_inspeccion),
     ("revision", "adm", ANCHO, f"/cases/{DEMO['revision']}/review", "Revisión del expediente", revision),

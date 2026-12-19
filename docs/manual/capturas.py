@@ -13,13 +13,15 @@ Necesita la app arriba con los datos de `backend/scripts/manual_demo.py`
       sh -c "pip install -q playwright==1.47.0 redis && python /m/pantallas.py [clave ...]"
 """
 import json
+import os
 import sys
 from pathlib import Path
 
 import redis
 from playwright.sync_api import sync_playwright
 
-B = "http://localhost:5173"
+# Con DEV_HTTPS=1 el frontend local va por HTTPS: MANUAL_URL=https://localhost:5173.
+B = os.environ.get("MANUAL_URL", "http://localhost:5173")
 CLAVE = "ChangeMe123!"
 USUARIOS = {"admin": "admin@demo-org.com", "adm": "administracion@demo-org.com", "vendedor": "vendedor@demo-org.com",
             "tecnico": "tecnico@demo-org.com", "conta": "contabilidad@demo-org.com", "gerencia": "gerencia@demo-org.com"}
@@ -83,10 +85,11 @@ ANOTAR_JS = """
 class Sesion:
     def __init__(self, navegador, rol: str | None, vista: dict):
         self.ctx = navegador.new_context(viewport=vista, device_scale_factor=2, locale="es-CO",
-                                         timezone_id="America/Bogota")  # la zona de la organización demo
+                                         timezone_id="America/Bogota",  # la zona de la organización demo
+                                         ignore_https_errors=True)  # certificado de desarrollo
         self.pg = self.ctx.new_page()
         if rol:
-            redis.Redis(host="redis").delete(*(redis.Redis(host="redis").scan_iter("ratelimit:*")) or ["_"])
+            redis.Redis(host="redis").delete(*(list(redis.Redis(host="redis").scan_iter("ratelimit:*")) or ["_"]))
             self.pg.goto(B + "/login")
             self.pg.fill("input[type=email]", USUARIOS[rol])
             self.pg.fill(".password-field input", CLAVE)
