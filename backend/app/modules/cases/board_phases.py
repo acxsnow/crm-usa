@@ -1,13 +1,14 @@
 """Fases del tablero de expedientes (pedido del cliente, 18 dic 2026).
 
-El tablero por etapa llegaba a 12 columnas. Por fases son 6 fijas, fáciles de
+El tablero por etapa llegaba a 12 columnas. Por fases son 7 fijas, fáciles de
 leer, y cada tarjeta dice su etapa exacta. Es solo una forma de agrupar para
 mostrar: la etapa del expediente no cambia ni se guarda nada nuevo.
 
 «Inspeccionado» no es una etapa: es «Inspección pendiente» con la inspección
-aprobada (sub-estado `inspection_approved`), y lo que sigue (cobro y pagado).
-Un programa sin inspección (TECH) pasa de «Instalado» a cobro y también cae
-ahí; la tarjeta dice «En proceso de cobro».
+aprobada (sub-estado `inspection_approved`) y el cobro en proceso; lo pagado va
+en «Cobrado» (pedido de Mariana, 18 dic 2026). Un programa sin inspección (TECH)
+pasa de «Instalado» a cobro y también cae en «Inspeccionado»; la tarjeta dice
+«En proceso de cobro».
 """
 from sqlalchemy import and_, case
 
@@ -15,7 +16,7 @@ from app.modules.cases import stages
 from app.modules.cases.models import Case
 from app.shared.i18n import N_, t
 
-PHASES: tuple[str, ...] = ("prospect", "approval", "to_install", "installed", "inspected", "closed")
+PHASES: tuple[str, ...] = ("prospect", "approval", "to_install", "installed", "inspected", "paid", "closed")
 
 PHASE_LABELS: dict[str, str] = {
     "prospect": N_("Prospecto"),
@@ -23,6 +24,7 @@ PHASE_LABELS: dict[str, str] = {
     "to_install": N_("Por instalar"),
     "installed": N_("Instalado"),
     "inspected": N_("Inspeccionado"),
+    "paid": N_("Cobrado"),
     "closed": N_("Cerrado"),
 }
 
@@ -38,7 +40,8 @@ STAGE_PHASE: dict[str, str] = {
     "installed": "installed",
     "inspection_pending": "installed",
     "billing_in_progress": "inspected",
-    "paid": "inspected",
+    # «Cobrado» aparte (Mariana, 18 dic 2026: el vendedor quiere ver lo cobrado).
+    "paid": "paid",
     "closed": "closed",
     # Puertas cerradas en el primer toque: solo salen si se piden.
     "no_contact": "closed",

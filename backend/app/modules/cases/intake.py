@@ -858,7 +858,7 @@ async def board(db, *, organization_id, user, include_early_closes=False, mine=F
     una columna). Los filtros (`q`, vendedor, programa) se aplican en la base,
     también a los totales.
 
-    Con `group="phase"` las columnas son las 6 fases (`board_phases`), siempre
+    Con `group="phase"` las columnas son las 7 fases (`board_phases`), siempre
     todas aunque estén vacías, y `phase` hace lo que `stage` en la otra forma."""
     from app.modules.cases import board_phases
     from app.modules.cases.models import Program

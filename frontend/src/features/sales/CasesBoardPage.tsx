@@ -29,14 +29,14 @@ const MARGEN = 120;
 const SUB = ["returned", "pending_review", "ready_to_submit", "submitted_to_program", "program_review"] as const;
 const esSub = (s: string): s is (typeof SUB)[number] => (SUB as readonly string[]).includes(s);
 // Etapas que ya dice la columna (o su sub-estado): la tarjeta no repite la etapa.
-const SIN_ETIQUETA = new Set(["new_prospect", "pending_approval", "installed", "closed"]);
+const SIN_ETIQUETA = new Set(["new_prospect", "pending_approval", "installed", "paid", "closed"]);
 const claseEtapa = (s?: string) => s === "rejected" ? "is-rejected" : s === "on_hold" ? "is-draft"
   : s === "paid" || s === "inspection_pending" ? "is-paid" : "is-submitted";
 
 type Tarjeta = BoardColumn["cases"][number];
 
 /**
- * Expedientes por fase (kanban, módulo 2): 6 columnas fijas que agrupan las
+ * Expedientes por fase (kanban, módulo 2): 7 columnas fijas que agrupan las
  * 15 etapas (`cases/board_phases.py`, pedido del cliente del 18 dic 2026) y
  * cada tarjeta dice su etapa exacta. Los cierres tempranos (no abrió,
  * no le interesa, no califica) no se muestran salvo que se pidan. El vendedor
@@ -80,7 +80,7 @@ export function CasesBoardPage() {
     queryFn: () => getBoard(tempranos, false, PAGINA, filtros, true),
     placeholderData: (anterior) => anterior,
   });
-  // Las 6 fases salen siempre, aunque estén vacías: se ve hasta dónde llega cada puerta.
+  // Las 7 fases salen siempre, aunque estén vacías: se ve hasta dónde llega cada puerta.
   const columnas = data ?? [];
   // Si cambian los filtros, cada columna arranca de nuevo en su primera página.
   // Mientras llega la respuesta se muestran los datos anteriores; la columna se

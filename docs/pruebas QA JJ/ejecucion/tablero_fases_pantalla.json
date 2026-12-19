@@ -1,19 +1,19 @@
 {
  "TABLERO-FASES-ADMIN-COMPUTADOR": [
   {
-   "check": "el servidor devuelve las 6 fases en orden",
+   "check": "el servidor devuelve las 7 fases en orden",
    "ok": true,
-   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
-   "check": "la pantalla muestra 6 columnas",
+   "check": "la pantalla muestra 7 columnas",
    "ok": true,
-   "dato": "6"
+   "dato": "7"
   },
   {
    "check": "las columnas van en el orden de las fases",
    "ok": true,
-   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
    "check": "«Lead»: lleva sus tarjetas (44 en total)",
@@ -36,14 +36,19 @@
    "dato": "(6, 6)"
   },
   {
-   "check": "«Inspected»: lleva sus tarjetas (25 en total)",
+   "check": "«Inspected»: lleva sus tarjetas (6 en total)",
    "ok": true,
-   "dato": "(20, 25)"
+   "dato": "(6, 6)"
   },
   {
-   "check": "«Closed»: lleva sus tarjetas (60 en total)",
+   "check": "«Collected»: lleva sus tarjetas (19 en total)",
    "ok": true,
-   "dato": "(20, 60)"
+   "dato": "(19, 19)"
+  },
+  {
+   "check": "«Closed»: lleva sus tarjetas (66 en total)",
+   "ok": true,
+   "dato": "(20, 66)"
   },
   {
    "check": "el título dice «Lead» (o «Prospecto») y su total",
@@ -68,15 +73,20 @@
   {
    "check": "el título dice «Inspected» (o «Inspeccionado») y su total",
    "ok": true,
-   "dato": "Inspeccionado\n25"
+   "dato": "Inspeccionado\n6"
+  },
+  {
+   "check": "el título dice «Collected» (o «Cobrado») y su total",
+   "ok": true,
+   "dato": "Cobrado\n19"
   },
   {
    "check": "el título dice «Closed» (o «Cerrado») y su total",
    "ok": true,
-   "dato": "Cerrado\n60"
+   "dato": "Cerrado\n66"
   },
   {
-   "check": "las 6 columnas caben sin barra horizontal a 1280 px",
+   "check": "las 7 columnas caben sin barra horizontal a 1280 px",
    "ok": true,
    "dato": ""
   },
@@ -103,7 +113,7 @@
   {
    "check": "con puertas cerradas, «Cerrado» muestra el total del servidor",
    "ok": true,
-   "dato": "('Cerrado\\n74', 74)"
+   "dato": "('Cerrado\\n80', 80)"
   },
   {
    "check": "la tarjeta abre el expediente",
@@ -118,19 +128,19 @@
  ],
  "TABLERO-FASES-VENDEDOR-COMPUTADOR": [
   {
-   "check": "el servidor devuelve las 6 fases en orden",
+   "check": "el servidor devuelve las 7 fases en orden",
    "ok": true,
-   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
-   "check": "la pantalla muestra 6 columnas",
+   "check": "la pantalla muestra 7 columnas",
    "ok": true,
-   "dato": "6"
+   "dato": "7"
   },
   {
    "check": "las columnas van en el orden de las fases",
    "ok": true,
-   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
    "check": "«Lead»: lleva sus tarjetas (34 en total)",
@@ -153,9 +163,14 @@
    "dato": "(6, 6)"
   },
   {
-   "check": "«Inspected»: lleva sus tarjetas (25 en total)",
+   "check": "«Inspected»: lleva sus tarjetas (6 en total)",
    "ok": true,
-   "dato": "(20, 25)"
+   "dato": "(6, 6)"
+  },
+  {
+   "check": "«Collected»: lleva sus tarjetas (19 en total)",
+   "ok": true,
+   "dato": "(19, 19)"
   },
   {
    "check": "«Closed»: lleva sus tarjetas (34 en total)",
@@ -185,7 +200,12 @@
   {
    "check": "el título dice «Inspected» (o «Inspeccionado») y su total",
    "ok": true,
-   "dato": "Inspected\n25"
+   "dato": "Inspected\n6"
+  },
+  {
+   "check": "el título dice «Collected» (o «Cobrado») y su total",
+   "ok": true,
+   "dato": "Collected\n19"
   },
   {
    "check": "el título dice «Closed» (o «Cerrado») y su total",
@@ -193,7 +213,7 @@
    "dato": "Closed\n34"
   },
   {
-   "check": "las 6 columnas caben sin barra horizontal a 1280 px",
+   "check": "las 7 columnas caben sin barra horizontal a 1280 px",
    "ok": true,
    "dato": ""
   },
@@ -235,19 +255,19 @@
  ],
  "TABLERO-FASES-ADMIN-CELULAR": [
   {
-   "check": "el servidor devuelve las 6 fases en orden",
+   "check": "el servidor devuelve las 7 fases en orden",
    "ok": true,
-   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
-   "check": "la pantalla muestra 6 columnas",
+   "check": "la pantalla muestra 7 columnas",
    "ok": true,
-   "dato": "6"
+   "dato": "7"
   },
   {
    "check": "las columnas van en el orden de las fases",
    "ok": true,
-   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
    "check": "«Lead»: lleva sus tarjetas (44 en total)",
@@ -270,14 +290,19 @@
    "dato": "(6, 6)"
   },
   {
-   "check": "«Inspected»: lleva sus tarjetas (25 en total)",
+   "check": "«Inspected»: lleva sus tarjetas (6 en total)",
    "ok": true,
-   "dato": "(20, 25)"
+   "dato": "(6, 6)"
   },
   {
-   "check": "«Closed»: lleva sus tarjetas (60 en total)",
+   "check": "«Collected»: lleva sus tarjetas (19 en total)",
    "ok": true,
-   "dato": "(20, 60)"
+   "dato": "(19, 19)"
+  },
+  {
+   "check": "«Closed»: lleva sus tarjetas (66 en total)",
+   "ok": true,
+   "dato": "(20, 66)"
   },
   {
    "check": "«Por instalar»: cada tarjeta dice su etapa exacta",
@@ -295,7 +320,12 @@
    "dato": ""
   },
   {
-   "check": "el celular trae 6 chips de fase",
+   "check": "el celular trae 7 chips de fase",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "al tocar «Cobrado» se ve esa fase",
    "ok": true,
    "dato": ""
   },
@@ -317,7 +347,7 @@
   {
    "check": "con puertas cerradas, «Cerrado» muestra el total del servidor",
    "ok": true,
-   "dato": "('Cerrado\\n74', 74)"
+   "dato": "('Cerrado\\n80', 80)"
   },
   {
    "check": "la tarjeta abre el expediente",
@@ -332,19 +362,19 @@
  ],
  "TABLERO-FASES-VENDEDOR-CELULAR": [
   {
-   "check": "el servidor devuelve las 6 fases en orden",
+   "check": "el servidor devuelve las 7 fases en orden",
    "ok": true,
-   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
-   "check": "la pantalla muestra 6 columnas",
+   "check": "la pantalla muestra 7 columnas",
    "ok": true,
-   "dato": "6"
+   "dato": "7"
   },
   {
    "check": "las columnas van en el orden de las fases",
    "ok": true,
-   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'closed']"
+   "dato": "['prospect', 'approval', 'to_install', 'installed', 'inspected', 'paid', 'closed']"
   },
   {
    "check": "«Lead»: lleva sus tarjetas (34 en total)",
@@ -367,9 +397,14 @@
    "dato": "(6, 6)"
   },
   {
-   "check": "«Inspected»: lleva sus tarjetas (25 en total)",
+   "check": "«Inspected»: lleva sus tarjetas (6 en total)",
    "ok": true,
-   "dato": "(20, 25)"
+   "dato": "(6, 6)"
+  },
+  {
+   "check": "«Collected»: lleva sus tarjetas (19 en total)",
+   "ok": true,
+   "dato": "(19, 19)"
   },
   {
    "check": "«Closed»: lleva sus tarjetas (34 en total)",
@@ -392,7 +427,12 @@
    "dato": ""
   },
   {
-   "check": "el celular trae 6 chips de fase",
+   "check": "el celular trae 7 chips de fase",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "al tocar «Cobrado» se ve esa fase",
    "ok": true,
    "dato": ""
   },
@@ -431,12 +471,12 @@
   {
    "check": "el vendedor no ve más que el Administrador",
    "ok": true,
-   "dato": "(146, 195)"
+   "dato": "(146, 201)"
   },
   {
    "check": "«mine» del Administrador solo trae los suyos",
    "ok": true,
-   "dato": "(1, 195)"
+   "dato": "(7, 201)"
   }
  ]
 }

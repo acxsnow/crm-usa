@@ -1,6 +1,6 @@
 """Tablero de Proyectos por fases (pedido del cliente, 18 dic 2026), en pantalla:
-6 columnas fijas (Prospecto, En aprobación, Por instalar, Instalado,
-Inspeccionado, Cerrado) con los mismos totales que el servidor, cada tarjeta con
+7 columnas fijas (Prospecto, En aprobación, Por instalar, Instalado,
+Inspeccionado, Cobrado, Cerrado) con los mismos totales que el servidor, cada tarjeta con
 su etapa exacta, «Mostrar puertas cerradas» suma a «Cerrado», el vendedor ve
 solo los suyos y en el celular se cambia de fase con los chips, sin desborde
 (computador 1280 px y celular 390 px). Solo lee: no cambia datos."""
@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 from ui_comun import B, CELULAR, CLAVE, ESCRITORIO, USUARIOS, Sesion, chk, esc, foto, guardar, limpiar
 
 API = B + "/api/v1"
-FASES = ["prospect", "approval", "to_install", "installed", "inspected", "closed"]
+FASES = ["prospect", "approval", "to_install", "installed", "inspected", "paid", "closed"]
 
 
 def cabeceras(rol):
@@ -34,12 +34,12 @@ with sync_playwright() as p:
         for rol in ("admin", "vendedor"):
             esc(f"TABLERO-FASES-{rol.upper()}-{et.upper()}")
             api = tablero(rol)
-            chk("el servidor devuelve las 6 fases en orden", [c["code"] for c in api] == FASES, [c["code"] for c in api])
+            chk("el servidor devuelve las 7 fases en orden", [c["code"] for c in api] == FASES, [c["code"] for c in api])
             s = Sesion(nav, rol, vista=vista)
             pg = s.ir("/cases", 3500)
             pg.locator("section.board-col").first.wait_for(timeout=30000)
             cols = pg.locator("section.board-col")
-            chk("la pantalla muestra 6 columnas", cols.count() == 6, cols.count())
+            chk("la pantalla muestra 7 columnas", cols.count() == 7, cols.count())
             fases_pantalla = [cols.nth(i).get_attribute("data-phase") for i in range(cols.count())]
             chk("las columnas van en el orden de las fases", fases_pantalla == FASES, fases_pantalla)
             for c in api:
@@ -54,7 +54,7 @@ with sync_playwright() as p:
                     titulo = pg.locator(f"section.board-col[data-phase='{c['code']}'] h2").inner_text()
                     es = next(x["label"] for x in api_es if x["code"] == c["code"])
                     chk(f"el título dice «{c['label']}» (o «{es}») y su total", (c["label"] in titulo or es in titulo) and str(c["count"]) in titulo, titulo)
-                chk("las 6 columnas caben sin barra horizontal a 1280 px",
+                chk("las 7 columnas caben sin barra horizontal a 1280 px",
                     pg.evaluate("(() => { const b = document.querySelector('.board'); return b.scrollWidth <= b.clientWidth + 1; })()"))
             # Las etapas mezcladas en una fase se distinguen en la tarjeta.
             por_instalar = next(c for c in api if c["code"] == "to_install")
@@ -74,7 +74,11 @@ with sync_playwright() as p:
             chk("«Prospecto» no repite la etapa en la tarjeta",
                 not any(t["stage_label"] in prospecto for t in api[0]["cases"]))
             if vista is CELULAR:
-                chk("el celular trae 6 chips de fase", pg.locator(".board-stages button").count() == 6)
+                chk("el celular trae 7 chips de fase", pg.locator(".board-stages button").count() == 7)
+                pg.locator(".board-stages button").nth(FASES.index("paid")).click()
+                pg.wait_for_timeout(500)
+                chk("al tocar «Cobrado» se ve esa fase",
+                    pg.locator("section.board-col.is-current").get_attribute("data-phase") == "paid")
                 pg.locator(".board-stages button").nth(FASES.index("installed")).click()
                 pg.wait_for_timeout(500)
                 chk("al tocar «Instalado» se ve esa fase",
@@ -89,7 +93,13 @@ with sync_playwright() as p:
             # «Mostrar puertas cerradas» suma las del primer toque a «Cerrado».
             con = {c["code"]: c["count"] for c in tablero(rol, include_early_closes="true")}
             pg.locator(".board-head input[type=checkbox]").check()
-            pg.wait_for_timeout(2500)
+            # Espera a que llegue el total nuevo (con más datos, 2,5 s no siempre alcanzaban).
+            selector = ".board-stages button" if vista is CELULAR else "section.board-col h2"
+            try:
+                pg.wait_for_function("([s, n]) => [...document.querySelectorAll(s)].some(e => e.innerText.includes(n))",
+                                     arg=[selector, str(con["closed"])], timeout=15000)
+            except Exception:  # noqa: BLE001 — la comprobación de abajo lo reporta
+                pass
             if vista is CELULAR:
                 pg.locator(".board-stages button").nth(FASES.index("closed")).click()
                 pg.wait_for_timeout(500)

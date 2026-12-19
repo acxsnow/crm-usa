@@ -359,14 +359,14 @@ async def board(include_early_closes: bool = False, mine: bool = False,
                 q: str | None = Query(None, max_length=100), salesperson_id: uuid.UUID | None = None,
                 program_id: uuid.UUID | None = None, source: str | None = Query(None, pattern="^(companycam|app)$"),
                 group: str = Query("stage", pattern="^(stage|phase)$"),
-                phase: str | None = Query(None, pattern="^(prospect|approval|to_install|installed|inspected|closed)$"),
+                phase: str | None = Query(None, pattern="^(prospect|approval|to_install|installed|inspected|paid|closed)$"),
                 db: AsyncSession = Depends(get_db), organization_id: uuid.UUID = Depends(get_organization_id),
                 current_user: User = Depends(_read)) -> list[dict]:
     """Columnas por etapa con su total y una página de `limit` de cada una.
     `stage` + `offset` traen otra página de una sola columna. Filtros: `q`
     (expediente, dirección, ciudad o cliente), `salesperson_id` (solo para quien
     ve todos) y `program_id`; también afectan los totales. `group=phase` agrupa
-    en las 6 fases del tablero (`board_phases`) y `phase` trae otra página de una."""
+    en las 7 fases del tablero (`board_phases`) y `phase` trae otra página de una."""
     return await intake.board(db, organization_id=organization_id, user=current_user,
                               include_early_closes=include_early_closes, mine=mine,
                               limit_per_stage=limit, stage=stage, offset=offset,

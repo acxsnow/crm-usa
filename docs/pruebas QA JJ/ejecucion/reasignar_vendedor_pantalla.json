@@ -58,7 +58,7 @@
   {
    "check": "el vendedor abre el expediente",
    "ok": true,
-   "dato": "https://localhost:5173/cases/f0954d4a-f862-4f68-be77-60c8b7f8dd67/form"
+   "dato": "https://localhost:5173/cases/80b4104a-e3dc-4762-8ab6-6d277294b8c9/form"
   },
   {
    "check": "el vendedor no ve «Cambiar»",
@@ -155,7 +155,7 @@
   {
    "check": "el vendedor abre el expediente",
    "ok": true,
-   "dato": "https://localhost:5173/cases/4b3bcfab-40ed-4289-b175-4f2e6e8e53f6/form"
+   "dato": "https://localhost:5173/cases/a003ae14-6c07-4d4a-9c4a-e37116eb0c3a/form"
   },
   {
    "check": "el vendedor no ve «Cambiar»",

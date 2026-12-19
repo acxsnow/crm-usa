@@ -101,7 +101,7 @@ def formulario(pg):
 def tablero(pg):
     return [
         (pg.get_by_placeholder("Buscar por expediente, dirección, ciudad o cliente").locator(".."), "Buscar y filtrar por vendedor o programa.", "top"),
-        (pg.locator("section.board-col[data-phase='prospect'] h2"), "Seis columnas por fase, de Prospecto a Cerrado, con cuántos tiene cada una.", "bottom"),
+        (pg.locator("section.board-col[data-phase='prospect'] h2"), "Siete columnas por fase, de Prospecto a Cerrado, con cuántos tiene cada una.", "bottom"),
         (pg.locator("section.board-col[data-phase='to_install'] .board-card .billing-chip").first, "Cada tarjeta dice su etapa exacta dentro de la fase.", "bottom"),
         (pg.locator("section.board-col[data-phase='installed'] .board-card").first, "Cada tarjeta es un expediente: tóquela para abrirlo.", "inside"),
         (pg.get_by_text("días hábiles").first, "Días hábiles en «Pendiente de aprobación»: en rojo desde el límite.", "right"),

@@ -75,7 +75,7 @@
 .board-page { max-width: none; }
 .board-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
 .board-head .acta-btn { text-decoration: none; }
-.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(9rem, 1fr); gap: 0.6rem; overflow-x: auto; padding-bottom: 1rem; }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(8rem, 1fr); gap: 0.6rem; overflow-x: auto; padding-bottom: 1rem; }
 .board-col { background: #ebe6df; border-radius: 12px; padding: 0.7rem; min-height: 12rem; }
 .board-col h2 { display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; margin: 0.1rem 0.2rem 0.6rem; }
 .board-col h2 .billing-count { background: var(--surface); color: var(--ink-soft); }
@@ -223,26 +223,28 @@
   .imp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 }
 
-/* Tablero por fases (18 dic 2026): las 6 caben en una pantalla de computador
-   desde 1280 px (columnas de 9rem, tarjetas más compactas en portátiles) y
+/* Tablero por fases (18 dic 2026): las 7 caben en una pantalla de computador
+   desde 1280 px (columnas de 8rem, tarjetas más compactas en portátiles) y
    cada fase tiene su color; «Cerrado» va en gris. */
 @media (min-width: 641px) and (max-width: 1440px) {
+  #root .app-content .board { gap: 8px; }
   .app-content .board .board-col { padding: 8px; }
   .app-content .board .board-card { padding: 9px 10px; }
   .app-content .board .board-card strong { font-size: 0.84rem; }
   .app-content .board .board-card small { font-size: 0.74rem; }
-  .app-content .board .board-col h2 { font-size: 0.8rem; gap: 0.3rem; }
+  .app-content .board .board-col h2 { font-size: 0.76rem; gap: 0.3rem; flex-wrap: wrap; }
 }
 .app-content .board .board-col[data-phase="prospect"] h2 { border-bottom-color: #f2b9bf; }
 .app-content .board .board-col[data-phase="approval"] h2 { border-bottom-color: #f6d4a3; }
 .app-content .board .board-col[data-phase="to_install"] h2 { border-bottom-color: #bcd0fb; }
 .app-content .board .board-col[data-phase="installed"] h2 { border-bottom-color: #c9b8f2; }
 .app-content .board .board-col[data-phase="inspected"] h2 { border-bottom-color: #b5e2cd; }
+.app-content .board .board-col[data-phase="paid"] h2 { border-bottom-color: #4fb286; }
 .app-content .board .board-col[data-phase="closed"] h2 { border-bottom-color: var(--line); }
 /* La tarjeta se ajusta al ancho de la columna: sin esto el texto largo (una
    dirección, «Listo para instalar», los días esperando) la ensanchaba y la
    columna la cortaba por la derecha. */
-.board-col ul > li, .board-card { min-width: 0; }
+.board-col, .board-col ul > li, .board-card { min-width: 0; }
 .board-card strong, .board-card small { overflow-wrap: anywhere; }
 #root .board .board-card .billing-chip, #root .board .board-card .approval-days { white-space: normal; max-width: 100%; }
 

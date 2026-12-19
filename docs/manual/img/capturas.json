@@ -58,7 +58,7 @@
     "titulo": "Expedientes: tablero por fases",
     "leyenda": [
       "Buscar y filtrar por vendedor o programa.",
-      "Seis columnas por fase, de Prospecto a Cerrado, con cuántos tiene cada una.",
+      "Siete columnas por fase, de Prospecto a Cerrado, con cuántos tiene cada una.",
       "Cada tarjeta dice su etapa exacta dentro de la fase.",
       "Cada tarjeta es un expediente: tóquela para abrirlo.",
       "Días hábiles en «Pendiente de aprobación»: en rojo desde el límite."

@@ -1,5 +1,5 @@
-"""Tablero por fases (pedido del cliente, 18 dic 2026): 6 columnas fijas que
-agrupan las 15 etapas, con «Instalado» e «Inspeccionado» aparte."""
+"""Tablero por fases (pedido del cliente, 18 dic 2026): 7 columnas fijas que
+agrupan las 15 etapas, con «Instalado», «Inspeccionado» y «Cobrado» aparte."""
 import pytest
 from sqlalchemy import select
 
@@ -19,7 +19,7 @@ CASOS = [
     ("inspection_pending", None, "installed"),
     ("inspection_pending", "inspection_approved", "inspected"),
     ("billing_in_progress", None, "inspected"),
-    ("paid", None, "inspected"),
+    ("paid", None, "paid"),
     ("closed", None, "closed"),
 ]
 
@@ -51,7 +51,7 @@ async def test_el_tablero_por_fases_agrupa_y_cuenta(app_client, db, seeded_org, 
     r = await app_client.get("/api/v1/case-board?group=phase", headers=headers)
     assert r.status_code == 200, r.text
     columnas = r.json()
-    # Las 6 salen siempre y en orden, aunque estén vacías.
+    # Las 7 salen siempre y en orden, aunque estén vacías.
     assert [c["code"] for c in columnas] == list(board_phases.PHASES)
     por_fase = {c["code"]: c for c in columnas}
     esperado = {}
@@ -79,14 +79,14 @@ async def test_una_fase_se_pagina_sola(app_client, db, seeded_org, active_salesp
     headers = await headers_for(app_client, "vendedor@acme-demo.com")
     await _puertas(app_client, db, seeded_org["org"].id, headers)
     vistos = []
-    for offset in (0, 1, 2):
+    for offset in (0, 1):
         r = await app_client.get(f"/api/v1/case-board?group=phase&phase=inspected&limit=1&offset={offset}",
                                  headers=headers)
         assert r.status_code == 200, r.text
         [columna] = r.json()
-        assert columna["code"] == "inspected" and columna["count"] == 3
+        assert columna["code"] == "inspected" and columna["count"] == 2
         vistos += [t["id"] for t in columna["cases"]]
-    assert len(set(vistos)) == 3
+    assert len(set(vistos)) == 2
     assert (await app_client.get("/api/v1/case-board?group=phase&phase=otra", headers=headers)).status_code == 422
     assert (await app_client.get("/api/v1/case-board?group=otra", headers=headers)).status_code == 422
 
