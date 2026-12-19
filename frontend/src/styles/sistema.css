@@ -683,3 +683,12 @@ html, body { max-width: 100%; overflow-x: clip; overscroll-behavior-x: none; }
 .file-viewer-stage img { margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; user-select: none;
   -webkit-user-select: none; -webkit-user-drag: none; }
 .file-viewer-stage img.is-zoomed { max-width: none; max-height: none; cursor: grab; }
+/* El visor de la obra (ProjectEvidencePanel) usa el mismo zoom (19 dic 2026). */
+.evidence-viewer-stage.is-zoomable { display: block; padding: 0; overflow: hidden; }
+.evidence-zoom-host, .evidence-zoom-host .file-viewer-stage { height: 62vh; }
+.evidence-zoom-host .file-viewer-stage { border-radius: 0; }
+.evidence-viewer-stage .file-viewer-stage img:not(.is-zoomed) { max-height: 100%; }
+.evidence-viewer-stage .file-viewer-stage img { transition: none; transform: none; }
+.evidence-zoom-controls .file-viewer-zoom { margin-right: 0; }
+/* En el celular el margen de 24 px más el 96vw del visor lo corría 8 px fuera de la pantalla. */
+@media (max-width: 600px) { .evidence-viewer-backdrop { padding: 8px; } }

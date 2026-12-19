@@ -83,7 +83,7 @@ const ZOOM_MAX = 5;
  * − / + / «Ajustar». La foto crece de tamaño de verdad (no con `transform`) para
  * que se pueda recorrer arrastrando o con las barras.
  */
-function zoomable(img: HTMLImageElement) {
+export function zoomable(img: HTMLImageElement) {
   const escenario = document.createElement("div");
   escenario.className = "file-viewer-stage";
   escenario.append(img);

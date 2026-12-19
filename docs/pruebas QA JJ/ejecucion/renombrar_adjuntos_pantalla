@@ -3,7 +3,7 @@
   {
    "check": "se sube el PDF de prueba",
    "ok": true,
-   "dato": "{\"id\":\"660fd629-ec98-453b-8f48-8d9ae8bb6fec\",\"project_id\":\"604a4979-c698-4a1c-b157-ebe622d91844\",\"task_id\":null,\"checklist_item_id\":null,\"category\":\"other_document\",\"original_filename\":\"HCD_MH_527_pru"
+   "dato": "{\"id\":\"c2612312-4315-4364-b775-6c094bbdaf96\",\"project_id\":\"604a4979-c698-4a1c-b157-ebe622d91844\",\"task_id\":null,\"checklist_item_id\":null,\"category\":\"other_document\",\"original_filename\":\"HCD_MH_527_pru"
   },
   {
    "check": "la vista «Archivos» va cerrada al entrar",
@@ -13,7 +13,7 @@
   {
    "check": "pestañas Documentos, Fotos y Del expediente con su total",
    "ok": true,
-   "dato": "['Documentos (1)', 'Fotos y videos (13)', 'Del expediente (8)']"
+   "dato": "['Documentos (3)', 'Fotos y videos (13)', 'Del expediente (8)']"
   },
   {
    "check": "la búsqueda encuentra el PDF por su nombre original",
@@ -23,7 +23,7 @@
   {
    "check": "el lápiz abre el campo con el nombre actual",
    "ok": true,
-   "dato": "HCD_MH_527_prueba_computador_1797696552.pdf"
+   "dato": "HCD_MH_527_prueba_computador_1797706846.pdf"
   },
   {
    "check": "aparece el aviso «Nombre actualizado»",
@@ -33,12 +33,12 @@
   {
    "check": "se guarda el nombre nuevo",
    "ok": true,
-   "dato": "Permiso Langdon computador 1797696552"
+   "dato": "Permiso Langdon computador 1797706846"
   },
   {
    "check": "la categoría y el archivo original no cambian",
    "ok": true,
-   "dato": "{'id': '660fd629-ec98-453b-8f48-8d9ae8bb6fec', 'project_id': '604a4979-c698-4a1c-b157-ebe622d91844', 'task_id': None, 'checklist_item_id': None, 'category': 'other_document', 'original_filename': 'HCD_MH_527_prueba_computador_1797696552.pdf', 'display_name': 'Permiso Langdon computador 1797696552', "
+   "dato": "{'id': 'c2612312-4315-4364-b775-6c094bbdaf96', 'project_id': '604a4979-c698-4a1c-b157-ebe622d91844', 'task_id': None, 'checklist_item_id': None, 'category': 'other_document', 'original_filename': 'HCD_MH_527_prueba_computador_1797706846.pdf', 'display_name': 'Permiso Langdon computador 1797706846', "
   },
   {
    "check": "la búsqueda encuentra el nombre nuevo",
@@ -58,7 +58,7 @@
   {
    "check": "se sube el PDF a la inspección eléctrica",
    "ok": true,
-   "dato": "{\"id\":\"8a3fc736-c1e6-452a-8cbf-1ca27511cc3e\",\"inspection_id\":\"4c06de74-70ba-41bc-b4cb-1599b148f74c\",\"original_filename\":\"panel_computador_1797696552.pdf\",\"display_name\":null,\"mime_type\":\"application/p"
+   "dato": "{\"id\":\"68a6aa96-dd13-434f-941f-c6105ba571bd\",\"inspection_id\":\"67dcd935-6318-4fc1-add0-ce8a08f11d0f\",\"original_filename\":\"panel_computador_1797706846.pdf\",\"display_name\":null,\"mime_type\":\"application/p"
   },
   {
    "check": "la inspección eléctrica guarda el nombre nuevo",
@@ -90,7 +90,7 @@
   {
    "check": "se sube el PDF de prueba",
    "ok": true,
-   "dato": "{\"id\":\"0d5fc852-060d-4241-a17c-1f5acf6d0e9b\",\"project_id\":\"604a4979-c698-4a1c-b157-ebe622d91844\",\"task_id\":null,\"checklist_item_id\":null,\"category\":\"other_document\",\"original_filename\":\"HCD_MH_527_pru"
+   "dato": "{\"id\":\"2af0af25-3be9-4a87-8f5d-5d5e3ae971d9\",\"project_id\":\"604a4979-c698-4a1c-b157-ebe622d91844\",\"task_id\":null,\"checklist_item_id\":null,\"category\":\"other_document\",\"original_filename\":\"HCD_MH_527_pru"
   },
   {
    "check": "la vista «Archivos» va cerrada al entrar",
@@ -100,7 +100,7 @@
   {
    "check": "pestañas Documentos, Fotos y Del expediente con su total",
    "ok": true,
-   "dato": "['Documentos (2)', 'Fotos y videos (13)', 'Del expediente (8)']"
+   "dato": "['Documentos (4)', 'Fotos y videos (13)', 'Del expediente (8)']"
   },
   {
    "check": "la búsqueda encuentra el PDF por su nombre original",
@@ -110,7 +110,7 @@
   {
    "check": "el lápiz abre el campo con el nombre actual",
    "ok": true,
-   "dato": "HCD_MH_527_prueba_celular_1797696611.pdf"
+   "dato": "HCD_MH_527_prueba_celular_1797706894.pdf"
   },
   {
    "check": "aparece el aviso «Nombre actualizado»",
@@ -120,12 +120,12 @@
   {
    "check": "se guarda el nombre nuevo",
    "ok": true,
-   "dato": "Permiso Langdon celular 1797696611"
+   "dato": "Permiso Langdon celular 1797706894"
   },
   {
    "check": "la categoría y el archivo original no cambian",
    "ok": true,
-   "dato": "{'id': '0d5fc852-060d-4241-a17c-1f5acf6d0e9b', 'project_id': '604a4979-c698-4a1c-b157-ebe622d91844', 'task_id': None, 'checklist_item_id': None, 'category': 'other_document', 'original_filename': 'HCD_MH_527_prueba_celular_1797696611.pdf', 'display_name': 'Permiso Langdon celular 1797696611', 'mime_"
+   "dato": "{'id': '2af0af25-3be9-4a87-8f5d-5d5e3ae971d9', 'project_id': '604a4979-c698-4a1c-b157-ebe622d91844', 'task_id': None, 'checklist_item_id': None, 'category': 'other_document', 'original_filename': 'HCD_MH_527_prueba_celular_1797706894.pdf', 'display_name': 'Permiso Langdon celular 1797706894', 'mime_"
   },
   {
    "check": "la búsqueda encuentra el nombre nuevo",
@@ -145,7 +145,7 @@
   {
    "check": "se sube el PDF a la inspección eléctrica",
    "ok": true,
-   "dato": "{\"id\":\"4a4bf1e9-53e1-4a43-99a3-c07a168f9260\",\"inspection_id\":\"a0d6d0ec-f4bf-4ef1-aeff-d90b3ea9631a\",\"original_filename\":\"panel_celular_1797696611.pdf\",\"display_name\":null,\"mime_type\":\"application/pdf\""
+   "dato": "{\"id\":\"04e01bf7-7289-4e4c-9cef-eb3d0a08dcdd\",\"inspection_id\":\"c389327b-b612-4aac-b125-a737e2147025\",\"original_filename\":\"panel_celular_1797706894.pdf\",\"display_name\":null,\"mime_type\":\"application/pdf\""
   },
   {
    "check": "la inspección eléctrica guarda el nombre nuevo",

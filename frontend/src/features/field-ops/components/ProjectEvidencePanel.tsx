@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DOCUMENT_ACCEPT, deleteEvidence, fetchEvidenceObjectUrl, listProjectEvidencePage, renameEvidence, uploadEvidence } from "../api";
 import { EditableFileName } from "@/components/EditableFileName";
 import { cardTitle, downloadName, fileTitle, saveAs } from "@/lib/fileNames";
+import { zoomable } from "@/lib/fileViewer";
 import { apiErrorMessage, useFieldCatalogs } from "../module5Api";
 import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -56,7 +57,6 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
     meta: { successMessage: t("evidence.removed") },
   });
   const [url, setUrl] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(1);
   const puedeRenombrar = useCanRenameEvidence();
   const renombrar = useRenameEvidence(evidence);
   // El visor recibe una copia: el nombre nuevo se guarda aquí para verlo sin cerrarlo.
@@ -64,32 +64,28 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
   const categoriaVisor = categoryLabels?.evidence_categories[evidence.category] ?? evidence.category;
   const titulo = fileTitle({ ...evidence, display_name: nombrePuesto }, t("evidence.default"));
   const isVideo = evidence.mime_type?.startsWith("video/");
-  // Ampliar la foto con pellizco (pinch), doble toque y rueda del ratón, además
-  // de los botones −/+ (14 dic 2026: «las fotos no dejan ampliar»).
-  const ZOOM_MIN = 1, ZOOM_MAX = 4;
-  const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
-  const punteros = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const pinch = useRef<{ dist: number; zoom: number } | null>(null);
-  const dist2 = () => {
-    const [a, b] = [...punteros.current.values()];
-    return Math.hypot(a.x - b.x, a.y - b.y);
-  };
-  const onPointerDown = (e: React.PointerEvent) => {
-    punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (punteros.current.size === 2) pinch.current = { dist: dist2(), zoom };
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!punteros.current.has(e.pointerId)) return;
-    punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (punteros.current.size === 2 && pinch.current) {
-      const d = dist2();
-      if (pinch.current.dist > 0) setZoom(clampZoom(pinch.current.zoom * (d / pinch.current.dist)));
-    }
-  };
-  const onPointerUp = (e: React.PointerEvent) => {
-    punteros.current.delete(e.pointerId);
-    if (punteros.current.size < 2) pinch.current = null;
-  };
+  const esFoto = !isVideo && !esPdf(evidence);
+  // Zoom (19 dic 2026, reporte del cliente): el de antes ampliaba con
+  // `transform: scale` desde el centro, así que las esquinas quedaban fuera del
+  // área que se puede recorrer y solo se movía con las barras. Ahora usa el
+  // zoom del visor común (`lib/fileViewer.zoomable`): la foto crece de tamaño de
+  // verdad, se recorre arrastrando con el ratón o el dedo, y la rueda, el
+  // pellizco o el doble clic amplían donde está el puntero.
+  const escenarioRef = useRef<HTMLDivElement>(null);
+  const controlesRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const host = escenarioRef.current, mandos = controlesRef.current;
+    if (!url || !esFoto || !host || !mandos) return;
+    const img = document.createElement("img");
+    img.alt = titulo || t("evidence.zoomedAlt");
+    const zoom = zoomable(img);
+    host.replaceChildren(zoom.escenario);
+    mandos.replaceChildren(zoom.controles);
+    img.src = url;
+    return () => { zoom.soltar(); host.replaceChildren(); mandos.replaceChildren(); };
+    // El título no se vuelve a montar: renombrar no cambia la foto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [url, esFoto]);
 
   useEffect(() => {
     let active = true;
@@ -123,7 +119,7 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
           </div>
           <button type="button" className="evidence-viewer-close" onClick={onClose} aria-label={t("evidence.closeViewer")}>×</button>
         </header>
-        <div className="evidence-viewer-stage">
+        <div className={esFoto && url ? "evidence-viewer-stage is-zoomable" : "evidence-viewer-stage"}>
           {url ? (
             esPdf(evidence)
               ? <object data={url} type="application/pdf" className="evidence-viewer-pdf" aria-label={titulo}>
@@ -131,13 +127,7 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
                 </object>
               : isVideo
               ? <video controls autoPlay preload="metadata" src={url} />
-              : <img src={url} alt={titulo || t("evidence.zoomedAlt")}
-                  className="evidence-zoom-img" style={{ transform: `scale(${zoom})`, touchAction: "none" }}
-                  draggable={false}
-                  onDoubleClick={() => setZoom((z) => (z > 1 ? 1 : 2.5))}
-                  onWheel={(e) => setZoom((z) => clampZoom(z - e.deltaY * 0.002))}
-                  onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-                  onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
+              : <div ref={escenarioRef} className="evidence-zoom-host" />
           ) : (
             <div className="evidence-placeholder">{t("evidence.loading")}</div>
           )}
@@ -147,19 +137,13 @@ export function EvidenceViewer({ evidence, onClose, onDeleted }: {
             <a className="acta-btn" href={url} target="_blank" rel="noreferrer">{t("evidence.openPdf")}</a>
           )}
           {url && (
-            <button type="button" className="acta-btn is-quiet"
+            // Botón claro sobre el fondo oscuro (19 dic 2026): el gris de antes casi no se veía.
+            <button type="button" className="file-viewer-btn"
               onClick={() => saveAs(url, downloadName({ ...evidence, display_name: nombrePuesto }, categoriaVisor))}>
               {t("files.download")}
             </button>
           )}
-          {!isVideo && !esPdf(evidence) && (
-            <div className="evidence-zoom-controls">
-              <button type="button" onClick={() => setZoom((value) => clampZoom(value - 0.25))}>−</button>
-              <span>{Math.round(zoom * 100)}%</span>
-              <button type="button" onClick={() => setZoom((value) => clampZoom(value + 0.25))}>+</button>
-              <button type="button" onClick={() => setZoom(1)}>{t("evidence.reset")}</button>
-            </div>
-          )}
+          {esFoto && <div ref={controlesRef} className="evidence-zoom-controls" />}
           {puedeQuitar && (
             <button type="button" className="acta-btn is-quiet" disabled={quitar.isPending}
               onClick={async () => {

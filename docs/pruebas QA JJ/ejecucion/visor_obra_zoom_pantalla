@@ -1,0 +1,166 @@
+{
+ "VISOR-OBRA-COMPUTADOR": [
+  {
+   "check": "se sube la foto «.heic»",
+   "ok": true,
+   "dato": "{\"id\":\"fe73a1f4-e37b-409a-a905-1158821f4b8d\",\"project_id\":\"df5b7887-1702-4fd2-8a6b-b91a27d132c7\",\"task_id\":null,\"checklist_item_id\":null,\"category\":\"additional_photo\",\"original_filename\":\"39489_comput"
+  },
+  {
+   "check": "el servidor la guarda como JPEG con el nombre original",
+   "ok": true,
+   "dato": "{'id': 'fe73a1f4-e37b-409a-a905-1158821f4b8d', 'project_id': 'df5b7887-1702-4fd2-8a6b-b91a27d132c7', 'task_id': None, 'checklist_item_id': None, 'category': 'additional_photo', 'original_filename': '39489_computador_1797706682.heic', 'display_name': None, 'mime_type': 'image/jpeg', 'size_bytes': 234"
+  },
+  {
+   "check": "abre ajustada, al 100 % y sin barras",
+   "ok": true,
+   "dato": "{'nivel': '100%', 'ancho': 710.90625, 'sx': 0, 'sy': 0, 'maxx': 0, 'maxy': 0, 'izq': 193.546875, 'arriba': 0, 'der': 193.546875, 'abajo': -0.171875}"
+  },
+  {
+   "check": "ya no está el zoom viejo (transform)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "«+» dos veces amplía a 225 % y la foto crece de verdad",
+   "ok": true,
+   "dato": "{'nivel': '225%', 'ancho': 1599.5, 'sx': 251, 'sy': 332, 'maxx': 502, 'maxy': 667, 'izq': -251, 'arriba': -332, 'der': -250.5, 'abajo': -334.625}"
+  },
+  {
+   "check": "se llega a la esquina superior izquierda (cuadro rojo)",
+   "ok": true,
+   "dato": "{'nivel': '225%', 'ancho': 1599.5, 'sx': 0, 'sy': 0, 'maxx': 502, 'maxy': 667, 'izq': 0, 'arriba': 0, 'der': -501.5, 'abajo': -666.625}"
+  },
+  {
+   "check": "se llega a la esquina inferior derecha (cuadro magenta)",
+   "ok": true,
+   "dato": "{'nivel': '225%', 'ancho': 1599.5, 'sx': 502, 'sy': 667, 'maxx': 502, 'maxy': 667, 'izq': -502, 'arriba': -667, 'der': 0.5, 'abajo': 0.375}"
+  },
+  {
+   "check": "arrastrar mueve la foto hacia donde se arrastra",
+   "ok": true,
+   "dato": "({'nivel': '225%', 'ancho': 1599.5, 'sx': 251, 'sy': 333, 'maxx': 502, 'maxy': 667, 'izq': -251, 'arriba': -333, 'der': -250.5, 'abajo': -333.625}, {'nivel': '225%', 'ancho': 1599.5, 'sx': 131, 'sy': 273, 'maxx': 502, 'maxy': 667, 'izq': -131, 'arriba': -273, 'der': -370.5, 'abajo': -393.625})"
+  },
+  {
+   "check": "el doble clic amplía donde se toca (no en el centro)",
+   "ok": true,
+   "dato": "{'nivel': '250%', 'ancho': 1777.21875, 'sx': 135, 'sy': 159, 'maxx': 679, 'maxy': 800, 'izq': -135, 'arriba': -159, 'der': -544.21875, 'abajo': -640.921875}"
+  },
+  {
+   "check": "la rueda amplía hacia donde está el ratón",
+   "ok": true,
+   "dato": "{'nivel': '212%', 'ancho': 1504.953125, 'sx': 345, 'sy': 506, 'maxx': 407, 'maxy': 596, 'izq': -345, 'arriba': -506, 'der': -61.953125, 'abajo': -89.71875}"
+  },
+  {
+   "check": "«Descargar» guarda la foto en el computador",
+   "ok": true,
+   "dato": "234461"
+  },
+  {
+   "check": "se descarga como .jpg (no .heic) y es un JPEG",
+   "ok": true,
+   "dato": "39489_computador_1797706682.jpg"
+  },
+  {
+   "check": "la página no se desborda",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "el visor cabe entero en la pantalla",
+   "ok": true,
+   "dato": "[90, 1190, 1280]"
+  },
+  {
+   "check": "«Descargar» se ve claro sobre el fondo oscuro",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "«×» cierra el visor",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "VISOR-OBRA-CELULAR": [
+  {
+   "check": "se sube la foto «.heic»",
+   "ok": true,
+   "dato": "{\"id\":\"fef0a43f-f004-422e-8f56-47ac28595a16\",\"project_id\":\"df5b7887-1702-4fd2-8a6b-b91a27d132c7\",\"task_id\":null,\"checklist_item_id\":null,\"category\":\"additional_photo\",\"original_filename\":\"39489_celula"
+  },
+  {
+   "check": "el servidor la guarda como JPEG con el nombre original",
+   "ok": true,
+   "dato": "{'id': 'fef0a43f-f004-422e-8f56-47ac28595a16', 'project_id': 'df5b7887-1702-4fd2-8a6b-b91a27d132c7', 'task_id': None, 'checklist_item_id': None, 'category': 'additional_photo', 'original_filename': '39489_celular_1797706712.heic', 'display_name': None, 'mime_type': 'image/jpeg', 'size_bytes': 234461"
+  },
+  {
+   "check": "abre ajustada, al 100 % y sin barras",
+   "ok": true,
+   "dato": "{'nivel': '100%', 'ancho': 372.390625, 'sx': 0, 'sy': 0, 'maxx': 0, 'maxy': 0, 'izq': 0, 'arriba': 121.984375, 'der': -0.390625, 'abajo': 121.734375}"
+  },
+  {
+   "check": "ya no está el zoom viejo (transform)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "«+» dos veces amplía a 225 % y la foto crece de verdad",
+   "ok": true,
+   "dato": "{'nivel': '225%', 'ancho': 837.828125, 'sx': 232, 'sy': 52, 'maxx': 466, 'maxy': 105, 'izq': -232, 'arriba': -52, 'der': -233.828125, 'abajo': -53.375}"
+  },
+  {
+   "check": "se llega a la esquina superior izquierda (cuadro rojo)",
+   "ok": true,
+   "dato": "{'nivel': '225%', 'ancho': 837.828125, 'sx': 0, 'sy': 0, 'maxx': 466, 'maxy': 105, 'izq': 0, 'arriba': 0, 'der': -465.828125, 'abajo': -105.375}"
+  },
+  {
+   "check": "se llega a la esquina inferior derecha (cuadro magenta)",
+   "ok": true,
+   "dato": "{'nivel': '225%', 'ancho': 837.828125, 'sx': 466, 'sy': 105, 'maxx': 466, 'maxy': 105, 'izq': -466, 'arriba': -105, 'der': 0.171875, 'abajo': -0.375}"
+  },
+  {
+   "check": "arrastrar mueve la foto hacia donde se arrastra",
+   "ok": true,
+   "dato": "({'nivel': '225%', 'ancho': 837.828125, 'sx': 233, 'sy': 52, 'maxx': 466, 'maxy': 105, 'izq': -233, 'arriba': -52, 'der': -232.828125, 'abajo': -53.375}, {'nivel': '225%', 'ancho': 837.828125, 'sx': 113, 'sy': 0, 'maxx': 466, 'maxy': 105, 'izq': -113, 'arriba': 0, 'der': -352.828125, 'abajo': -105.3"
+  },
+  {
+   "check": "«Descargar» guarda la foto en el computador",
+   "ok": true,
+   "dato": "234461"
+  },
+  {
+   "check": "se descarga como .jpg (no .heic) y es un JPEG",
+   "ok": true,
+   "dato": "39489_celular_1797706712.jpg"
+  },
+  {
+   "check": "la página no se desborda",
+   "ok": true,
+   "dato": "0"
+  },
+  {
+   "check": "el visor cabe entero en la pantalla",
+   "ok": true,
+   "dato": "[8, 382.390625, 390]"
+  },
+  {
+   "check": "«Descargar» se ve claro sobre el fondo oscuro",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "sin errores de la página",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "«×» cierra el visor",
+   "ok": true,
+   "dato": ""
+  }
+ ]
+}

@@ -63,12 +63,12 @@
   {
    "check": "[computador] Se sube el permiso radicado en PDF",
    "ok": true,
-   "dato": "antes 8"
+   "dato": "antes 10"
   },
   {
    "check": "[computador] La pantalla lo muestra en la fila del permiso radicado",
    "ok": true,
-   "dato": "Permiso radicado (sin firma del inspector)\n9 archivos\nPDF\npermiso-radicado.pdf\n19/12/26, 11:58\nSin GPS\nPDF\npermiso-radic"
+   "dato": "Permiso radicado (sin firma del inspector)\n11 archivos\nPDF\npermiso-radicado.pdf\n19/12/26, 14:03\nSin GPS\nPDF\npermiso-radi"
   },
   {
    "check": "[computador] El PDF se ve como PDF",
@@ -115,7 +115,7 @@
   {
    "check": "[celular] La línea dice cuántas lleva de 10",
    "ok": true,
-   "dato": "9\n\nFoto de la unidad exterior\n\nConfirmado el 30 nov, 11:19 p.m.\n\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\nCargando…\n10 de 10 fotos\n\nAgregar observación"
+   "dato": "9\n\nFoto de la unidad exterior\n\nConfirmado el 30 nov, 11:19 p.m.\n\n10 de 10 fotos\n\nAgregar observación\nDeshacer\n\n✓"
   },
   {
    "check": "[celular] Con fotos sigue ofreciendo «Agregar foto»",
@@ -145,12 +145,12 @@
   {
    "check": "[celular] Se sube el permiso radicado en PDF",
    "ok": true,
-   "dato": "antes 9"
+   "dato": "antes 11"
   },
   {
    "check": "[celular] La pantalla lo muestra en la fila del permiso radicado",
    "ok": true,
-   "dato": "Permiso radicado (sin firma del inspector)\n10 archivos\nPDF\npermiso-radicado.pdf\n19/12/26, 12:00\nSin GPS\nPDF\npermiso-radi"
+   "dato": "Permiso radicado (sin firma del inspector)\n12 archivos\nPDF\npermiso-radicado.pdf\n19/12/26, 14:04\nSin GPS\nPDF\npermiso-radi"
   },
   {
    "check": "[celular] El PDF se ve como PDF",
