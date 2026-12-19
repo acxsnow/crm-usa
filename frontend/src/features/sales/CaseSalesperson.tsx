@@ -23,6 +23,10 @@ export function CaseSalesperson({ caseId, canEdit, onDone }: { caseId: string; c
   const guardar = useMutation({
     mutationFn: () => reassignSalesperson(caseId, elegido),
     onSuccess: async () => {
+      // El nombre nuevo se ve en cuanto se cierra el formulario, sin esperar la
+      // recarga (antes se alcanzaba a ver el anterior junto a «Cambios guardados»).
+      const nuevo = opciones?.find((o) => o.id === elegido);
+      if (nuevo) qc.setQueryData(["case-salesperson", caseId], nuevo);
       setAbierto(false); setError(null);
       await qc.invalidateQueries({ queryKey: ["case-salesperson", caseId] });
       onDone();
