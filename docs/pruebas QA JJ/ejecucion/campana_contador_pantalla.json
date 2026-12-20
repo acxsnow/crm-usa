@@ -1,0 +1,96 @@
+{
+ "CAMPANA-COMPUTADOR": [
+  {
+   "check": "«7»: el número va centrado en el círculo",
+   "ok": true,
+   "dato": "{'texto': '7', 'w': 18, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.08818571232567149, 'cabe': True}"
+  },
+  {
+   "check": "«7»: círculo redondo o píldora (alto ≥ 16 px, ancho ≥ alto) y el número cabe",
+   "ok": true,
+   "dato": "{'texto': '7', 'w': 18, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.08818571232567149, 'cabe': True}"
+  },
+  {
+   "check": "«7»: no tapa más de un tercio de la campana",
+   "ok": true,
+   "dato": "0.09"
+  },
+  {
+   "check": "«61»: el número va centrado en el círculo",
+   "ok": true,
+   "dato": "{'texto': '61', 'w': 24, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.18987734455707644, 'cabe': True}"
+  },
+  {
+   "check": "«61»: círculo redondo o píldora (alto ≥ 16 px, ancho ≥ alto) y el número cabe",
+   "ok": true,
+   "dato": "{'texto': '61', 'w': 24, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.18987734455707644, 'cabe': True}"
+  },
+  {
+   "check": "«61»: no tapa más de un tercio de la campana",
+   "ok": true,
+   "dato": "0.19"
+  },
+  {
+   "check": "«99+»: el número va centrado en el círculo",
+   "ok": true,
+   "dato": "{'texto': '99+', 'w': 30, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.2915689767884814, 'cabe': True}"
+  },
+  {
+   "check": "«99+»: círculo redondo o píldora (alto ≥ 16 px, ancho ≥ alto) y el número cabe",
+   "ok": true,
+   "dato": "{'texto': '99+', 'w': 30, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.2915689767884814, 'cabe': True}"
+  },
+  {
+   "check": "«99+»: no tapa más de un tercio de la campana",
+   "ok": true,
+   "dato": "0.29"
+  }
+ ],
+ "CAMPANA-CELULAR": [
+  {
+   "check": "«7»: el número va centrado en el círculo",
+   "ok": true,
+   "dato": "{'texto': '7', 'w': 18, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.02150051652892562, 'cabe': True}"
+  },
+  {
+   "check": "«7»: círculo redondo o píldora (alto ≥ 16 px, ancho ≥ alto) y el número cabe",
+   "ok": true,
+   "dato": "{'texto': '7', 'w': 18, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.02150051652892562, 'cabe': True}"
+  },
+  {
+   "check": "«7»: no tapa más de un tercio de la campana",
+   "ok": true,
+   "dato": "0.02"
+  },
+  {
+   "check": "«61»: el número va centrado en el círculo",
+   "ok": true,
+   "dato": "{'texto': '61', 'w': 24, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.04629390495867768, 'cabe': True}"
+  },
+  {
+   "check": "«61»: círculo redondo o píldora (alto ≥ 16 px, ancho ≥ alto) y el número cabe",
+   "ok": true,
+   "dato": "{'texto': '61', 'w': 24, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.04629390495867768, 'cabe': True}"
+  },
+  {
+   "check": "«61»: no tapa más de un tercio de la campana",
+   "ok": true,
+   "dato": "0.05"
+  },
+  {
+   "check": "«99+»: el número va centrado en el círculo",
+   "ok": true,
+   "dato": "{'texto': '99+', 'w': 30, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.07108729338842976, 'cabe': True}"
+  },
+  {
+   "check": "«99+»: círculo redondo o píldora (alto ≥ 16 px, ancho ≥ alto) y el número cabe",
+   "ok": true,
+   "dato": "{'texto': '99+', 'w': 30, 'h': 18, 'dy': 0.5, 'dx': 0, 'tapa': 0.07108729338842976, 'cabe': True}"
+  },
+  {
+   "check": "«99+»: no tapa más de un tercio de la campana",
+   "ok": true,
+   "dato": "0.07"
+  }
+ ]
+}
