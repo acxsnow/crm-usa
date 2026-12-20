@@ -1,7 +1,8 @@
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -409,19 +410,58 @@ async def upload_permit_document(
     organization_id: uuid.UUID = Depends(get_organization_id),
     current_user: User = Depends(require_permission("permits.manage")),
 ):
-    """Documentos de la radicación del permiso (cliente, 1 dic 2026): el permiso
-    como se radicó, todavía sin la firma del inspector, y el formulario de
-    radicación. Foto o PDF. Lo sube quien lleva el permiso (Administración),
-    que no tiene `evidence.create`; el permiso firmado va en la inspección."""
-    if category not in ("permit_filed", "permit_application"):
+    """Documentos del permiso (cliente, 1 dic 2026; desde el 20 dic el permiso se
+    lleva solo con ellos): el permiso radicado, el formulario de radicación y el
+    permiso firmado por el inspector. Foto o PDF. Lo sube quien lleva el permiso
+    (Administración), que no tiene `evidence.create`.
+
+    Subir el radicado (o el firmado) mueve el expediente como antes lo hacía
+    registrar el permiso: a «Permiso en trámite» y, si ya deja instalar, a
+    «Listo para instalar»."""
+
+    if category not in ("permit_filed", "permit_application", "permit_signed"):
         from app.shared.errors import InvalidInputError
 
-        raise InvalidInputError("Ese documento no es de la radicación del permiso.", code="not_a_permit_document")
+        raise InvalidInputError("Ese documento no es del permiso municipal.", code="not_a_permit_document")
     await get_visible_project(db, organization_id=organization_id, user=current_user, project_id=project_id)
-    return await field_ops_service.upload_evidence(
+    evidencia = await field_ops_service.upload_evidence(
         db, organization_id=organization_id, actor_id=current_user.id, project_id=project_id, file=file,
         category=category, latitude=None, longitude=None, captured_at=None, task_id=None, checklist_item_id=None,
     )
+    project = await get_visible_project(db, organization_id=organization_id, user=current_user, project_id=project_id)
+    await permits_service.advance_after_documents(db, project=project, user=current_user)
+    return evidencia
+
+
+@router.get("/projects/{project_id}/permit-status")
+async def get_permit_status(
+    project_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_any_permission("projects.read_all", "projects.read_assigned")),
+) -> dict:
+    """Estado del permiso de la obra con el registro viejo o los documentos."""
+
+    project = await get_visible_project(db, organization_id=organization_id, user=current_user, project_id=project_id)
+    return await permits_service.permit_state(db, project, await org_today(db, organization_id))
+
+
+class PermitExpiryIn(BaseModel):
+    expires_on: date | None = None
+
+
+@router.put("/projects/{project_id}/permit-expiry")
+async def set_permit_expiry(
+    project_id: uuid.UUID,
+    payload: PermitExpiryIn,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("permits.manage")),
+) -> dict:
+    """«Vence el» del permiso, opcional; vacío lo quita. Solo alimenta el aviso."""
+
+    return await permits_service.set_permit_expiry(db, organization_id=organization_id, user=current_user,
+                                                   project_id=project_id, expires_on=payload.expires_on)
 
 
 _permits_view =require_any_permission("permits.manage", "inspections.manage", "projects.read_all")

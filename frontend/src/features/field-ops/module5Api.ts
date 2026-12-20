@@ -19,6 +19,7 @@ import type {
   InstallationGaps,
   InstalledEquipment,
   Permit,
+  PermitState,
   Project,
   ProjectMaterial,
   ProjectReview,
@@ -68,6 +69,17 @@ export type PermitInput = Partial<Omit<Permit, "id" | "project_id" | "is_expired
 
 export async function listPermits(projectId: string): Promise<Permit[]> {
   return (await apiClient.get<Permit[]>(`/projects/${projectId}/permits`)).data;
+}
+
+/** Cuelga de `fieldKeys.permits`, así que se refresca junto con todo lo del permiso. */
+export const permitStateKey = (projectId: string) => [...fieldKeys.permits(projectId), "state"] as const;
+
+export async function getPermitState(projectId: string): Promise<PermitState> {
+  return (await apiClient.get<PermitState>(`/projects/${projectId}/permit-status`)).data;
+}
+
+export async function setPermitExpiry(projectId: string, expiresOn: string | null): Promise<PermitState> {
+  return (await apiClient.put<PermitState>(`/projects/${projectId}/permit-expiry`, { expires_on: expiresOn })).data;
 }
 
 export async function recordPermit(projectId: string, input: PermitInput): Promise<Permit> {

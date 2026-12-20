@@ -81,9 +81,10 @@ async def _auto_results(db, *, claim, project, case, today) -> dict[str, tuple[b
     from app.modules.field_ops.inspections import has_signed_permit, latest_result
     from app.modules.field_ops.installation import installation_gaps
     from app.modules.field_ops.models import Evidence, ProjectStatus
-    from app.modules.field_ops.permits import all_cleared, permits_of
+    from app.modules.field_ops.permits import permit_state
 
-    permisos = await permits_of(db, project.id)
+    # El permiso con documentos o con el registro viejo (20 dic 2026).
+    estado_permiso = await permit_state(db, project, today)
     ultima = await latest_result(db, project.id)
     cerrada = project.status == ProjectStatus.completed
     faltan = await installation_gaps(db, project=project)
@@ -109,8 +110,10 @@ async def _auto_results(db, *, claim, project, case, today) -> dict[str, tuple[b
         "technician_info_confirmed": (
             project.technician_info_confirmed, N_("Administración no ha confirmado el acta."),
         ),
-        "permit_filed": (any(p.permit_number for p in permisos), N_("No hay permiso con número.")),
-        "permit_approved": (all_cleared(permisos, today), N_("Hay permisos sin aprobar o vencidos.")),
+        # Radicado: el registro viejo con número, o el documento del permiso radicado (o el firmado).
+        "permit_filed": (estado_permiso["has_number"] or (estado_permiso["filed"] and estado_permiso["has_documents"]),
+                         N_("Falta subir el permiso radicado.")),
+        "permit_approved": (estado_permiso["approved"], N_("Falta el permiso firmado por el inspector.")),
         "inspection_passed": (
             ultima == "passed" and await has_signed_permit(db, project.id),
             N_("Falta la inspección aprobada con el permiso firmado por el inspector."),

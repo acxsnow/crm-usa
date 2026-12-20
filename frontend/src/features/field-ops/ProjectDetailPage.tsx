@@ -119,7 +119,7 @@ export function ProjectDetailPage() {
   // Se instala sin el permiso aprobado, o sin permiso registrado, pero el expediente
   // no se cierra sin él (cliente, 5 nov 2026). Solo aplica a la obra de un expediente.
   const faltaPermiso = project.status !== "cancelled" && Boolean(project.case_id)
-    && !(recordData.permits.length > 0 && recordData.permits.every((p) => p.is_cleared));
+    && recordData.permitState !== null && !recordData.permitState.approved;
   const technicianName = project.primary_technician_user_id
     ? project.primary_technician_user_id === user?.id
       ? user.full_name

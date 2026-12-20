@@ -18,7 +18,7 @@ import { listProjectEvidence, uploadClosedPermit } from "@/features/field-ops/ap
 import { useAuth } from "@/features/auth/AuthContext";
 import { fetchPage } from "@/lib/pagination";
 import type { Quote } from "@/types/billing";
-import { apiErrorMessage } from "@/features/field-ops/module5Api";
+import { apiErrorMessage, fieldKeys } from "@/features/field-ops/module5Api";
 import { CLAIM_STATUS_LABELS, type EligibleProgram } from "@/types/billing";
 import type { Project } from "@/types/fieldOps";
 
@@ -204,7 +204,12 @@ function ClosedPermit({ projectId, canUpload }: { projectId: string; canUpload: 
   });
   const subir = useMutation({
     mutationFn: (file: File) => uploadClosedPermit(projectId, file),
-    onSuccess: () => { setError(null); return qc.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false }); },
+    // El firmado también aprueba el permiso (20 dic 2026): se refresca su estado.
+    onSuccess: () => {
+      setError(null);
+      void qc.invalidateQueries({ queryKey: fieldKeys.permits(projectId) });
+      return qc.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false });
+    },
     onError: (e) => setError(apiErrorMessage(e)),
   });
   const subido = (evidencias ?? []).filter((e) => e.category === "permit_signed");

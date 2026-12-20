@@ -212,6 +212,20 @@ export interface FieldCatalogs {
 
 export type PermitStatus = "in_process" | "submitted" | "approved" | "rejected" | "not_required";
 
+/** Estado del permiso de la obra (20 dic 2026): con los documentos o con el registro viejo. */
+export interface PermitState {
+  /** Hay permiso radicado (o firmado, o un registro no rechazado). */
+  filed: boolean;
+  /** Aprobado: el permiso firmado por el inspector, o los registros viejos aprobados. */
+  approved: boolean;
+  allows_install: boolean;
+  has_documents: boolean;
+  has_any: boolean;
+  legacy_count: number;
+  expires_on: string | null;
+  is_expired: boolean;
+}
+
 export interface Permit {
   id: string;
   project_id: string;

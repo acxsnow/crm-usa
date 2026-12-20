@@ -270,7 +270,7 @@
     "backTo": "Back to {{label}}",
     "backLabel": "Jobs",
     "canceledBanner": "<strong>Job canceled.</strong> {{reason}} It's now read-only.",
-    "permitMissing": "<strong>The approved municipal permit is missing.</strong> You can install and bill without it (filed, in process or not recorded), but the project can't be closed until the city's approval is recorded.",
+    "permitMissing": "<strong>The permit signed by the inspector is missing.</strong> You can install and bill without it, but the project can't be closed until it is uploaded in the «Municipal permit» step.",
     "viewPermit": "View the permit",
     "readOnlyBanner": "<strong>Read-only.</strong> The technician responsible for this job today is {{name}}. You can see what has been done and what's being done, but you can't fill it in.",
     "anotherTechnician": "another technician",
@@ -500,8 +500,8 @@
       "approvedOn": "Approved on {{date}}",
       "approvedOnExpires": "Approved on {{date}}, expires on {{expires}}",
       "approvedExpires": "Approved, expires on {{expires}}",
-      "waiting": "Filed or in process, waiting for approval",
-      "none": "Not recorded · doesn't block the installation"
+      "waiting": "Filed, waiting for the inspector-signed permit",
+      "none": "Not uploaded · doesn't block the installation"
     },
     "release": {
       "scheduled": "Scheduled for {{date}}",
@@ -695,14 +695,43 @@
       "saveRejection": "Save rejection"
     },
     "docs": {
-      "title": "Filing documents",
-      "lead": "Upload the permit as filed (not yet signed by the inspector) and the permit application. The inspector-signed permit goes later, in the city inspection. Photo or PDF.",
+      "title": "Permit documents",
+      "lead": "Upload each document when you have it, photo or PDF; you can pick several at once if the job has more than one permit.",
       "count_one": "{{count}} file",
       "count_other": "{{count}} files",
       "missing": "Not uploaded yet",
       "upload": "Upload photo or PDF",
       "uploading": "Uploading…",
-      "uploaded": "Document uploaded"
+      "uploaded": "Document uploaded",
+      "hint": {
+        "permit_filed": "Not uploaded yet. With it the project moves to «Permit in progress».",
+        "permit_application": "Not uploaded yet (optional).",
+        "permit_signed": "Not uploaded yet. With it the permit is approved and the project can be closed."
+      },
+      "label": {
+        "permit_filed": "Permit as filed (not yet signed by the inspector)",
+        "permit_application": "Permit application form",
+        "permit_signed": "Closed permit (signed by the inspector)"
+      }
+    },
+    "rejectedHint": "If the city rejects the permit, leave it in a job note with what they asked to fix, and upload the new one when it is filed again.",
+    "state": {
+      "none": "Upload the filed permit once it is filed with the city. The job can be released without it, but the project can't be closed without the permit signed by the inspector.",
+      "filed": "Permit filed. You can install, schedule the inspection and bill. Upload the signed permit when the inspector passes it: the project can't be closed without it.",
+      "approved": "✓ Permit approved: the inspector signed it. The project can be closed."
+    },
+    "legacy": {
+      "title": "Permits recorded before",
+      "lead": "Recorded by hand before December 20, 2026. They still count as they are; new documents go in the boxes above."
+    },
+    "expiry": {
+      "label": "Expires on",
+      "save": "Save date",
+      "clear": "Remove date",
+      "saved": "Expiration date saved",
+      "hint": "It's on the permit. We'll remind you before it expires.",
+      "validUntil": "The permit is valid until {{date}}.",
+      "expiredOn": "The permit expired on {{date}}."
     }
   },
   "evidence": {

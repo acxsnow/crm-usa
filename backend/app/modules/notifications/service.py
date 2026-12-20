@@ -510,6 +510,17 @@ async def daily_alerts(db: AsyncSession, organization_id) -> int:
         total += len(await notify(db, organization_id=organization_id, code="permit.expiring", users=gestores,
                                   context=ctx, link=f"/projects/{pm.project_id}", entity=("permit", str(pm.id)),
                                   dedupe_key=f"permit_expiring:{pm.id}"))
+    # Desde el 20 dic 2026 el permiso se lleva con documentos y su «Vence el»
+    # (opcional) vive en la obra. Mismo aviso; uno por obra y por fecha.
+    obras = (await db.execute(select(Project.id, Project.title, Project.permit_expires_on).where(
+        Project.organization_id == organization_id, Project.permit_expires_on.is_not(None),
+        Project.permit_expires_on >= hoy, Project.permit_expires_on <= limite))).all()
+    for obra_id, titulo, vence in obras:
+        _, ctx = await _project_context(db, obra_id)
+        ctx.update({"permiso": ctx.get("direccion") or titulo, "fecha": vence.isoformat()})
+        total += len(await notify(db, organization_id=organization_id, code="permit.expiring", users=gestores,
+                                  context=ctx, link=f"/projects/{obra_id}", entity=("project", str(obra_id)),
+                                  dedupe_key=f"permit_expiring:project:{obra_id}:{vence.isoformat()}"))
     total += await _finance_alerts(db, organization_id, hoy)
     total += await _warehouse_count_alert(db, organization_id, hoy, zona)
     await db.commit()

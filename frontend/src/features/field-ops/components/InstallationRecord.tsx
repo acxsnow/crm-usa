@@ -10,7 +10,9 @@ import {
   getInstallationGaps,
   listEquipment,
   listInspections,
+  getPermitState,
   listPermits,
+  permitStateKey,
 } from "@/features/field-ops/module5Api";
 import type { Project } from "@/types/fieldOps";
 import { CheckCircleIcon, CheckIcon, ClockIcon, DotIcon, LockIcon } from "./icons";
@@ -59,6 +61,8 @@ function shortDate(iso: string | null | undefined): string {
  */
 export function useRecordData(projectId: string, closed: boolean) {
   const permits = useQuery({ queryKey: fieldKeys.permits(projectId), queryFn: () => listPermits(projectId) });
+  // Estado del permiso con documentos (20 dic 2026): aprobado = permiso firmado por el inspector.
+  const permitState = useQuery({ queryKey: permitStateKey(projectId), queryFn: () => getPermitState(projectId) });
   const equipment = useQuery({ queryKey: fieldKeys.equipment(projectId), queryFn: () => listEquipment(projectId) });
   const inspections = useQuery({ queryKey: fieldKeys.inspections(projectId), queryFn: () => listInspections(projectId) });
   const checklist = useQuery({ queryKey: fieldKeys.checklist(projectId), queryFn: () => getProjectChecklist(projectId) });
@@ -73,6 +77,7 @@ export function useRecordData(projectId: string, closed: boolean) {
   });
   return {
     permits: permits.data ?? [],
+    permitState: permitState.data ?? null,
     equipment: equipment.data ?? [],
     inspections: inspections.data ?? [],
     checklist: checklist.data ?? [],
@@ -88,7 +93,7 @@ export function useRecordData(projectId: string, closed: boolean) {
  */
 export function deriveStates(project: Project, data: ReturnType<typeof useRecordData>) {
   const closed = project.status === "completed";
-  const permitsCleared = data.permits.length > 0 && data.permits.every((p) => p.is_cleared);
+  const permitsCleared = Boolean(data.permitState?.approved);
   const released = Boolean(project.scheduled_date && project.primary_technician_user_id);
   const required = data.checklist.filter((i) => i.is_required &&
     (!i.condition_code || (project.installation_conditions ?? []).includes(i.condition_code)));
@@ -123,18 +128,22 @@ export function deriveStates(project: Project, data: ReturnType<typeof useRecord
   const state = (k: keyof typeof done, lockedWhen = false): StepState =>
     done[k] ? "done" : lockedWhen ? "locked" : k === current ? "current" : "pending";
 
+  // El aprobado sale del permiso firmado subido; la fecha de aprobación solo existe
+  // en los registros viejos, y el vencimiento puede venir de la obra o de ellos.
   const lastPermit = data.permits[data.permits.length - 1];
+  const aprobadoEl = lastPermit?.approved_on ?? null;
+  const venceEl = data.permitState?.expires_on ?? null;
   const t = i18n.getFixedT(null, "fieldOps");
   return {
     permit: {
       state: state("permit"),
       summary: permitsCleared
-        ? lastPermit?.approved_on && lastPermit?.expires_on
-          ? t("record.permit.approvedOnExpires", { date: shortDate(lastPermit.approved_on), expires: shortDate(lastPermit.expires_on) })
-          : lastPermit?.approved_on ? t("record.permit.approvedOn", { date: shortDate(lastPermit.approved_on) })
-          : lastPermit?.expires_on ? t("record.permit.approvedExpires", { expires: shortDate(lastPermit.expires_on) })
+        ? aprobadoEl && venceEl
+          ? t("record.permit.approvedOnExpires", { date: shortDate(aprobadoEl), expires: shortDate(venceEl) })
+          : aprobadoEl ? t("record.permit.approvedOn", { date: shortDate(aprobadoEl) })
+          : venceEl ? t("record.permit.approvedExpires", { expires: shortDate(venceEl) })
           : t("record.permit.approved")
-        : data.permits.length ? t("record.permit.waiting") : t("record.permit.none"),
+        : data.permitState?.filed ? t("record.permit.waiting") : t("record.permit.none"),
     },
     release: {
       state: state("release"),

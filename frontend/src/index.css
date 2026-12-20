@@ -4486,6 +4486,16 @@ a.ui-person:hover .ui-person-name { color: var(--red); }
 .permit-doc-row > div:first-child { display: flex; flex-direction: column; }
 .permit-doc-row small { color: var(--ink-soft); }
 .permit-doc-row .acta-btn { justify-self: start; }
+/* «Vence el» del permiso, debajo del permiso firmado (20 dic 2026). */
+.permit-expiry { display: grid; gap: 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.permit-expiry label { font-weight: 600; font-size: 0.85rem; }
+.permit-expiry .optional { font-weight: 400; color: var(--ink-soft); }
+.permit-expiry-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.permit-expiry-row input { max-width: 12rem; }
+.permit-expiry-read { margin: 0; font-size: 0.85rem; }
+.permit-expiry-read.is-bad, .permit-expiry small.is-bad { color: var(--red); }
+.permit-legacy { margin-top: 1rem; }
+.permit-reject-hint { margin-top: 0.75rem; }
 /* Instalación agendada y ficha de la obra en el calendario. */
 .works-chip.is-scheduled { border-width: 2px; font-weight: 600; }
 .works-job-card { width: min(440px, 94vw); max-height: 90vh; overflow: auto; background: var(--surface, #fff); color: var(--ink); border-radius: 14px; padding: 16px 18px; display: grid; gap: 12px; box-shadow: 0 24px 80px rgba(0,0,0,.35); }
