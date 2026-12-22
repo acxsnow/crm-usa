@@ -61,6 +61,9 @@ class Project(UUIDPKMixin, TimestampMixin, OrgScopedMixin, PropertyAddressMixin,
         Enum(ProjectStatus, name="project_status"), default=ProjectStatus.planning, nullable=False
     )
     scheduled_date: Mapped[date | None] = mapped_column(Date)
+    # «Vence el» del permiso (opcional, 20 dic 2026): el permiso ya no se
+    # registra a mano, se lleva con documentos; esta fecha solo alimenta el aviso.
+    permit_expires_on: Mapped[date | None] = mapped_column(Date)
     # Horario de la visita (1 dic 2026, como en Housecall Pro). Sin hora la obra
     # es «Todo el día» y no se cuenta como choque con otra (`schedule_conflicts`).
     scheduled_start_time: Mapped[time | None] = mapped_column(Time)

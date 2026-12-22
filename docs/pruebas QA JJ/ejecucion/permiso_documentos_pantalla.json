@@ -1,0 +1,181 @@
+{
+ "PERMISO-DOCS-COMPUTADOR": [
+  {
+   "check": "[computador] La obra avisa que falta el permiso firmado",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nInicio\nOPERACIÓN COMERCIAL\nClientes\nCampañas\nExpedientes\nPor revisar\nOPERACIÓN DE CAMPO\nObras\nMonitor de técnicos\nAgenda\nDespacho\nϟ\nInspecciones eléctricas\nCalendario de obras\nChecklists de "
+  },
+  {
+   "check": "[computador] Tres casillas: radicado, formulario y firmado",
+   "ok": true,
+   "dato": "Documentos del permiso\n\nSube cada documento cuando lo tengas, foto o PDF; puedes elegir varios a la vez si la obra tiene más de un permiso.\n\nPermiso radicado (sin firma del inspector)\nFalta subirlo. Con él el expediente pasa a «Permiso en trámite».\nSubir foto o PDF\nFormulario de radicación del permi"
+  },
+  {
+   "check": "[computador] Sin formulario para registrar a mano",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Dice qué sigue: subir el radicado",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Explica que el rechazo va en una nota",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Cada casilla deja elegir varios archivos",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Con el radicado el expediente pasa a «Listo para instalar»",
+   "ok": true,
+   "dato": "ready_to_install"
+  },
+  {
+   "check": "[computador] La frase cambia a «Permiso radicado…»",
+   "ok": true,
+   "dato": "Sube el permiso radicado cuando se radique en la ciudad. Se puede liberar la orden sin él, pero el expediente no se cierra sin el permiso firmado por el inspector."
+  },
+  {
+   "check": "[computador] El aviso rojo sigue (falta el firmado)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Con el firmado el permiso queda aprobado",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] La pantalla dice «Permiso aprobado»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Se va el aviso rojo de la obra",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Cada casilla muestra su PDF",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] «Vence el» al lado del permiso firmado, opcional",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Se guarda la fecha de vencimiento",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Y se quita",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[computador] Sin desborde horizontal",
+   "ok": true,
+   "dato": ""
+  }
+ ],
+ "PERMISO-DOCS-CELULAR": [
+  {
+   "check": "[celular] La obra avisa que falta el permiso firmado",
+   "ok": true,
+   "dato": "☰\nMenú\n88\nA\n‹\nVolver a Proyectos\nFalta el permiso firmado por el inspector. Se puede instalar y cobrar sin él, pero el expediente no se cierra hasta subirlo en el paso «Permiso municipal». Ver el perm"
+  },
+  {
+   "check": "[celular] Tres casillas: radicado, formulario y firmado",
+   "ok": true,
+   "dato": "Documentos del permiso\n\nSube cada documento cuando lo tengas, foto o PDF; puedes elegir varios a la vez si la obra tiene más de un permiso.\n\nPermiso radicado (sin firma del inspector)\nFalta subirlo. Con él el expediente pasa a «Permiso en trámite».\nSubir foto o PDF\nFormulario de radicación del permi"
+  },
+  {
+   "check": "[celular] Sin formulario para registrar a mano",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Dice qué sigue: subir el radicado",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Explica que el rechazo va en una nota",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Cada casilla deja elegir varios archivos",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Con el radicado el expediente pasa a «Listo para instalar»",
+   "ok": true,
+   "dato": "ready_to_install"
+  },
+  {
+   "check": "[celular] La frase cambia a «Permiso radicado…»",
+   "ok": true,
+   "dato": "Sube el permiso radicado cuando se radique en la ciudad. Se puede liberar la orden sin él, pero el expediente no se cierra sin el permiso firmado por el inspector."
+  },
+  {
+   "check": "[celular] El aviso rojo sigue (falta el firmado)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Con el firmado el permiso queda aprobado",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] La pantalla dice «Permiso aprobado»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Se va el aviso rojo de la obra",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Cada casilla muestra su PDF",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] «Vence el» al lado del permiso firmado, opcional",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Se guarda la fecha de vencimiento",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Y se quita",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "[celular] Sin desborde horizontal",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Había dos obras para probar",
+   "ok": true,
+   "dato": "['a54c9ccb-75cc-4597-81cd-c2bf96a81c5d', 'd1bafa5e-d748-45a2-88c6-e7d648f5956d']"
+  }
+ ]
+}

@@ -1651,5 +1651,10 @@
   "Las evidencias las sube el técnico de la inspección.": "Only the inspection technician can upload evidence.",
   "Solo una inspección agendada admite cambio de técnico.": "Only a scheduled inspection can change technician.",
   "Tipo de archivo no permitido: {tipo}. Aceptados: fotos (JPEG, PNG, WEBP, HEIC) y PDF.": "File type not allowed: {tipo}. Accepted: photos (JPEG, PNG, WEBP, HEIC) and PDF.",
-  "Configura en la pantalla de QuickBooks las cuentas de los gastos de campo antes de mandarlos.": "Set up the field expense accounts on the QuickBooks screen before sending them."
+  "Configura en la pantalla de QuickBooks las cuentas de los gastos de campo antes de mandarlos.": "Set up the field expense accounts on the QuickBooks screen before sending them.",
+  "Sube el permiso radicado antes de pasar a «Permiso en trámite».": "Upload the filed permit before moving to \"Permit in process\".",
+  "No se puede cerrar el expediente: falta el permiso firmado por el inspector. Súbelo en el paso «Permiso municipal» de la obra.": "The project can't be closed: the permit signed by the inspector is missing. Upload it in the job's \"Municipal permit\" step.",
+  "Falta subir el permiso radicado.": "The filed permit hasn't been uploaded.",
+  "Falta el permiso firmado por el inspector.": "The permit signed by the inspector is missing.",
+  "Ese documento no es del permiso municipal.": "That document isn't part of the municipal permit."
 }

@@ -270,7 +270,7 @@
     "backTo": "Volver a {{label}}",
     "backLabel": "Proyectos",
     "canceledBanner": "<strong>Obra cancelada.</strong> {{reason}} Queda en solo lectura.",
-    "permitMissing": "<strong>Falta el permiso municipal aprobado.</strong> Se puede instalar y cobrar sin él (radicado, en trámite o sin registrar), pero el expediente no se cierra hasta registrar la aprobación de la ciudad.",
+    "permitMissing": "<strong>Falta el permiso firmado por el inspector.</strong> Se puede instalar y cobrar sin él, pero el expediente no se cierra hasta subirlo en el paso «Permiso municipal».",
     "viewPermit": "Ver el permiso",
     "readOnlyBanner": "<strong>Solo lectura.</strong> El técnico responsable de esta obra hoy es {{name}}. Ves lo que se ha hecho y lo que se va haciendo, pero no la llenas.",
     "anotherTechnician": "otro técnico",
@@ -500,8 +500,8 @@
       "approvedOn": "Aprobado el {{date}}",
       "approvedOnExpires": "Aprobado el {{date}}, vence el {{expires}}",
       "approvedExpires": "Aprobado, vence el {{expires}}",
-      "waiting": "Radicado o en trámite, esperando aprobación",
-      "none": "Sin registrar · no frena la instalación"
+      "waiting": "Radicado, falta el firmado por el inspector",
+      "none": "Sin subir · no frena la instalación"
     },
     "release": {
       "scheduled": "Agendada para el {{date}}",
@@ -695,14 +695,43 @@
       "saveRejection": "Guardar rechazo"
     },
     "docs": {
-      "title": "Documentos de la radicación",
-      "lead": "Sube el permiso como se radicó (todavía sin la firma del inspector) y el formulario de radicación. El permiso firmado por el inspector se sube después, en la inspección municipal. Foto o PDF.",
+      "title": "Documentos del permiso",
+      "lead": "Sube cada documento cuando lo tengas, foto o PDF; puedes elegir varios a la vez si la obra tiene más de un permiso.",
       "count_one": "{{count}} archivo",
       "count_other": "{{count}} archivos",
       "missing": "Falta subirlo",
       "upload": "Subir foto o PDF",
       "uploading": "Subiendo…",
-      "uploaded": "Documento subido"
+      "uploaded": "Documento subido",
+      "hint": {
+        "permit_filed": "Falta subirlo. Con él el expediente pasa a «Permiso en trámite».",
+        "permit_application": "Falta subirlo (opcional).",
+        "permit_signed": "Falta subirlo. Con él el permiso queda aprobado y se puede cerrar el expediente."
+      },
+      "label": {
+        "permit_filed": "Permiso radicado (sin firma del inspector)",
+        "permit_application": "Formulario de radicación del permiso",
+        "permit_signed": "Permiso cerrado (firmado por el inspector)"
+      }
+    },
+    "rejectedHint": "Si la ciudad rechaza el permiso, déjalo en una nota de la obra con lo que pidió corregir y sube el nuevo cuando se vuelva a radicar.",
+    "state": {
+      "none": "Sube el permiso radicado cuando se radique en la ciudad. Se puede liberar la orden sin él, pero el expediente no se cierra sin el permiso firmado por el inspector.",
+      "filed": "Permiso radicado. Ya se puede instalar, agendar la inspección y cobrar. Sube el permiso firmado cuando el inspector lo pase: sin él no se cierra el expediente.",
+      "approved": "✓ Permiso aprobado: el inspector lo firmó. Ya se puede cerrar el expediente."
+    },
+    "legacy": {
+      "title": "Permisos registrados antes",
+      "lead": "Se registraron a mano antes del 20 de diciembre de 2026. Siguen valiendo tal como están; lo nuevo se sube en las casillas de arriba."
+    },
+    "expiry": {
+      "label": "Vence el",
+      "save": "Guardar fecha",
+      "clear": "Quitar fecha",
+      "saved": "Fecha de vencimiento guardada",
+      "hint": "Viene en el permiso. Con esta fecha te avisamos antes de que venza.",
+      "validUntil": "El permiso vale hasta el {{date}}.",
+      "expiredOn": "El permiso venció el {{date}}."
     }
   },
   "evidence": {

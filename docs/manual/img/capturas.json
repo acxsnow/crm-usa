@@ -96,10 +96,12 @@
     "titulo": "Acta de instalación: permiso municipal",
     "leyenda": [
       "Cada paso del acta muestra su estado: Pendiente, En curso, Completado o Bloqueado.",
-      "La tarjeta del permiso: radicado y, cuando responda la ciudad, aprobado.",
-      "«La ciudad lo aprobó»: fechas de aprobación y vencimiento; el expediente pasa a «Listo para instalar».",
-      "«La ciudad lo rechazó»: con el motivo; luego se vuelve a radicar.",
-      "Registrar otro permiso (eléctrico, mecánico…) o «No requerido»."
+      "Qué sigue con el permiso, según lo que ya se subió.",
+      "Permiso radicado: al subirlo el expediente pasa a «Permiso en trámite» (y a «Listo para instalar») y deja agendar la inspección.",
+      "Formulario de radicación: opcional, para tenerlo a mano.",
+      "Permiso firmado por el inspector: al subirlo el permiso queda aprobado y se puede cerrar el expediente.",
+      "«Vence el», opcional: con la fecha llega un aviso antes de que venza.",
+      "Si la ciudad lo rechaza, va en una nota de la obra."
     ]
   },
   "orden": {

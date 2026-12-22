@@ -165,7 +165,7 @@ async def test_the_manual_path_cannot_skip_the_permit(db, seeded_org):
     case, _ = await approved_case_with_project(db, seeded_org["org"].id)
     from app.shared.errors import InvalidInputError
 
-    with pytest.raises(InvalidInputError, match="Registra el permiso"):
+    with pytest.raises(InvalidInputError, match="Sube el permiso radicado"):
         await case_service.transition(
             db, case=case, to_stage="permit_in_progress", actor_id=uuid.uuid4(),
             actor_permissions=stages.SYSTEM_ACTOR,

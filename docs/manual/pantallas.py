@@ -137,14 +137,22 @@ def revision(pg):
 
 
 def acta_permiso(pg):
+    # Permiso solo con documentos (20 dic 2026): la obra de la captura ya tiene
+    # subido el permiso radicado y le falta el firmado.
+    paso = abrir_paso(pg, "permit")
+    pg.wait_for_selector(".permit-doc-row .annex-thumb", timeout=20000)
+    pg.wait_for_load_state("networkidle")
+    pg.wait_for_timeout(2500)  # que la miniatura termine de cargar y no mueva los recuadros
+    filas = paso.locator(".permit-doc-row")
     return [
-        (pg.locator(".acta-chip").first, "Cada paso del acta muestra su estado: Pendiente, En curso, Completado o Bloqueado.", "left"),
-        (pg.get_by_text("Permiso mecánico").first.locator("xpath=ancestor::div[contains(@class,'card') or contains(@class,'permit')][1]"),
-         "La tarjeta del permiso: radicado y, cuando responda la ciudad, aprobado.", "left"),
-        (pg.get_by_role("button", name="La ciudad lo aprobó"), "«La ciudad lo aprobó»: fechas de aprobación y vencimiento; el expediente pasa a «Listo para instalar».", "bottom"),
-        (pg.get_by_role("button", name="La ciudad lo rechazó"), "«La ciudad lo rechazó»: con el motivo; luego se vuelve a radicar.", "right"),
-        (pg.get_by_role("button", name="Registrar permiso"), "Registrar otro permiso (eléctrico, mecánico…) o «No requerido».", "left"),
-    ], pg.get_by_text("Acta de instalación").first
+        (paso.locator(".acta-chip").first, "Cada paso del acta muestra su estado: Pendiente, En curso, Completado o Bloqueado.", "left"),
+        (paso.locator(".permit-next"), "Qué sigue con el permiso, según lo que ya se subió.", "left"),
+        (filas.nth(0), "Permiso radicado: al subirlo el expediente pasa a «Permiso en trámite» (y a «Listo para instalar») y deja agendar la inspección.", "left"),
+        (filas.nth(1), "Formulario de radicación: opcional, para tenerlo a mano.", "left"),
+        (filas.nth(2).locator("xpath=./div[1]"), "Permiso firmado por el inspector: al subirlo el permiso queda aprobado y se puede cerrar el expediente.", "right"),
+        (paso.locator(".permit-expiry"), "«Vence el», opcional: con la fecha llega un aviso antes de que venza.", "left"),
+        (paso.locator(".permit-reject-hint"), "Si la ciudad lo rechaza, va en una nota de la obra.", "left"),
+    ], paso
 
 
 def orden(pg):
@@ -560,7 +568,7 @@ PANTALLAS = [
     ("porrevisar", "adm", {"width": 1280, "height": 1300}, "/review", "Por revisar › Documentos", porrevisar),
     ("porrevisar_inspeccion", "adm", {"width": 1280, "height": 1300}, "/review?tab=inspecciones", "Por revisar › Inspección municipal", porrevisar_inspeccion),
     ("revision", "adm", ANCHO, f"/cases/{DEMO['revision']}/review", "Revisión del expediente", revision),
-    ("acta_permiso", "adm", {"width": 1280, "height": 1150}, f"/projects/{DEMO['permiso']['project']}", "Acta de instalación: permiso municipal", acta_permiso),
+    ("acta_permiso", "adm", {"width": 1280, "height": 1500}, f"/projects/{DEMO.get('permiso_docs', DEMO['permiso'])['project']}", "Acta de instalación: permiso municipal", acta_permiso),
     ("orden", "adm", {"width": 1280, "height": 1150}, f"/projects/{DEMO['permiso']['project']}", "Orden liberada: técnico, fecha y materiales", orden),
     ("agenda", "tecnico", CELULAR, "/my-schedule", "Agenda del técnico", agenda),
     ("checklist", "tecnico", alto(1500), f"/projects/{DEMO['tecnico']['project']}", "Checklist técnico", checklist),

@@ -11,23 +11,24 @@ base (COD-08).
 from app.core.config import get_settings
 from app.modules.field_ops.case_flow import project_for_case
 from app.modules.field_ops.clock import org_today
-from app.modules.field_ops.permits import all_allow_install, permits_of
+from app.modules.field_ops.permits import permit_state
 from app.shared.errors import InvalidInputError
 from app.shared.i18n import N_
 
 
 async def guard_has_permit(*, db, case, actor_id, reason):
     project = await project_for_case(db, case)
-    if not await permits_of(db, project.id):
+    # El registro viejo (cualquiera, como antes) o un documento del permiso (20 dic 2026).
+    if not (await permit_state(db, project, await org_today(db, case.organization_id)))["has_any"]:
         raise InvalidInputError(
-            "Registra el permiso municipal antes de pasar a «Permiso en trámite».",
+            "Sube el permiso radicado antes de pasar a «Permiso en trámite».",
             code="permit_missing",
         )
 
 
 async def guard_permits_cleared(*, db, case, actor_id, reason):
     project = await project_for_case(db, case)
-    if not all_allow_install(await permits_of(db, project.id), await org_today(db, case.organization_id)):
+    if not (await permit_state(db, project, await org_today(db, case.organization_id)))["allows_install"]:
         # Con PERMIT_FILED_ALLOWS_INSTALL basta el radicado (spec 2026-10-16).
         requisito = (N_("radicados o aprobados y vigentes") if get_settings().PERMIT_FILED_ALLOWS_INSTALL
                      else N_("aprobados y vigentes"))
@@ -46,19 +47,19 @@ async def guard_permit_approved_to_close(*, db, case, actor_id, reason):
     from sqlalchemy import select
 
     from app.modules.field_ops.models import Project, ProjectStatus
-    from app.modules.field_ops.permits import all_cleared
 
     project = (await db.execute(select(Project).where(
         Project.case_id == case.id, Project.organization_id == case.organization_id))).scalar_one_or_none()
     if project is None or project.status == ProjectStatus.cancelled:
         return
-    permisos = await permits_of(db, project.id)
-    if not permisos and project.status != ProjectStatus.completed:
+    estado = await permit_state(db, project, await org_today(db, case.organization_id))
+    if not estado["has_any"] and project.status != ProjectStatus.completed:
         return
-    if not all_cleared(permisos, await org_today(db, case.organization_id)):
+    # Aprobado = el permiso firmado por el inspector, o el registro viejo aprobado (20 dic 2026).
+    if not estado["approved"]:
         raise InvalidInputError(
-            "No se puede cerrar el expediente: falta el permiso municipal aprobado. "
-            "Registra la aprobación de la ciudad en la obra.",
+            "No se puede cerrar el expediente: falta el permiso firmado por el inspector. "
+            "Súbelo en el paso «Permiso municipal» de la obra.",
             code="permit_required_to_close",
         )
 

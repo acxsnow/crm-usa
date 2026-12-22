@@ -188,9 +188,13 @@ def reopen_project(project: Project, *, reason: str | None, actor_id, db) -> Non
 
 
 async def has_filed_permit(db, project_id) -> bool:
+    """Para agendar la inspección: un permiso registrado y no rechazado, o un
+    documento del permiso radicado o firmado (20 dic 2026)."""
     from app.modules.field_ops.catalogs import PermitStatus
-    from app.modules.field_ops.permits import permits_of
+    from app.modules.field_ops.permits import PERMIT_FILED_DOC, PERMIT_SIGNED_DOC, permit_documents, permits_of
 
+    if {PERMIT_FILED_DOC, PERMIT_SIGNED_DOC} & await permit_documents(db, project_id):
+        return True
     return any(p.status != PermitStatus.rejected for p in await permits_of(db, project_id))
 
 

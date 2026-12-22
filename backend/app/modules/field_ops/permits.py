@@ -55,6 +55,89 @@ def all_allow_install(permits: list[Permit], today: date) -> bool:
     return bool(permits) and all(allows_install(p, today) for p in permits)
 
 
+# --- El permiso con documentos (pedido del cliente, respuestas de Mariana del 20 dic 2026) ---
+#
+# Ya no se registra el permiso a mano: se suben el permiso radicado, el
+# formulario de radicación y el permiso firmado por el inspector. Las reglas
+# aceptan el registro viejo **o** los documentos, así que las obras con
+# permisos ya registrados no cambian:
+# - radicado = hay un permiso radicado (o el firmado, o un registro no rechazado);
+# - aprobado = está el permiso firmado por el inspector («cuando el inspector
+#   lo pasa»), o todos los registros viejos aprobados y vigentes;
+# - deja instalar = aprobado, o radicado con PERMIT_FILED_ALLOWS_INSTALL.
+# El rechazo de la ciudad va en una nota de la obra; la fecha de vencimiento
+# es opcional y vive en la obra (`projects.permit_expires_on`).
+PERMIT_FILED_DOC = "permit_filed"
+PERMIT_SIGNED_DOC = "permit_signed"
+
+
+async def permit_documents(db: AsyncSession, project_id: uuid.UUID) -> set[str]:
+    """Qué documentos del permiso tiene la obra (sin contar los borrados)."""
+    from app.modules.field_ops.models import Evidence
+
+    filas = (await db.execute(select(Evidence.category).where(
+        Evidence.project_id == project_id, Evidence.deleted_at.is_(None),
+        Evidence.category.in_((PERMIT_FILED_DOC, PERMIT_SIGNED_DOC, "permit_application"))).distinct())).scalars()
+    return set(filas)
+
+
+async def permit_state(db: AsyncSession, project: Project, today: date) -> dict:
+    permisos = await permits_of(db, project.id)
+    docs = await permit_documents(db, project.id)
+    firmado = PERMIT_SIGNED_DOC in docs
+    radicado_doc = PERMIT_FILED_DOC in docs
+    filed = firmado or radicado_doc or any(p.status != PermitStatus.rejected for p in permisos)
+    approved = firmado or all_cleared(permisos, today)
+    allows = approved or (radicado_doc and get_settings().PERMIT_FILED_ALLOWS_INSTALL) or all_allow_install(permisos, today)
+    vence = project.permit_expires_on
+    return {
+        "filed": filed,
+        "approved": approved,
+        "allows_install": allows,
+        "has_documents": bool(docs),
+        "has_any": bool(permisos) or bool(docs),
+        "has_number": any(p.permit_number for p in permisos),
+        "legacy_count": len(permisos),
+        "expires_on": vence,
+        "is_expired": bool(vence and vence < today),
+    }
+
+
+async def advance_after_documents(db: AsyncSession, *, project: Project, user) -> None:
+    """Lo que antes hacía registrar el permiso: con el radicado (o el firmado)
+    el expediente pasa a «Permiso en trámite» y, si ya deja instalar, a «Listo
+    para instalar». Si el expediente ya pasó de ahí, no se mueve."""
+    await db.refresh(project)  # la subida del archivo ya hizo commit
+    today = await org_today(db, project.organization_id)
+    estado = await permit_state(db, project, today)
+    if not estado["filed"]:
+        return
+    await advance_case(db, project=project, to_stage="permit_in_progress", user=user,
+                       reason="Permiso municipal radicado")
+    if estado["allows_install"]:
+        await advance_case(db, project=project, to_stage="ready_to_install", user=user,
+                           reason="Permisos municipales despejados")
+    await db.commit()
+
+
+async def set_permit_expiry(db: AsyncSession, *, organization_id: uuid.UUID, user, project_id: uuid.UUID,
+                            expires_on: date | None) -> dict:
+    """«Vence el», opcional (respuesta 1 de Mariana): solo sirve para el aviso
+    de vencimiento; no frena nada."""
+    project = await get_visible_project(db, organization_id=organization_id, user=user, project_id=project_id)
+    antes = project.permit_expires_on
+    project.permit_expires_on = expires_on
+    await record_audit_event(
+        db, organization_id=organization_id, actor_user_id=user.id,
+        action="permits.expiry_set", entity_type="Project", entity_id=str(project.id),
+        before_data={"permit_expires_on": antes.isoformat() if antes else None},
+        after_data={"permit_expires_on": expires_on.isoformat() if expires_on else None},
+    )
+    await db.commit()
+    await db.refresh(project)
+    return await permit_state(db, project, await org_today(db, organization_id))
+
+
 def as_response(permit: Permit, today: date) -> dict:
     """La respuesta de la API, con vencido y despejado calculados al día de la
     organización."""

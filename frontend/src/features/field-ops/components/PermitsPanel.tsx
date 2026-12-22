@@ -10,141 +10,54 @@ import type { Evidence } from "@/types/fieldOps";
 import {
   apiErrorMessage,
   fieldKeys,
+  getPermitState,
   listPermits,
   localISODate,
-  recordPermit,
+  permitStateKey,
+  setPermitExpiry,
   updatePermit,
   useFieldCatalogs,
   useRefreshProject,
   type PermitInput,
 } from "@/features/field-ops/module5Api";
 import { formatDate } from "@/lib/format";
-import type { Permit, PermitStatus } from "@/types/fieldOps";
+import type { Permit, PermitState } from "@/types/fieldOps";
 
 const hoy = () => localISODate();
 
 /**
- * Permisos municipales (spec D5.5). Registrar el primero pasa el expediente a
- * «Permiso en trámite»; cuando todos quedan despejados, a «Listo para
- * instalar». Vencido no es un estado: lo calcula el backend.
+ * Permiso municipal con documentos (respuestas de Mariana del 20 dic 2026).
+ * Ya no se registra a mano: se suben el permiso radicado, el formulario de
+ * radicación y el permiso firmado por el inspector, varios en cada casilla si
+ * la obra tiene más de un permiso. Subir el radicado pasa el expediente a
+ * «Permiso en trámite» (y deja agendar la inspección); el firmado lo da por
+ * aprobado y deja cerrar el expediente. «Vence el» es opcional y solo avisa.
+ * Si la ciudad lo rechaza, se deja en una nota de la obra. Los permisos que ya
+ * se habían registrado se ven abajo, sin acciones, y siguen valiendo.
  */
 export function PermitsPanel({ projectId, canManage }: { projectId: string; canManage: boolean }) {
   const { t } = useTranslation("fieldOps");
-  const { data: catalogs } = useFieldCatalogs();
   const { data: permits } = useQuery({ queryKey: fieldKeys.permits(projectId), queryFn: () => listPermits(projectId) });
+  const { data: estado } = useQuery({ queryKey: permitStateKey(projectId), queryFn: () => getPermitState(projectId) });
   const refresh = useRefreshProject(projectId);
   const [error, setError] = useState<string | null>(null);
-
-  const [form, setForm] = useState<PermitInput>({ jurisdiction: "", status: "submitted", filed_on: hoy() });
-  // Con un permiso ya registrado, el formulario de otro queda cerrado detrás de
-  // «Registrar otro permiso»: si no, al guardar el primero parecía pedir otro.
-  const [otro, setOtro] = useState(false);
-  const hayPermisos = Boolean(permits?.length);
-  const record = useMutation({
-    mutationFn: () => recordPermit(projectId, limpiar(form)),
-    onSuccess: () => {
-      setError(null);
-      setForm({ jurisdiction: "", status: "submitted", filed_on: hoy() });
-      setOtro(false);
-      return refresh();
-    },
-    onError: (err) => setError(apiErrorMessage(err)),
-  });
 
   return (
     <div className="acta-body">
       {error && <p className="form-error" role="alert">{error}</p>}
-      {permits && <SiguientePaso permits={permits} />}
+      {estado && <SiguientePaso estado={estado} />}
+      <PermitDocs projectId={projectId} canUpload={canManage} estado={estado} />
+      <p className="acta-item-note permit-reject-hint">{t("permits.rejectedHint")}</p>
       {permits && permits.length > 0 && (
-        <div className="permit-list">
-          {permits.map((p) => (
-            <PermitCard key={p.id} permit={p} canManage={canManage} onError={setError} onChanged={refresh} />
-          ))}
-        </div>
-      )}
-      {/* Fase 1, radicación: el permiso como se radicó y el formulario. La fase 2
-          (el permiso firmado por el inspector) va en la inspección municipal. */}
-      {permits?.some((p) => p.status !== "in_process" && p.status !== "not_required") && (
-        <PermitFilingDocs projectId={projectId} canUpload={canManage} />
-      )}
-
-      {canManage && hayPermisos && !otro && (
-        <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
-          <button type="button" className="acta-btn is-quiet" onClick={() => setOtro(true)}>{t("permits.registerAnother")}</button>
-        </div>
-      )}
-      {canManage && (!hayPermisos || otro) && <h4 className="permit-new-title">{hayPermisos ? t("permits.registerAnotherTitle") : t("permits.registerTitle")}</h4>}
-      {canManage && (!hayPermisos || otro) && (
-        <form
-          className="panel-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            record.mutate();
-          }}
-        >
-          <div className="field">
-            <label htmlFor="permit-jurisdiction">{t("permits.jurisdiction")}</label>
-            <input id="permit-jurisdiction" required value={form.jurisdiction ?? ""}
-              onChange={(e) => setForm({ ...form, jurisdiction: e.target.value })} />
+        <section className="permit-legacy">
+          <h4 className="permit-new-title">{t("permits.legacy.title")}</h4>
+          <p className="acta-item-note">{t("permits.legacy.lead")}</p>
+          <div className="permit-list">
+            {permits.map((p) => (
+              <PermitCard key={p.id} permit={p} canManage={false} onError={setError} onChanged={refresh} />
+            ))}
           </div>
-          <div className="field">
-            <label htmlFor="permit-number">{t("permits.number")}</label>
-            <input id="permit-number" value={form.permit_number ?? ""}
-              onChange={(e) => setForm({ ...form, permit_number: e.target.value })} />
-          </div>
-          <div className="field">
-            <label htmlFor="permit-type">{t("permits.type")}</label>
-            <input id="permit-type" placeholder={t("permits.typePlaceholder")} value={form.permit_type ?? ""}
-              onChange={(e) => setForm({ ...form, permit_type: e.target.value })} />
-          </div>
-          <div className="field">
-            <label htmlFor="permit-status">{t("permits.status")}</label>
-            <select id="permit-status" value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value as PermitStatus })}>
-              {/* «No requerido» ya no se ofrece: lo reemplazó «En trámite» (pedido
-                  del cliente, 4 nov 2026). Los que ya existen se siguen mostrando. */}
-              {Object.entries(catalogs?.permit_statuses ?? {}).filter(([code]) => code !== "not_required").map(([code, label]) => (
-                <option key={code} value={code}>{label}</option>
-              ))}
-            </select>
-          </div>
-          {form.status !== "in_process" && (
-            <div className="field">
-              <label htmlFor="permit-filed">{t("permits.filedOn")}</label>
-              <input id="permit-filed" type="date" max={hoy()} value={form.filed_on ?? ""}
-                onChange={(e) => setForm({ ...form, filed_on: e.target.value })} />
-            </div>
-          )}
-          {form.status === "approved" && (
-            <>
-              <div className="field">
-                <label htmlFor="permit-approved">{t("permits.approvedOn")}</label>
-                <input id="permit-approved" type="date" required value={form.approved_on ?? ""}
-                  onChange={(e) => setForm({ ...form, approved_on: e.target.value })} />
-              </div>
-              <div className="field">
-                <label htmlFor="permit-expires">{t("permits.expiresOn")}</label>
-                <input id="permit-expires" type="date" value={form.expires_on ?? ""}
-                  onChange={(e) => setForm({ ...form, expires_on: e.target.value })} />
-              </div>
-            </>
-          )}
-          {form.status === "not_required" && (
-            <div className="field">
-              <label htmlFor="permit-reason">{t("permits.notRequiredReason")}</label>
-              <input id="permit-reason" required value={form.not_required_reason ?? ""}
-                onChange={(e) => setForm({ ...form, not_required_reason: e.target.value })} />
-            </div>
-          )}
-          <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
-            <button type="submit" className="acta-btn is-primary" disabled={record.isPending}>
-              {record.isPending ? t("permits.saving") : t("permits.register")}
-            </button>
-            {hayPermisos && (
-              <button type="button" className="acta-btn is-quiet" onClick={() => setOtro(false)}>{t("permits.cancel")}</button>
-            )}
-          </div>
-        </form>
+        </section>
       )}
     </div>
   );
@@ -155,45 +68,40 @@ function fechaCorta(iso: string | null): string {
   return iso ? formatDate(iso) : "";
 }
 
-/** Qué falta, mirando todos los permisos del proyecto: una sola frase arriba de las tarjetas. */
-function SiguientePaso({ permits }: { permits: Permit[] }) {
+/** Qué falta, en una sola frase arriba de las casillas. */
+function SiguientePaso({ estado }: { estado: PermitState }) {
   const { t } = useTranslation("fieldOps");
-  if (permits.length === 0) {
-    return <p className="permit-next">{t("permits.next.none")}</p>;
-  }
-  if (permits.every((p) => p.is_cleared)) {
-    return <p className="permit-next is-done">{t("permits.next.cleared")}</p>;
-  }
-  // Con PERMIT_FILED_ALLOWS_INSTALL el radicado basta para instalar; el servidor lo dice en `allows_install`.
-  if (permits.every((p) => p.allows_install)) {
-    return <p className="permit-next is-done">{t("permits.next.canInstall")}</p>;
-  }
-  return <p className="permit-next">{t("permits.next.waiting", { count: permits.filter((p) => !p.allows_install).length })}</p>;
+  if (estado.approved) return <p className="permit-next is-done">{t("permits.state.approved")}</p>;
+  if (estado.filed) return <p className="permit-next">{t("permits.state.filed")}</p>;
+  return <p className="permit-next">{t("permits.state.none")}</p>;
 }
 
-/**
- * Un permiso como tarjeta con sus pasos (Radicado → Aprobado por la ciudad), una
- * frase con lo que falta y botones con la acción exacta. Antes era una fila de
- * tabla con dos fechas sin título y un botón «Aprobado» que no se entendía
- * (revisión manual del 16 de octubre).
- */
-const FILING_CATEGORIES = ["permit_filed", "permit_application"] as const;
+/** Las tres casillas del permiso; el orden es el del trámite. */
+const PERMIT_DOC_CATEGORIES = ["permit_filed", "permit_application", "permit_signed"] as const;
 
-/** Documentos de la radicación del permiso (cliente, 1 dic 2026). */
-function PermitFilingDocs({ projectId, canUpload }: { projectId: string; canUpload: boolean }) {
+function PermitDocs({ projectId, canUpload, estado }: { projectId: string; canUpload: boolean; estado?: PermitState }) {
   const { t } = useTranslation("fieldOps");
   const { data: catalogs } = useFieldCatalogs();
   const queryClient = useQueryClient();
+  const refresh = useRefreshProject(projectId);
   const [viendo, setViendo] = useState<Evidence | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [subiendo, setSubiendo] = useState<string | null>(null);
   const { data: evidencias = [] } = useQuery({
     queryKey: ["project-evidence", projectId, "all"], queryFn: () => listProjectEvidence(projectId),
   });
+  // Varios archivos a la vez, uno tras otro: el radicado puede mover el
+  // expediente y cada subida ve lo que dejó la anterior.
   const subir = useMutation({
-    mutationFn: ({ file, category }: { file: File; category: string }) => uploadPermitDocument(projectId, file, category),
+    mutationFn: async ({ files, category }: { files: File[]; category: string }) => {
+      for (const f of files) await uploadPermitDocument(projectId, f, category);
+    },
     meta: { successMessage: t("permits.docs.uploaded") },
-    onSuccess: () => { setError(null); return queryClient.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false }); },
-    onError: (err) => setError(apiErrorMessage(err)),
+    onMutate: ({ category }) => { setSubiendo(category); setError(null); },
+    onSettled: () => setSubiendo(null),
+    // El botón se libera al subir; lo demás de la obra se refresca detrás.
+    onSuccess: () => { void refresh(); },
+    onError: (err) => { setError(apiErrorMessage(err)); return refresh(); },
   });
 
   return (
@@ -201,29 +109,72 @@ function PermitFilingDocs({ projectId, canUpload }: { projectId: string; canUplo
       <h4 className="permit-new-title">{t("permits.docs.title")}</h4>
       <p className="acta-item-note">{t("permits.docs.lead")}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {FILING_CATEGORIES.map((cat) => {
+      {PERMIT_DOC_CATEGORIES.map((cat) => {
         const lista = evidencias.filter((e) => e.category === cat);
         return (
           <div key={cat} className="permit-doc-row">
             <div>
-              <strong>{catalogs?.evidence_categories[cat] ?? cat}</strong>
-              <small>{lista.length ? t("permits.docs.count", { count: lista.length }) : t("permits.docs.missing")}</small>
+              <strong>{catalogs?.evidence_categories[cat] ?? t(`permits.docs.label.${cat}`)}</strong>
+              <small>{lista.length ? t("permits.docs.count", { count: lista.length }) : t(`permits.docs.hint.${cat}`)}</small>
             </div>
             {lista.length > 0 && (
               <div className="annex-thumbs">{lista.map((ev) => <EvidenceCard key={ev.id} evidence={ev} onOpen={setViendo} />)}</div>
             )}
             {canUpload && (
-              <FileDrop className="acta-btn" accept={`${DOCUMENT_ACCEPT},${HEIC_ACCEPT}`} disabled={subir.isPending}
-                onFile={(f) => subir.mutate({ file: f, category: cat })}>
-                {subir.isPending && subir.variables?.category === cat ? t("permits.docs.uploading") : t("permits.docs.upload")}
+              <FileDrop className="acta-btn" accept={`${DOCUMENT_ACCEPT},${HEIC_ACCEPT}`} multiple disabled={subir.isPending}
+                onFiles={(files) => subir.mutate({ files, category: cat })}>
+                {subiendo === cat ? t("permits.docs.uploading") : t("permits.docs.upload")}
               </FileDrop>
             )}
+            {cat === "permit_signed" && <PermitExpiry projectId={projectId} canEdit={canUpload} estado={estado} />}
           </div>
         );
       })}
       {viendo && <EvidenceViewer evidence={viendo} onClose={() => setViendo(null)}
-        onDeleted={() => { setViendo(null); return queryClient.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false }); }} />}
+        onDeleted={() => { setViendo(null); void queryClient.invalidateQueries({ queryKey: ["project-evidence", projectId], exact: false }); return refresh(); }} />}
     </section>
+  );
+}
+
+/** «Vence el» del permiso (respuesta 1 de Mariana): opcional, solo para el aviso de vencimiento. */
+function PermitExpiry({ projectId, canEdit, estado }: { projectId: string; canEdit: boolean; estado?: PermitState }) {
+  const { t } = useTranslation("fieldOps");
+  const queryClient = useQueryClient();
+  const actual = estado?.expires_on ?? "";
+  const [valor, setValor] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const fecha = valor ?? actual;
+  const guardar = useMutation({
+    mutationFn: (v: string | null) => setPermitExpiry(projectId, v),
+    meta: { successMessage: t("permits.expiry.saved") },
+    onSuccess: (nuevo) => { setValor(null); setError(null); queryClient.setQueryData(permitStateKey(projectId), nuevo); },
+    onError: (err) => setError(apiErrorMessage(err)),
+  });
+  if (!canEdit) {
+    return actual ? (
+      <p className={`permit-expiry-read${estado?.is_expired ? " is-bad" : ""}`}>
+        {t(estado?.is_expired ? "permits.expiry.expiredOn" : "permits.expiry.validUntil", { date: fechaCorta(actual) })}
+      </p>
+    ) : null;
+  }
+  return (
+    <form className="permit-expiry" onSubmit={(e) => { e.preventDefault(); guardar.mutate(fecha || null); }}>
+      <label htmlFor={`vence-permiso-${projectId}`}>
+        {t("permits.expiry.label")} <span className="optional">{t("permits.form.optional")}</span>
+      </label>
+      <div className="permit-expiry-row">
+        <input id={`vence-permiso-${projectId}`} type="date" value={fecha} onChange={(e) => setValor(e.target.value)} />
+        <button type="submit" className="acta-btn is-quiet" disabled={guardar.isPending || fecha === actual}>
+          {guardar.isPending ? t("permits.saving") : t("permits.expiry.save")}
+        </button>
+        {actual && (
+          <button type="button" className="acta-btn is-quiet" disabled={guardar.isPending}
+            onClick={() => guardar.mutate(null)}>{t("permits.expiry.clear")}</button>
+        )}
+      </div>
+      <small className={estado?.is_expired ? "is-bad" : undefined}>{estado?.is_expired ? t("permits.expiry.expiredOn", { date: fechaCorta(actual) }) : t("permits.expiry.hint")}</small>
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </form>
   );
 }
 
