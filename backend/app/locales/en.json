@@ -1656,5 +1656,7 @@
   "No se puede cerrar el expediente: falta el permiso firmado por el inspector. Súbelo en el paso «Permiso municipal» de la obra.": "The project can't be closed: the permit signed by the inspector is missing. Upload it in the job's \"Municipal permit\" step.",
   "Falta subir el permiso radicado.": "The filed permit hasn't been uploaded.",
   "Falta el permiso firmado por el inspector.": "The permit signed by the inspector is missing.",
-  "Ese documento no es del permiso municipal.": "That document isn't part of the municipal permit."
+  "Ese documento no es del permiso municipal.": "That document isn't part of the municipal permit.",
+  "Inspección eléctrica": "Electrical inspection",
+  "Inspecciones eléctricas": "Electrical inspections"
 }

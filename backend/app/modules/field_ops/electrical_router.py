@@ -3,7 +3,7 @@ import uuid
 from datetime import date, datetime
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -165,13 +165,16 @@ async def schedule_electrical_inspection(
 async def list_electrical_inspections(
     response: Response,
     status: str | None = None,
+    q: str | None = Query(None, max_length=100),
     pagination: tuple[int, int] = Depends(pagination_params),
     db: AsyncSession = Depends(get_db),
     organization_id: uuid.UUID = Depends(get_organization_id),
     current_user: User = Depends(_ver),
 ):
+    """`q`: busca por cliente, dirección, número del expediente, nombre de la
+    independiente, notas o técnico (22 dic 2026)."""
     limit, offset = pagination
-    stmt = svc.inspections_stmt(organization_id=organization_id, user=current_user, status=status)
+    stmt = svc.inspections_stmt(organization_id=organization_id, user=current_user, status=status, q=q)
     return await _out(db, await paginate(db, stmt, limit=limit, offset=offset, response=response, scalars=False))
 
 

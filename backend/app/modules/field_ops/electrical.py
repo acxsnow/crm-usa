@@ -73,7 +73,50 @@ async def list_for_case(db: AsyncSession, *, organization_id, case_id) -> list[E
         .order_by(ElectricalInspection.scheduled_date, ElectricalInspection.created_at))).scalars().all())
 
 
-def inspections_stmt(*, organization_id, user, status: str | None = None):
+SEARCH_MAX_WORDS = 5
+
+
+def _like(columna, palabra: str):
+    """`%` y `_` del texto se buscan tal cual (no son comodines)."""
+    patron = "%" + palabra.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    return columna.ilike(patron, escape="\\")
+
+
+def _search_clause(organization_id, q: str):
+    """Cada palabra debe aparecer en algún dato de la inspección (22 dic 2026,
+    pedido de Mariana): nombre y dirección de la independiente, notas, número y
+    dirección del expediente, cliente y técnico. «Ken Ly» encuentra a «Ken Q Ly»
+    y «7103» la casa de 7103 Bothwell Rd.
+
+    Rendimiento: expediente, cliente y técnico van por subconsulta con la
+    organización (además de no cruzar datos de otra empresa, así la base no
+    recorre todos los expedientes para cada inspección) y la búsqueda en
+    clientes y expedientes usa los índices de trigramas de la migración 0085."""
+    from app.modules.crm.models import Customer
+
+    condiciones = []
+    for palabra in q.split()[:SEARCH_MAX_WORDS]:
+        clientes = select(Customer.id).where(Customer.organization_id == organization_id,
+                                             _like(Customer.legal_name, palabra))
+        # Separadas: la de texto va por los índices de trigramas y la del cliente
+        # por el índice de `cases.customer_id`; juntas en un OR, la base
+        # recorrería la tabla entera.
+        por_texto = select(Case.id).where(Case.organization_id == organization_id, or_(
+            _like(Case.case_number, palabra), _like(Case.address_street, palabra),
+            _like(Case.address_unit, palabra), _like(Case.address_city, palabra)))
+        por_cliente = select(Case.id).where(Case.organization_id == organization_id, Case.customer_id.in_(clientes))
+        tecnicos = select(User.id).where(User.organization_id == organization_id, _like(User.full_name, palabra))
+        condiciones.append(or_(
+            _like(ElectricalInspection.independent_label, palabra),
+            _like(ElectricalInspection.independent_address, palabra),
+            _like(ElectricalInspection.notes, palabra),
+            ElectricalInspection.case_id.in_(por_texto),
+            ElectricalInspection.case_id.in_(por_cliente),
+            ElectricalInspection.technician_user_id.in_(tecnicos)))
+    return condiciones
+
+
+def inspections_stmt(*, organization_id, user, status: str | None = None, q: str | None = None):
     """El técnico ve las suyas; quien despacha, todas. Con el expediente para la dirección."""
     stmt = (select(ElectricalInspection, Case).outerjoin(Case, Case.id == ElectricalInspection.case_id)
             .where(ElectricalInspection.organization_id == organization_id))
@@ -82,6 +125,9 @@ def inspections_stmt(*, organization_id, user, status: str | None = None):
                               ElectricalInspection.scheduled_by_user_id == user.id))
     if status:
         stmt = stmt.where(ElectricalInspection.status == status)
+    texto = " ".join((q or "").split())[:100]
+    if texto:
+        stmt = stmt.where(*_search_clause(organization_id, texto))
     return stmt.order_by(ElectricalInspection.scheduled_date.desc(), ElectricalInspection.created_at.desc(),
                          ElectricalInspection.id)
 

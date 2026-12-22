@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { PageHeader } from "@/components/ui/PageHeader";
 import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
@@ -62,6 +62,7 @@ function InspectionFileItem({ f, canDelete, onDelete, onRenamed }:
 
 const MAX_INSPECTION_FILES_PER_UPLOAD = 15;
 const INSPECTION_FILES_PAGE_SIZE = 12;
+const INSPECTIONS_PAGE_SIZE = 10;
 
 /** Evidencias de la inspección: fotos de cualquier formato y PDF. */
 function InspectionFiles({ inspectionId, canUpload }: { inspectionId: string; canUpload: boolean }) {
@@ -424,16 +425,42 @@ export function ElectricalInspectionsPage() {
     mutationFn: (id: string) => apiClient.post(`/electrical-inspections/${id}/not-required`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["electrical-inspections"] }),
   });
-  const [estado, setEstado] = useState("scheduled");
+  // El buscador general llega con ?q= y ?status=all (22 dic 2026).
+  const [params] = useSearchParams();
+  const [estado, setEstado] = useState(() => {
+    const s = params.get("status");
+    return s === "all" ? "" : s ?? "scheduled";
+  });
+  const [texto, setTexto] = useState(() => params.get("q") ?? "");
+  const [buscar, setBuscar] = useState(() => (params.get("q") ?? "").trim());
+  const [pagina, setPagina] = useState(1);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [nuevaIndep, setNuevaIndep] = useState(false);
-  const { data, isLoading } = useQuery({
-    queryKey: ["electrical-inspections", "list", estado],
+  // Si el buscador general vuelve a abrir esta pantalla con otra búsqueda.
+  const qUrl = params.get("q");
+  const statusUrl = params.get("status");
+  useEffect(() => {
+    if (qUrl === null) return;
+    setTexto(qUrl);
+    setBuscar(qUrl.trim());
+    setEstado(statusUrl === "all" ? "" : statusUrl ?? "scheduled");
+    setPagina(1);
+  }, [qUrl, statusUrl]);
+  // Espera a que se deje de escribir: una consulta por búsqueda, no por letra.
+  useEffect(() => {
+    const id = window.setTimeout(() => { setBuscar(texto.trim()); setPagina(1); }, 350);
+    return () => window.clearTimeout(id);
+  }, [texto]);
+  // Por páginas: cada tarjeta carga sus fotos, así que no se piden cientos a la vez.
+  const { data, isLoading, isFetching } = useQuery({
+    queryKey: ["electrical-inspections", "list", estado, buscar, pagina],
     queryFn: async () => {
       const r = await apiClient.get<ElectricalInspection[]>("/electrical-inspections",
-        { params: { status: estado || undefined, limit: 500 } });
+        { params: { status: estado || undefined, q: buscar || undefined, limit: INSPECTIONS_PAGE_SIZE,
+                    offset: (pagina - 1) * INSPECTIONS_PAGE_SIZE } });
       return { items: r.data, total: Number(r.headers["x-total-count"] ?? r.data.length) };
     },
+    placeholderData: keepPreviousData,
   });
   const lista = data?.items;
   return (
@@ -441,7 +468,11 @@ export function ElectricalInspectionsPage() {
       <PageHeader eyebrow={t("electrical.eyebrow")} title={t("electrical.pageTitle")}
         description={t("electrical.pageDescription")} />
       <div className="notices-toolbar">
-        <select aria-label={t("electrical.statusAria")} value={estado} onChange={(e) => setEstado(e.target.value)}>
+        <input type="search" className="electrical-search" aria-label={t("electrical.searchAria")}
+          placeholder={t("electrical.searchPlaceholder")} value={texto} maxLength={100}
+          onChange={(e) => setTexto(e.target.value)} />
+        <select aria-label={t("electrical.statusAria")} value={estado}
+          onChange={(e) => { setEstado(e.target.value); setPagina(1); }}>
           <option value="scheduled">{t("electrical.toDo")}</option><option value="done">{t("electrical.donePlural")}</option>
           <option value="cancelled">{t("electrical.canceledPlural")}</option><option value="not_required">{t("electrical.notRequiredPlural")}</option><option value="">{t("electrical.allPlural")}</option>
         </select>
@@ -452,11 +483,10 @@ export function ElectricalInspectionsPage() {
       </div>
       {nuevaIndep && <IndependentForm selfOnly={!puedeDespachar} onDone={() => setNuevaIndep(false)} />}
       {isLoading && <p className="acta-empty">{t("electrical.loading")}</p>}
-      {lista?.length === 0 && <p className="acta-empty">{t("electrical.emptyFilter")}</p>}
-      {data && data.total > data.items.length && (
-        <p className="review-hint">{t("electrical.showingRecent", { shown: data.items.length, total: data.total })}</p>
+      {lista?.length === 0 && !isFetching && (
+        <p className="acta-empty">{buscar ? t(estado ? "electrical.emptySearchInStatus" : "electrical.emptySearch", { q: buscar }) : t("electrical.emptyFilter")}</p>
       )}
-      <ul className="electrical-list">
+      <ul className={`electrical-list${isFetching ? " is-loading" : ""}`} aria-busy={isFetching}>
         {(lista ?? []).map((i) => (
           <li key={i.id} className="acta electrical-item">
             <header>
@@ -496,6 +526,7 @@ export function ElectricalInspectionsPage() {
           </li>
         ))}
       </ul>
+      {data && <PaginationControls page={pagina} pageSize={INSPECTIONS_PAGE_SIZE} total={data.total} onPageChange={setPagina} />}
     </div>
   );
 }

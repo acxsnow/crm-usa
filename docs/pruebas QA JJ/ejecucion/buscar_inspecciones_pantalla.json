@@ -1,0 +1,156 @@
+{
+ "BUSCAR-INSPECCIONES-COMPUTADOR": [
+  {
+   "check": "Se crean las dos inspecciones de prueba",
+   "ok": true,
+   "dato": "[{'id': 'af297b2a-e9db-4889-8ebe-b2052e0afa5b', 'case_id': None, 'independent_label': 'QA Busca Ken 77527', 'independent_address': '77527 Bothwell Rd Reseda', 'case_number': None, 'address': '77527 Bothwell Rd Reseda', 'customer_name': None, 'technician_user_id': '91e4c66e-43a5-4347-9e33-8d3764c92d1"
+  },
+  {
+   "check": "La pantalla tiene el buscador",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "La lista va por páginas de 10",
+   "ok": true,
+   "dato": "10"
+  },
+  {
+   "check": "Por el número de la casa salen las dos de esa búsqueda",
+   "ok": true,
+   "dato": "['QA Busca Otra 77527', 'QA Busca Ken 77527']"
+  },
+  {
+   "check": "Con dos palabras, solo la de Bothwell",
+   "ok": true,
+   "dato": "['QA Busca Ken 77527']"
+  },
+  {
+   "check": "Sin resultados lo dice",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Nada se desborda",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El buscador de arriba muestra «Inspecciones eléctricas»",
+   "ok": true,
+   "dato": "['QA Busca Otra 77527\\nAgendada · 2026-12-23 · 77527 Oak Ave Sylmar', 'QA Busca Ken 77527\\nAgendada · 2026-12-23 · 77527 Bothwell Rd Reseda']"
+  },
+  {
+   "check": "Nada se desborda con el buscador abierto",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Al tocarla abre la pantalla con esa inspección",
+   "ok": true,
+   "dato": "['https://localhost:5173/electrical-inspections?status=all&q=QA%20Busca%20Ken%2077527', ['QA Busca Ken 77527']]"
+  },
+  {
+   "check": "El buscador de la pantalla queda con el texto",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin errores de la página (Administrador)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "El técnico solo encuentra la suya",
+   "ok": true,
+   "dato": "['QA Busca Ken 77527']"
+  },
+  {
+   "check": "Nada se desborda (técnico)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin errores de la página (técnico)",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "BUSCAR-INSPECCIONES-CELULAR": [
+  {
+   "check": "Se crean las dos inspecciones de prueba",
+   "ok": true,
+   "dato": "[{'id': 'e9fbcdf7-e194-415a-a01b-66a1764dba0d', 'case_id': None, 'independent_label': 'QA Busca Ken 77592', 'independent_address': '77592 Bothwell Rd Reseda', 'case_number': None, 'address': '77592 Bothwell Rd Reseda', 'customer_name': None, 'technician_user_id': '91e4c66e-43a5-4347-9e33-8d3764c92d1"
+  },
+  {
+   "check": "La pantalla tiene el buscador",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "La lista va por páginas de 10",
+   "ok": true,
+   "dato": "10"
+  },
+  {
+   "check": "Por el número de la casa salen las dos de esa búsqueda",
+   "ok": true,
+   "dato": "['QA Busca Otra 77592', 'QA Busca Ken 77592']"
+  },
+  {
+   "check": "Con dos palabras, solo la de Bothwell",
+   "ok": true,
+   "dato": "['QA Busca Ken 77592']"
+  },
+  {
+   "check": "Sin resultados lo dice",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Nada se desborda",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El buscador de arriba muestra «Inspecciones eléctricas»",
+   "ok": true,
+   "dato": "['QA Busca Otra 77592\\nAgendada · 2026-12-23 · 77592 Oak Ave Sylmar', 'QA Busca Ken 77592\\nAgendada · 2026-12-23 · 77592 Bothwell Rd Reseda']"
+  },
+  {
+   "check": "Nada se desborda con el buscador abierto",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Al tocarla abre la pantalla con esa inspección",
+   "ok": true,
+   "dato": "['https://localhost:5173/electrical-inspections?status=all&q=QA%20Busca%20Ken%2077592', ['QA Busca Ken 77592']]"
+  },
+  {
+   "check": "El buscador de la pantalla queda con el texto",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin errores de la página (Administrador)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "El técnico solo encuentra la suya",
+   "ok": true,
+   "dato": "['QA Busca Ken 77592']"
+  },
+  {
+   "check": "Nada se desborda (técnico)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin errores de la página (técnico)",
+   "ok": true,
+   "dato": "[]"
+  }
+ ]
+}
