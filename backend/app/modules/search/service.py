@@ -41,6 +41,8 @@ SEARCH_PERMISSIONS = (
     "warehouse.read", "warehouse.manage", "warehouse.count",
     "warehouse.request_release", "warehouse.approve_release", "warehouse.deliver",
     "suppliers.manage", "payables.manage", "payables.approve",
+    # Inspecciones eléctricas (22 dic 2026): los mismos de su pantalla.
+    "dispatch.manage", "cases.review", "checklists.complete", "electrical_inspections.schedule",
     "users.manage",
 )
 
@@ -223,6 +225,32 @@ async def _releases(db, org, user, perms, patron, limit):
             for o in filas]
 
 
+async def _electrical_inspections(db, org, user, perms, patron, limit):
+    """Inspecciones eléctricas (22 dic 2026, pedido de Mariana), con el mismo
+    recorte que su pantalla: el técnico solo las suyas."""
+    from app.modules.crm.models import Customer
+    from app.modules.field_ops import electrical
+
+    # `inspections_stmt` busca por palabras; aquí llega el patrón ya armado.
+    texto = patron[1:-1].replace("\\%", "%").replace("\\_", "_").replace("\\\\", "\\")
+    stmt = electrical.inspections_stmt(organization_id=org, user=user, q=texto)
+    filas = (await db.execute(stmt.limit(limit))).all()
+    ids = {c.customer_id for _, c in filas if c and c.customer_id}
+    clientes = dict((await db.execute(select(Customer.id, Customer.legal_name).where(
+        Customer.organization_id == org, Customer.id.in_(ids)))).all()) if ids else {}
+    salida = []
+    for i, c in filas:
+        direccion = _direccion(c) if c else (i.independent_address or "")
+        clave = (c.case_number if c else None) or i.independent_label or i.independent_address or ""
+        salida.append({
+            "id": str(i.id),
+            "title": (clientes.get(c.customer_id) if c else None) or i.independent_label or (c.case_number if c else None)
+            or t("Inspección eléctrica"),
+            "subtitle": _une(t(electrical.STATUS.get(i.status, i.status)), i.scheduled_date.isoformat(), direccion),
+            "url": f"/electrical-inspections?status=all&q={quote(clave)}"})
+    return salida
+
+
 async def _suppliers(db, org, user, perms, patron, limit):
     from app.modules.finance.models import Supplier
 
@@ -256,6 +284,9 @@ GROUPS = (
     ("releases", N_("Salidas de bodega"), ("warehouse.read", "warehouse.manage", "warehouse.request_release",
                                        "warehouse.approve_release", "warehouse.deliver"), _releases,
      "/warehouse/releases?q={q}"),
+    ("electrical_inspections", N_("Inspecciones eléctricas"),
+     ("dispatch.manage", "cases.review", "cases.read_all", "checklists.complete", "electrical_inspections.schedule"),
+     _electrical_inspections, "/electrical-inspections?status=all&q={q}"),
     ("suppliers", N_("Proveedores"), ("suppliers.manage", "payables.manage", "payables.approve"), _suppliers,
      "/payables?tab=suppliers&q={q}"),
     ("users", N_("Usuarios"), ("users.manage",), _users, "/users?q={q}"),
