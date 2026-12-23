@@ -287,10 +287,3 @@ function PermitCard({ permit, canManage, onError, onChanged }: {
     </article>
   );
 }
-
-/** Los campos vacíos del formulario viajan como ausentes, no como "". */
-function limpiar(input: PermitInput): PermitInput {
-  // En trámite todavía no tiene fecha de radicado.
-  const datos = input.status === "in_process" ? { ...input, filed_on: undefined } : input;
-  return Object.fromEntries(Object.entries(datos).filter(([, v]) => v !== "" && v != null)) as PermitInput;
-}

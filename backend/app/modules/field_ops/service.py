@@ -34,8 +34,8 @@ from app.shared.files.watermark import (
     VIDEO_MIME_TYPES,
     WATERMARKABLE_MIME_TYPES,
     apply_gps_watermark,
-    jpeg_filename,
     apply_video_watermark,
+    jpeg_filename,
 )
 from app.shared.i18n import N_, t, use_locale
 
