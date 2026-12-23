@@ -84,6 +84,8 @@ class ElectricalInspectionResponse(BaseModel):
     case_number: str | None = None
     address: str | None = None
     customer_name: str | None = None
+    # 22 dic 2026: se ve por qué salió al buscar por teléfono y el técnico llama.
+    customer_phone: str | None = None
     technician_user_id: uuid.UUID | None = None
     technician_name: str | None = None
     scheduled_date: date
@@ -107,7 +109,8 @@ async def _out(db, filas) -> list[ElectricalInspectionResponse]:
 
     nombres = await svc.names(db, [i.technician_user_id for i, _ in filas])
     ids = {c.customer_id for _, c in filas if c and c.customer_id}
-    clientes = dict((await db.execute(select(Customer.id, Customer.legal_name).where(Customer.id.in_(ids)))).all()) \
+    clientes = {cid: (nombre, tel) for cid, nombre, tel in (await db.execute(
+        select(Customer.id, Customer.legal_name, Customer.main_phone).where(Customer.id.in_(ids)))).all()} \
         if ids else {}
     salida = []
     for i, case in filas:
@@ -116,7 +119,8 @@ async def _out(db, filas) -> list[ElectricalInspectionResponse]:
             address=", ".join(x for x in (case.address_street, case.address_unit, case.address_city) if x)
             if case else i.independent_address,
             independent_label=i.independent_label, independent_address=i.independent_address,
-            customer_name=clientes.get(case.customer_id) if case else None,
+            customer_name=clientes.get(case.customer_id, (None, None))[0] if case else None,
+            customer_phone=clientes.get(case.customer_id, (None, None))[1] if case else None,
             technician_user_id=i.technician_user_id, technician_name=nombres.get(i.technician_user_id),
             scheduled_date=i.scheduled_date, status=i.status, status_label=t(svc.STATUS.get(i.status, i.status)),
             notes=i.notes, panel_amperage=i.panel_amperage, viability=i.viability,

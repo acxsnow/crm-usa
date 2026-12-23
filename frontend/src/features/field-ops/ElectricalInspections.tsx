@@ -139,6 +139,7 @@ export interface ElectricalInspection {
   case_number: string | null;
   address: string | null;
   customer_name: string | null;
+  customer_phone?: string | null;
   technician_user_id: string | null;
   technician_name: string | null;
   scheduled_date: string;
@@ -469,7 +470,7 @@ export function ElectricalInspectionsPage() {
         description={t("electrical.pageDescription")} />
       <div className="notices-toolbar">
         <input type="search" className="electrical-search" aria-label={t("electrical.searchAria")}
-          placeholder={t("electrical.searchPlaceholder")} value={texto} maxLength={100}
+          aria-describedby="electrical-search-hint" placeholder={t("electrical.searchPlaceholder")} value={texto} maxLength={100}
           onChange={(e) => setTexto(e.target.value)} />
         <select aria-label={t("electrical.statusAria")} value={estado}
           onChange={(e) => { setEstado(e.target.value); setPagina(1); }}>
@@ -481,6 +482,9 @@ export function ElectricalInspectionsPage() {
             {t("electrical.scheduleIndependent")}</button>
         )}
       </div>
+      {/* Qué se puede buscar, a la vista (22 dic 2026): quien busca no sabía
+          por qué dato hacerlo. */}
+      <p id="electrical-search-hint" className="electrical-search-hint">{t("electrical.searchHint")}</p>
       {nuevaIndep && <IndependentForm selfOnly={!puedeDespachar} onDone={() => setNuevaIndep(false)} />}
       {isLoading && <p className="acta-empty">{t("electrical.loading")}</p>}
       {lista?.length === 0 && !isFetching && (
@@ -493,6 +497,10 @@ export function ElectricalInspectionsPage() {
               <div>
                 <strong>{i.customer_name ?? i.independent_label ?? i.case_number}</strong>
                 <span>{i.address}</span>
+                {i.customer_phone && (
+                  <span><a href={`tel:${i.customer_phone}`} aria-label={t("electrical.callCustomer", { phone: i.customer_phone })}>
+                    {i.customer_phone}</a></span>
+                )}
                 <span>{dia(i.scheduled_date)} · {i.technician_name ?? t("electrical.unassigned")} · {i.case_number ?? t("electrical.independentTag")}</span>
               </div>
               <span className={`electrical-chip is-${i.status}`}>{i.status_label}</span>

@@ -33,6 +33,7 @@
 .electrical-list.is-loading { opacity: 0.55; transition: opacity 0.15s; }
 /* Buscador de inspecciones (22 dic 2026): ocupa lo que sobra de la barra; en el celular, el renglón entero. */
 .app-content .electrical-search:not(#_) { flex: 1 1 18rem; max-width: 32rem; min-height: 40px; border: 1px solid var(--line-input); border-radius: var(--radius-sm); padding: 0 12px; background: var(--surface); font: inherit; }
+.app-content .electrical-search-hint:not(#_) { margin: -4px 0 12px; color: var(--ink-soft); font-size: 13px; line-height: 1.45; max-width: 60rem; }
 .electrical-item header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
 .electrical-item header div { display: grid; gap: 2px; min-width: 0; }
 .electrical-item header span { color: var(--ink-soft); font-size: 0.85rem; overflow-wrap: anywhere; }

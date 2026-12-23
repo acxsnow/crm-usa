@@ -3,12 +3,27 @@
   {
    "check": "Se crean las dos inspecciones de prueba",
    "ok": true,
-   "dato": "[{'id': 'af297b2a-e9db-4889-8ebe-b2052e0afa5b', 'case_id': None, 'independent_label': 'QA Busca Ken 77527', 'independent_address': '77527 Bothwell Rd Reseda', 'case_number': None, 'address': '77527 Bothwell Rd Reseda', 'customer_name': None, 'technician_user_id': '91e4c66e-43a5-4347-9e33-8d3764c92d1"
+   "dato": "[{'id': '14be6614-5533-40d1-b710-ba1b39a6d294', 'case_id': None, 'independent_label': 'QA Busca Ken 16832', 'independent_address': '16832 Bothwell Rd Reseda', 'case_number': None, 'address': '16832 Bothwell Rd Reseda', 'customer_name': None, 'customer_phone': None, 'technician_user_id': '91e4c66e-43"
+  },
+  {
+   "check": "Se agenda una del expediente de un cliente con teléfono",
+   "ok": true,
+   "dato": ""
   },
   {
    "check": "La pantalla tiene el buscador",
    "ok": true,
    "dato": ""
+  },
+  {
+   "check": "Dice por qué datos se puede buscar",
+   "ok": true,
+   "dato": "Busca por dirección, nombre del cliente, teléfono, número del expediente, técnico o notas. No importan las tildes ni las mayúsculas, y el teléfono va como quieras: 818 403 3776 o (818) 403-3776."
+  },
+  {
+   "check": "La caja dice qué escribir",
+   "ok": true,
+   "dato": "Dirección, cliente, teléfono, expediente o técnico"
   },
   {
    "check": "La lista va por páginas de 10",
@@ -18,15 +33,45 @@
   {
    "check": "Por el número de la casa salen las dos de esa búsqueda",
    "ok": true,
-   "dato": "['QA Busca Otra 77527', 'QA Busca Ken 77527']"
+   "dato": "['QA Busca Peña 16832', 'QA Busca Ken 16832']"
   },
   {
    "check": "Con dos palabras, solo la de Bothwell",
    "ok": true,
-   "dato": "['QA Busca Ken 77527']"
+   "dato": "['QA Busca Ken 16832']"
   },
   {
-   "check": "Sin resultados lo dice",
+   "check": "Sin tilde encuentra la que tiene tilde («pena» → «Peña»)",
+   "ok": true,
+   "dato": "['QA Busca Peña 16832']"
+  },
+  {
+   "check": "Y en mayúsculas con tilde también",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Por el teléfono escrito «8185551461» sale la del cliente",
+   "ok": true,
+   "dato": "['QA 1105232930 Cliente 461', ['QA 1105232930 Cliente 461']]"
+  },
+  {
+   "check": "Por el teléfono escrito «818 555 1461» sale la del cliente",
+   "ok": true,
+   "dato": "['QA 1105232930 Cliente 461', ['QA 1105232930 Cliente 461']]"
+  },
+  {
+   "check": "Por el teléfono escrito «(818) 555-1461» sale la del cliente",
+   "ok": true,
+   "dato": "['QA 1105232930 Cliente 461', ['QA 1105232930 Cliente 461']]"
+  },
+  {
+   "check": "La tarjeta muestra el teléfono, para entender por qué salió y llamar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin resultados lo dice y sugiere otro dato",
    "ok": true,
    "dato": ""
   },
@@ -36,9 +81,14 @@
    "dato": ""
   },
   {
+   "check": "Arriba, por el teléfono con guiones sale el cliente",
+   "ok": true,
+   "dato": ""
+  },
+  {
    "check": "El buscador de arriba muestra «Inspecciones eléctricas»",
    "ok": true,
-   "dato": "['QA Busca Otra 77527\\nAgendada · 2026-12-23 · 77527 Oak Ave Sylmar', 'QA Busca Ken 77527\\nAgendada · 2026-12-23 · 77527 Bothwell Rd Reseda']"
+   "dato": "['QA Busca Peña 16832\\nAgendada · 2026-12-24 · 16832 Oak Ave Sylmar', 'QA Busca Ken 16832\\nAgendada · 2026-12-24 · 16832 Bothwell Rd Reseda']"
   },
   {
    "check": "Nada se desborda con el buscador abierto",
@@ -48,7 +98,7 @@
   {
    "check": "Al tocarla abre la pantalla con esa inspección",
    "ok": true,
-   "dato": "['https://localhost:5173/electrical-inspections?status=all&q=QA%20Busca%20Ken%2077527', ['QA Busca Ken 77527']]"
+   "dato": "['https://localhost:5173/electrical-inspections?status=all&q=QA%20Busca%20Ken%2016832', ['QA Busca Ken 16832']]"
   },
   {
    "check": "El buscador de la pantalla queda con el texto",
@@ -63,7 +113,7 @@
   {
    "check": "El técnico solo encuentra la suya",
    "ok": true,
-   "dato": "['QA Busca Ken 77527']"
+   "dato": "['QA Busca Ken 16832']"
   },
   {
    "check": "Nada se desborda (técnico)",
@@ -80,12 +130,27 @@
   {
    "check": "Se crean las dos inspecciones de prueba",
    "ok": true,
-   "dato": "[{'id': 'e9fbcdf7-e194-415a-a01b-66a1764dba0d', 'case_id': None, 'independent_label': 'QA Busca Ken 77592', 'independent_address': '77592 Bothwell Rd Reseda', 'case_number': None, 'address': '77592 Bothwell Rd Reseda', 'customer_name': None, 'technician_user_id': '91e4c66e-43a5-4347-9e33-8d3764c92d1"
+   "dato": "[{'id': 'f31b5ab7-fe29-44fc-ba7e-a3e5d6eb21b8', 'case_id': None, 'independent_label': 'QA Busca Ken 16903', 'independent_address': '16903 Bothwell Rd Reseda', 'case_number': None, 'address': '16903 Bothwell Rd Reseda', 'customer_name': None, 'customer_phone': None, 'technician_user_id': '91e4c66e-43"
+  },
+  {
+   "check": "Se agenda una del expediente de un cliente con teléfono",
+   "ok": true,
+   "dato": ""
   },
   {
    "check": "La pantalla tiene el buscador",
    "ok": true,
    "dato": ""
+  },
+  {
+   "check": "Dice por qué datos se puede buscar",
+   "ok": true,
+   "dato": "Busca por dirección, nombre del cliente, teléfono, número del expediente, técnico o notas. No importan las tildes ni las mayúsculas, y el teléfono va como quieras: 818 403 3776 o (818) 403-3776."
+  },
+  {
+   "check": "La caja dice qué escribir",
+   "ok": true,
+   "dato": "Dirección, cliente, teléfono, expediente o técnico"
   },
   {
    "check": "La lista va por páginas de 10",
@@ -95,15 +160,45 @@
   {
    "check": "Por el número de la casa salen las dos de esa búsqueda",
    "ok": true,
-   "dato": "['QA Busca Otra 77592', 'QA Busca Ken 77592']"
+   "dato": "['QA Busca Peña 16903', 'QA Busca Ken 16903']"
   },
   {
    "check": "Con dos palabras, solo la de Bothwell",
    "ok": true,
-   "dato": "['QA Busca Ken 77592']"
+   "dato": "['QA Busca Ken 16903']"
   },
   {
-   "check": "Sin resultados lo dice",
+   "check": "Sin tilde encuentra la que tiene tilde («pena» → «Peña»)",
+   "ok": true,
+   "dato": "['QA Busca Peña 16903']"
+  },
+  {
+   "check": "Y en mayúsculas con tilde también",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Por el teléfono escrito «8185551461» sale la del cliente",
+   "ok": true,
+   "dato": "['QA 1105232930 Cliente 461', ['QA 1105232930 Cliente 461']]"
+  },
+  {
+   "check": "Por el teléfono escrito «818 555 1461» sale la del cliente",
+   "ok": true,
+   "dato": "['QA 1105232930 Cliente 461', ['QA 1105232930 Cliente 461']]"
+  },
+  {
+   "check": "Por el teléfono escrito «(818) 555-1461» sale la del cliente",
+   "ok": true,
+   "dato": "['QA 1105232930 Cliente 461', ['QA 1105232930 Cliente 461']]"
+  },
+  {
+   "check": "La tarjeta muestra el teléfono, para entender por qué salió y llamar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin resultados lo dice y sugiere otro dato",
    "ok": true,
    "dato": ""
   },
@@ -113,9 +208,14 @@
    "dato": ""
   },
   {
+   "check": "Arriba, por el teléfono con guiones sale el cliente",
+   "ok": true,
+   "dato": ""
+  },
+  {
    "check": "El buscador de arriba muestra «Inspecciones eléctricas»",
    "ok": true,
-   "dato": "['QA Busca Otra 77592\\nAgendada · 2026-12-23 · 77592 Oak Ave Sylmar', 'QA Busca Ken 77592\\nAgendada · 2026-12-23 · 77592 Bothwell Rd Reseda']"
+   "dato": "['QA Busca Peña 16903\\nAgendada · 2026-12-24 · 16903 Oak Ave Sylmar', 'QA Busca Ken 16903\\nAgendada · 2026-12-24 · 16903 Bothwell Rd Reseda']"
   },
   {
    "check": "Nada se desborda con el buscador abierto",
@@ -125,7 +225,7 @@
   {
    "check": "Al tocarla abre la pantalla con esa inspección",
    "ok": true,
-   "dato": "['https://localhost:5173/electrical-inspections?status=all&q=QA%20Busca%20Ken%2077592', ['QA Busca Ken 77592']]"
+   "dato": "['https://localhost:5173/electrical-inspections?status=all&q=QA%20Busca%20Ken%2016903', ['QA Busca Ken 16903']]"
   },
   {
    "check": "El buscador de la pantalla queda con el texto",
@@ -140,7 +240,7 @@
   {
    "check": "El técnico solo encuentra la suya",
    "ok": true,
-   "dato": "['QA Busca Ken 77592']"
+   "dato": "['QA Busca Ken 16903']"
   },
   {
    "check": "Nada se desborda (técnico)",

@@ -1,12 +1,12 @@
 {
   "search": "Buscar",
   "boxLabel": "Buscar en toda la aplicación",
-  "placeholder": "Buscar clientes, expedientes, obras, facturas…",
+  "placeholder": "Buscar por nombre, dirección, teléfono o número…",
   "close": "Cerrar",
   "results": "Resultados de la búsqueda",
-  "minLength": "Escribe al menos {{count}} letras: nombre, dirección, número de expediente, factura, código de artículo…",
+  "minLength": "Escribe al menos {{count}} letras: nombre, dirección, teléfono, número de expediente, factura, código de artículo… No importan las tildes.",
   "searching": "Buscando…",
   "failed": "No se pudo buscar. Revisa la conexión e inténtalo otra vez.",
-  "none": "Nada con «{{query}}».",
+  "none": "Nada con «{{query}}». Prueba con otra parte del nombre, la dirección o el teléfono; no importan las tildes ni las mayúsculas.",
   "seeAll": "Ver todos"
 }
