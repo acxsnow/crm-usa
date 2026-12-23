@@ -1,12 +1,12 @@
 {
   "search": "Search",
   "boxLabel": "Search the whole app",
-  "placeholder": "Search customers, projects, jobs, invoices…",
+  "placeholder": "Search by name, address, phone or number…",
   "close": "Close",
   "results": "Search results",
-  "minLength": "Type at least {{count}} letters: name, address, project number, invoice, item code…",
+  "minLength": "Type at least {{count}} letters: name, address, phone, project number, invoice, item code… Accents don't matter.",
   "searching": "Searching…",
   "failed": "Search failed. Check your connection and try again.",
-  "none": "Nothing for “{{query}}”.",
+  "none": "Nothing for \"{{query}}\". Try another part of the name, the address or the phone; accents and capital letters don't matter.",
   "seeAll": "See all"
 }

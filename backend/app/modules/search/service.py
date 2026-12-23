@@ -21,12 +21,13 @@ import uuid
 from typing import Any
 from urllib.parse import quote
 
-from sqlalchemy import String, cast, or_, select
+from sqlalchemy import String, cast, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_effective_permissions
-from app.shared.i18n import N_, t
 from app.modules.users.models import User
+from app.shared.i18n import N_, t
+from app.shared.text_search import contiene, digitos_de_telefono, telefono_contiene
 
 MIN_LENGTH = 2
 MAX_LENGTH = 100
@@ -57,7 +58,25 @@ def _patron(texto: str) -> str:
 
 
 def _like(columna, patron: str):
+    """Tal cual: correos, teléfonos, números de documento y códigos."""
     return columna.ilike(patron, escape="\\")
+
+
+def _like_t(columna, patron: str):
+    """Sin importar tildes (22 dic 2026): «lopez» encuentra «López». Para
+    nombres, direcciones, títulos y notas; índices en la migración 0086."""
+    return contiene(columna, _texto(patron))
+
+
+def _texto(patron: str) -> str:
+    """Lo que se escribió, sin el escape del patrón."""
+    return patron[1:-1].replace("\\%", "%").replace("\\_", "_").replace("\\\\", "\\")
+
+
+def _telefono(columnas, patron: str) -> list:
+    """El teléfono por sus números, como lo escriban: «818-403», «(818) 403 3776»."""
+    digitos = digitos_de_telefono(_texto(patron))
+    return [telefono_contiene(c, digitos) for c in columnas] if digitos else []
 
 
 def _une(*partes: Any) -> str:
@@ -86,8 +105,11 @@ async def _nombres_clientes(db: AsyncSession, organization_id: uuid.UUID, ids) -
 def _clientes_que_coinciden(organization_id: uuid.UUID, patron: str):
     from app.modules.crm.models import Customer
 
-    return select(Customer.id).where(Customer.organization_id == organization_id,
-                                     _like(Customer.legal_name, patron))
+    # Por nombre o por teléfono (22 dic 2026): buscar el celular del cliente
+    # trae también sus expedientes, obras, facturas y cotizaciones.
+    return select(Customer.id).where(Customer.organization_id == organization_id, or_(
+        _like_t(Customer.legal_name, patron),
+        *_telefono((Customer.main_phone, cast(Customer.extra_phones, String)), patron)))
 
 
 # ---------------------------------------------------------------------------
@@ -97,13 +119,19 @@ def _clientes_que_coinciden(organization_id: uuid.UUID, patron: str):
 async def _customers(db, org, user, perms, patron, limit):
     from app.modules.crm.models import Customer
 
+    # Todo por índice (22 dic 2026, migración 0086), para que la base no recorra
+    # todos los clientes: nombre sin tildes, correos y teléfono por sus números.
+    condiciones = [_like_t(Customer.legal_name, patron), _like(Customer.email, patron),
+                   # Correos y teléfonos adicionales (17 dic 2026).
+                   _like(cast(Customer.extra_emails, String), patron)]
+    telefono = _telefono((Customer.main_phone, cast(Customer.extra_phones, String)), patron)
+    if telefono:
+        condiciones += telefono
+    elif any(c.isdigit() for c in _texto(patron)):
+        # Pocos números («555»): el teléfono tal cual, sin índice.
+        condiciones += [_like(Customer.main_phone, patron), _like(cast(Customer.extra_phones, String), patron)]
     filas = (await db.execute(
-        select(Customer).where(Customer.organization_id == org,
-                               or_(_like(Customer.legal_name, patron), _like(Customer.email, patron),
-                                   _like(Customer.main_phone, patron),
-                                   # Correos y teléfonos adicionales (17 dic 2026).
-                                   _like(cast(Customer.extra_emails, String), patron),
-                                   _like(cast(Customer.extra_phones, String), patron)))
+        select(Customer).where(Customer.organization_id == org, or_(*condiciones))
         .order_by(Customer.legal_name).limit(limit))).scalars().all()
     return [{"id": str(c.id), "title": c.legal_name, "subtitle": _une(c.main_phone, c.email),
              "url": f"/customers/{c.id}"} for c in filas]
@@ -113,10 +141,14 @@ async def _cases(db, org, user, perms, patron, limit):
     from app.modules.cases import stages
     from app.modules.cases.models import Case
 
-    stmt = select(Case).where(Case.organization_id == org,
-                              or_(_like(Case.case_number, patron), _like(Case.address_street, patron),
-                                  _like(Case.address_city, patron),
-                                  Case.customer_id.in_(_clientes_que_coinciden(org, patron))))
+    # Por texto y por cliente, cada uno con su índice y después unidos: en un
+    # solo OR la base recorrería todos los expedientes (22 dic 2026).
+    de_la_empresa = select(Case.id).where(Case.organization_id == org)
+    ids = union(
+        de_la_empresa.where(or_(_like(Case.case_number, patron), _like_t(Case.address_street, patron),
+                                _like_t(Case.address_city, patron))),
+        de_la_empresa.where(Case.customer_id.in_(_clientes_que_coinciden(org, patron))))
+    stmt = select(Case).where(Case.organization_id == org, Case.id.in_(ids))
     # El mismo recorte que el tablero: sin `cases.read_all`, solo los propios.
     if "cases.read_all" not in perms:
         stmt = stmt.where(Case.assigned_salesperson_id == user.id)
@@ -135,8 +167,8 @@ async def _projects(db, org, user, perms, patron, limit):
     from app.modules.field_ops.models import Project
 
     stmt = select(Project).where(Project.organization_id == org,
-                                 or_(_like(Project.title, patron), _like(Project.address_street, patron),
-                                     _like(Project.address_city, patron),
+                                 or_(_like_t(Project.title, patron), _like_t(Project.address_street, patron),
+                                     _like_t(Project.address_city, patron),
                                      Project.customer_id.in_(_clientes_que_coinciden(org, patron))))
     stmt = scope_projects_stmt(stmt, user)
     filas = (await db.execute(stmt.order_by(Project.updated_at.desc(), Project.id.desc()).limit(limit))).scalars().all()
@@ -171,7 +203,7 @@ async def _quotes(db, org, user, perms, patron, limit):
     # Cada cotización tiene varias versiones con el mismo número: se muestra la última.
     filas = (await db.execute(
         select(Quote).where(Quote.organization_id == org,
-                            or_(_like(Quote.quote_number, patron), _like(Quote.title, patron),
+                            or_(_like(Quote.quote_number, patron), _like_t(Quote.title, patron),
                                 Quote.customer_id.in_(_clientes_que_coinciden(org, patron))))
         .order_by(Quote.created_at.desc(), Quote.version.desc()).limit(limit * 5))).scalars().all()
     ultimas: dict[str, Any] = {}
@@ -190,9 +222,9 @@ async def _items(db, org, user, perms, patron, limit):
 
     filas = (await db.execute(
         select(WarehouseItem).where(WarehouseItem.organization_id == org, WarehouseItem.active.is_(True),
-                                    or_(_like(WarehouseItem.name, patron), _like(WarehouseItem.sku, patron),
+                                    or_(_like_t(WarehouseItem.name, patron), _like(WarehouseItem.sku, patron),
                                         _like(WarehouseItem.manufacturer_part, patron),
-                                        _like(WarehouseItem.brand, patron)))
+                                        _like_t(WarehouseItem.brand, patron)))
         .order_by(WarehouseItem.name).limit(limit))).scalars().all()
     return [{"id": str(i.id), "title": i.name, "subtitle": _une(i.sku, i.manufacturer_part, i.brand),
              "url": f"/warehouse/items?q={quote(i.sku or i.name)}"} for i in filas]
@@ -207,9 +239,9 @@ async def _releases(db, org, user, perms, patron, limit):
     from app.modules.warehouse.catalogs import RELEASE_STATUSES
     from app.modules.warehouse.models import WarehouseReleaseOrder as Orden
 
-    obras = select(Project.id).where(Project.organization_id == org, _like(Project.title, patron))
+    obras = select(Project.id).where(Project.organization_id == org, _like_t(Project.title, patron))
     stmt = select(Orden).where(Orden.organization_id == org,
-                               or_(_like(Orden.number, patron), _like(Orden.note, patron),
+                               or_(_like(Orden.number, patron), _like_t(Orden.note, patron),
                                    Orden.project_id.in_(obras)))
     # Como en Salidas: quien no ve todas, solo las que pidió o son para él.
     if not (perms & _ALL_RELEASES):
@@ -232,7 +264,7 @@ async def _electrical_inspections(db, org, user, perms, patron, limit):
     from app.modules.field_ops import electrical
 
     # `inspections_stmt` busca por palabras; aquí llega el patrón ya armado.
-    texto = patron[1:-1].replace("\\%", "%").replace("\\_", "_").replace("\\\\", "\\")
+    texto = _texto(patron)
     stmt = electrical.inspections_stmt(organization_id=org, user=user, q=texto)
     filas = (await db.execute(stmt.limit(limit))).all()
     ids = {c.customer_id for _, c in filas if c and c.customer_id}
@@ -256,8 +288,8 @@ async def _suppliers(db, org, user, perms, patron, limit):
 
     filas = (await db.execute(
         select(Supplier).where(Supplier.organization_id == org,
-                               or_(_like(Supplier.name, patron), _like(Supplier.legal_name, patron),
-                                   _like(Supplier.contact_name, patron)))
+                               or_(_like_t(Supplier.name, patron), _like_t(Supplier.legal_name, patron),
+                                   _like_t(Supplier.contact_name, patron)))
         .order_by(Supplier.name).limit(limit))).scalars().all()
     return [{"id": str(s.id), "title": s.name, "subtitle": _une(s.contact_name, s.phone),
              "url": f"/payables?tab=suppliers&q={quote(s.name)}"} for s in filas]
@@ -266,7 +298,7 @@ async def _suppliers(db, org, user, perms, patron, limit):
 async def _users(db, org, user, perms, patron, limit):
     filas = (await db.execute(
         select(User).where(User.organization_id == org,
-                           or_(_like(User.full_name, patron), _like(User.email_display, patron)))
+                           or_(_like_t(User.full_name, patron), _like(User.email_display, patron)))
         .order_by(User.full_name).limit(limit))).scalars().all()
     return [{"id": str(u.id), "title": u.full_name, "subtitle": u.email_display,
              "url": f"/users?q={quote(u.email_display)}"} for u in filas]

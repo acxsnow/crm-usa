@@ -124,3 +124,58 @@ async def test_el_buscador_general_las_encuentra(
     assert await grupo(tec, "casa lópez") is None
     assert [x["id"] for x in (await grupo(tec, "ken"))["results"]] == [ken["id"]]
     assert await grupo(await headers_for(app_client, second_org_admin_user.email), "7103") is None
+
+
+async def test_sin_tildes_y_el_telefono_como_lo_escriban(
+        app_client, db, seeded_org, active_admin_staff_user, active_technician_user, active_salesperson_user):
+    """22 dic 2026: «lopez» encuentra «López» (y al revés) y el teléfono del
+    cliente se encuentra por sus números, con o sin paréntesis, guiones o +1."""
+    from app.modules.crm.models import Customer
+
+    case, adm, con_exp, ken, lopez = await _escenario(app_client, db, seeded_org, active_admin_staff_user,
+                                                     active_technician_user, active_salesperson_user)
+    cliente = await db.get(Customer, case.customer_id)
+    cliente.legal_name = "Marge Núñez"
+    cliente.main_phone = "(818) 403-3776"
+    cliente.extra_phones = ["602.555.0199"]
+    await db.commit()
+
+    # Tildes: da igual cómo se escriban, en lo guardado o en lo buscado.
+    assert (await _ids(app_client, adm, "lopez"))[0] == {lopez["id"]}
+    assert (await _ids(app_client, adm, "LÓPEZ"))[0] == {lopez["id"]}
+    assert (await _ids(app_client, adm, "nunez"))[0] == {con_exp["id"]}
+    assert (await _ids(app_client, adm, "porton"))[0] == {ken["id"]}
+    assert (await _ids(app_client, adm, "bóthwell"))[0] == {ken["id"]}
+    # Teléfono principal, escrito de varias formas, completo o un pedazo.
+    for como in ("8184033776", "818-403-3776", "(818) 403-3776", "(818) 403 3776", "+1 818 403 3776",
+                 "818403", "3776"):
+        assert (await _ids(app_client, adm, como))[0] == {con_exp["id"]}, como
+    # Teléfono adicional.
+    assert (await _ids(app_client, adm, "6025550199"))[0] == {con_exp["id"]}
+    # Con letras o muy corto no es un teléfono: no trae al cliente por su número.
+    assert (await _ids(app_client, adm, "818"))[0] == set()
+    assert (await _ids(app_client, adm, "403 bothwell"))[0] == set()
+
+    # El buscador general hace lo mismo con el cliente, su expediente y la inspección.
+    r = await app_client.get(f"{API}/search", params={"q": "818 403 3776"}, headers=adm)
+    grupos = {g["key"]: g for g in r.json()["groups"]}
+    assert [x["title"] for x in grupos["customers"]["results"]] == ["Marge Núñez"]
+    assert [x["id"] for x in grupos["electrical_inspections"]["results"]] == [con_exp["id"]]
+    assert "cases" in grupos
+    r = await app_client.get(f"{API}/search", params={"q": "marge nunez"}, headers=adm)
+    assert [x["title"] for x in {g["key"]: g for g in r.json()["groups"]}["customers"]["results"]] == ["Marge Núñez"]
+
+
+async def test_la_tarjeta_trae_el_telefono_del_cliente(
+        app_client, db, seeded_org, active_admin_staff_user, active_technician_user, active_salesperson_user):
+    """Al buscar por teléfono se ve por qué salió, y el técnico puede llamar."""
+    from app.modules.crm.models import Customer
+
+    case, adm, con_exp, ken, _ = await _escenario(app_client, db, seeded_org, active_admin_staff_user,
+                                                  active_technician_user, active_salesperson_user)
+    (await db.get(Customer, case.customer_id)).main_phone = "(818) 403-3776"
+    await db.commit()
+    r = await app_client.get(f"{API}/electrical-inspections", params={"q": "8184033776"}, headers=adm)
+    assert [(i["id"], i["customer_phone"]) for i in r.json()] == [(con_exp["id"], "(818) 403-3776")]
+    r = await app_client.get(f"{API}/electrical-inspections", params={"q": "7103"}, headers=adm)
+    assert [i["customer_phone"] for i in r.json()] == [None]  # la independiente no tiene cliente

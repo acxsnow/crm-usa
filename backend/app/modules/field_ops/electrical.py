@@ -17,7 +17,7 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select, union
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_effective_permissions
@@ -27,6 +27,8 @@ from app.modules.users.models import User
 from app.shared.audit import record_audit_event
 from app.shared.errors import ConflictError, ForbiddenError, InvalidInputError, NotFoundError
 from app.shared.i18n import N_
+from app.shared.text_search import contiene as _like
+from app.shared.text_search import contiene_tal_cual, digitos_de_telefono, telefono_contiene
 
 VIABILITY = {"adequate": N_("Adecuada"), "needs_upgrade": N_("Requiere adecuación"), "not_viable": N_("No viable")}
 AMPERAGE = {"50": "50 A", "70": "70 A", "100": "100 A", "125": "125 A", "150": "150 A", "200": "200 A",
@@ -76,43 +78,58 @@ async def list_for_case(db: AsyncSession, *, organization_id, case_id) -> list[E
 SEARCH_MAX_WORDS = 5
 
 
-def _like(columna, palabra: str):
-    """`%` y `_` del texto se buscan tal cual (no son comodines)."""
-    patron = "%" + palabra.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-    return columna.ilike(patron, escape="\\")
-
-
 def _search_clause(organization_id, q: str):
     """Cada palabra debe aparecer en algún dato de la inspección (22 dic 2026,
     pedido de Mariana): nombre y dirección de la independiente, notas, número y
-    dirección del expediente, cliente y técnico. «Ken Ly» encuentra a «Ken Q Ly»
-    y «7103» la casa de 7103 Bothwell Rd.
+    dirección del expediente, cliente (nombre o teléfono) y técnico. «Ken Ly»
+    encuentra a «Ken Q Ly» y «7103» la casa de 7103 Bothwell Rd. Sin importar
+    tildes ni mayúsculas («lopez» encuentra «López») y el teléfono por sus
+    números, como lo escriban («818-403», «8184033776»).
 
     Rendimiento: expediente, cliente y técnico van por subconsulta con la
     organización (además de no cruzar datos de otra empresa, así la base no
     recorre todos los expedientes para cada inspección) y la búsqueda en
-    clientes y expedientes usa los índices de trigramas de la migración 0085."""
+    clientes, expedientes e inspecciones usa los índices de trigramas de las
+    migraciones 0085 y 0086 (sin tildes y teléfono por números)."""
+    from sqlalchemy import String, cast
+
     from app.modules.crm.models import Customer
 
+    EI = ElectricalInspection
+    de_la_empresa = select(EI.id).where(EI.organization_id == organization_id)
     condiciones = []
     for palabra in q.split()[:SEARCH_MAX_WORDS]:
-        clientes = select(Customer.id).where(Customer.organization_id == organization_id,
-                                             _like(Customer.legal_name, palabra))
+        del_cliente = [_like(Customer.legal_name, palabra)]
+        digitos = digitos_de_telefono(palabra)
+        if digitos:
+            del_cliente += [telefono_contiene(Customer.main_phone, digitos),
+                            telefono_contiene(cast(Customer.extra_phones, String), digitos)]
+        clientes = select(Customer.id).where(Customer.organization_id == organization_id, or_(*del_cliente))
         # Separadas: la de texto va por los índices de trigramas y la del cliente
         # por el índice de `cases.customer_id`; juntas en un OR, la base
         # recorrería la tabla entera.
         por_texto = select(Case.id).where(Case.organization_id == organization_id, or_(
-            _like(Case.case_number, palabra), _like(Case.address_street, palabra),
+            contiene_tal_cual(Case.case_number, palabra), _like(Case.address_street, palabra),
             _like(Case.address_unit, palabra), _like(Case.address_city, palabra)))
         por_cliente = select(Case.id).where(Case.organization_id == organization_id, Case.customer_id.in_(clientes))
         tecnicos = select(User.id).where(User.organization_id == organization_id, _like(User.full_name, palabra))
-        condiciones.append(or_(
-            _like(ElectricalInspection.independent_label, palabra),
-            _like(ElectricalInspection.independent_address, palabra),
-            _like(ElectricalInspection.notes, palabra),
-            ElectricalInspection.case_id.in_(por_texto),
-            ElectricalInspection.case_id.in_(por_cliente),
-            ElectricalInspection.technician_user_id.in_(tecnicos)))
+        # Cada camino por su índice y después se unen: en un solo OR la base
+        # le pasaría la función de tildes a cada inspección.
+        condiciones.append(EI.id.in_(union(
+            de_la_empresa.where(or_(_like(EI.independent_label, palabra), _like(EI.independent_address, palabra),
+                                    _like(EI.notes, palabra))),
+            de_la_empresa.where(EI.case_id.in_(por_texto)),
+            de_la_empresa.where(EI.case_id.in_(por_cliente)),
+            de_la_empresa.where(EI.technician_user_id.in_(tecnicos)))))
+    # Un teléfono escrito con espacios («(818) 403 3776») se parte en palabras
+    # de pocos números: entonces se busca también entero.
+    entero = digitos_de_telefono(q) if len(q.split()) > 1 else None
+    if entero:
+        por_telefono = select(Case.id).where(Case.organization_id == organization_id, Case.customer_id.in_(
+            select(Customer.id).where(Customer.organization_id == organization_id, or_(
+                telefono_contiene(Customer.main_phone, entero),
+                telefono_contiene(cast(Customer.extra_phones, String), entero)))))
+        return [or_(and_(*condiciones), ElectricalInspection.case_id.in_(por_telefono))]
     return condiciones
 
 

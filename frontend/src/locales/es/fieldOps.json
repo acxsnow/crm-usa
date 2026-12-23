@@ -255,17 +255,19 @@
     "allPlural": "Todas",
     "loading": "Cargando…",
     "emptyFilter": "No hay inspecciones eléctricas con este filtro.",
-    "emptySearch": "No hay inspecciones eléctricas que coincidan con «{{q}}».",
-    "emptySearchInStatus": "No hay inspecciones eléctricas con «{{q}}» en este estado. Prueba con «Todas».",
+    "emptySearch": "No hay inspecciones eléctricas con «{{q}}». Revisa cómo está escrito o busca por otro dato: dirección, cliente, teléfono, expediente o técnico.",
+    "emptySearchInStatus": "No hay inspecciones eléctricas con «{{q}}» en este estado. Prueba con «Todas» o busca por otro dato: dirección, cliente, teléfono, expediente o técnico.",
     "searchAria": "Buscar inspecciones",
-    "searchPlaceholder": "Buscar por cliente, dirección, expediente o técnico",
+    "searchPlaceholder": "Dirección, cliente, teléfono, expediente o técnico",
     "canceledReason": "Cancelada: {{reason}}",
     "fixResult": "Corregir resultado",
     "recordResult": "Registrar resultado",
     "viewProject": "Ver expediente",
     "notRequired": "No requiere inspección",
     "notRequiredPlural": "No requieren inspección",
-    "notRequiredConfirm": "¿Marcar esta inspección como no requerida? Sale de «Por hacer»."
+    "notRequiredConfirm": "¿Marcar esta inspección como no requerida? Sale de «Por hacer».",
+    "searchHint": "Busca por dirección, nombre del cliente, teléfono, número del expediente, técnico o notas. No importan las tildes ni las mayúsculas, y el teléfono va como quieras: 818 403 3776 o (818) 403-3776.",
+    "callCustomer": "Llamar al {{phone}}"
   },
   "detail": {
     "loading": "Cargando...",

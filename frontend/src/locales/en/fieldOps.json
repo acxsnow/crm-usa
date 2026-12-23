@@ -255,17 +255,19 @@
     "allPlural": "All",
     "loading": "Loading…",
     "emptyFilter": "There are no electrical inspections with this filter.",
-    "emptySearch": "No electrical inspections match \"{{q}}\".",
-    "emptySearchInStatus": "No electrical inspections match \"{{q}}\" in this status. Try \"All\".",
+    "emptySearch": "No electrical inspections match \"{{q}}\". Check the spelling or search by something else: address, customer, phone, project or technician.",
+    "emptySearchInStatus": "No electrical inspections match \"{{q}}\" in this status. Try \"All\" or search by something else: address, customer, phone, project or technician.",
     "searchAria": "Search inspections",
-    "searchPlaceholder": "Search by customer, address, project or technician",
+    "searchPlaceholder": "Address, customer, phone, project or technician",
     "canceledReason": "Canceled: {{reason}}",
     "fixResult": "Fix result",
     "recordResult": "Record result",
     "viewProject": "View project",
     "notRequired": "Inspection not required",
     "notRequiredPlural": "Not required",
-    "notRequiredConfirm": "Mark this inspection as not required? It leaves “To do”."
+    "notRequiredConfirm": "Mark this inspection as not required? It leaves “To do”.",
+    "searchHint": "Search by address, customer name, phone, project number, technician or notes. Accents and capital letters don't matter, and you can type the phone any way: 818 403 3776 or (818) 403-3776.",
+    "callCustomer": "Call {{phone}}"
   },
   "detail": {
     "loading": "Loading...",
