@@ -59,6 +59,13 @@ async def test_administracion_archiva_cualquiera_y_sale_de_la_lista(
     assert r.status_code == 200 and no_viable["id"] not in r.text, r.text
     # El expediente no cambia.
     assert (await app_client.get(f"{API}/cases/{case.id}", headers=adm)).json()["stage_code"] == case.stage_code
+    # En la revisión del expediente sigue a la vista (archivar solo limpia la lista).
+    r = await app_client.get(f"{API}/cases/{case.id}/electrical-inspections", headers=adm)
+    assert con_exp["id"] in {i["id"] for i in r.json()}, r.text
+    # Agendar otra con la agendada archivada: el mensaje dice dónde está.
+    r = await app_client.post(f"{API}/cases/{case.id}/electrical-inspections", headers=adm, json={
+        "technician_user_id": str(active_technician_user.id), "scheduled_date": MANANA})
+    assert r.status_code == 409 and "Archivadas" in r.text, r.text
 
     # Desarchivar la devuelve.
     r = await app_client.post(f"{API}/electrical-inspections/{no_viable['id']}/unarchive", headers=adm)

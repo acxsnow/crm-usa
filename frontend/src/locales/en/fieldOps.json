@@ -278,6 +278,8 @@
     "archivedPlural": "Archived",
     "archivedToast": "Inspection archived: it no longer shows in the list. Find it under «Archived».",
     "unarchivedToast": "Inspection back in the list.",
+    "archiveScheduledTitle": "Archive this scheduled inspection?",
+    "archiveScheduledMessage": "It is still scheduled: the technician will stop seeing it in their list and won't be able to record its result until you unarchive it.",
     "callCustomer": "Call {{phone}}"
   },
   "detail": {

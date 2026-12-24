@@ -86,6 +86,29 @@ with sync_playwright() as p:
         chk("Vuelve a «Hechas»", buscar(pg, n).count() == 1)
         chk("Sin errores de la página (Administración)", not errores(s), errores(s))
         foto(pg, "4_desarchivada")
+
+        # Agendada: pide confirmar porque el técnico deja de verla.
+        agendada = api("POST", "/electrical-inspections", "adm", json={
+            "technician_user_id": tecnico["id"], "scheduled_date": MANANA, "label": f"QA Archiva Agendada {n}",
+            "address": f"{n} Sepulveda Blvd"}).json()
+        pg.locator("select[aria-label]").first.select_option("scheduled")
+        tarjetas = buscar(pg, f"Agendada {n}")
+        tarjetas.first.get_by_role("button", name="Archivar").click()
+        dialogo = pg.get_by_role("alertdialog")
+        chk("Archivar una agendada pide confirmar", dialogo.is_visible()
+            and "técnico dejará de verla" in dialogo.inner_text())
+        chk("El diálogo cabe en la pantalla", not desborda(pg))
+        foto(pg, "4b_confirmar_agendada")
+        dialogo.get_by_role("button", name="Cancelar").click()
+        pg.wait_for_timeout(800)
+        chk("Con «Cancelar» sigue en la lista", buscar(pg, f"Agendada {n}").count() == 1)
+        buscar(pg, f"Agendada {n}").first.get_by_role("button", name="Archivar").click()
+        pg.get_by_role("alertdialog").get_by_role("button", name="Archivar").click()
+        pg.wait_for_timeout(1200)
+        chk("Confirmada, sale de la lista", buscar(pg, f"Agendada {n}").count() == 0)
+        r = api("GET", f"/electrical-inspections/{agendada['id']}", "adm")
+        chk("Sigue «Agendada» (archivar no cambia el estado)", r.json().get("status") == "scheduled", r.text[:200])
+        chk("Sin errores de la página (agendada)", not errores(s), errores(s))
         s.cerrar()
 
         # El técnico no archiva ni ve el filtro.

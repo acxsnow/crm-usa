@@ -9,6 +9,7 @@ import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import { useAuth } from "@/features/auth/AuthContext";
 import { apiClient } from "@/lib/apiClient";
 import { toast } from "@/lib/toast";
+import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { formatDateWith } from "@/lib/format";
 import {
   INSPECTION_FILE_ACCEPT, assignInspectionTechnician, deleteInspectionFile, fetchInspectionFileObjectUrl,
@@ -562,7 +563,14 @@ export function ElectricalInspectionsPage() {
                 {/* Archivar: solo limpia la lista, en cualquier estado (24 dic 2026). */}
                 {puedeDespachar && (
                   <button type="button" className="acta-btn is-quiet electrical-edit-btn" disabled={archivar.isPending}
-                    onClick={() => archivar.mutate({ id: i.id, archivar: !i.archived_at })}>
+                    onClick={async () => {
+                      // Agendada: el técnico deja de verla en su lista; se confirma antes.
+                      if (!i.archived_at && i.status === "scheduled" && !(await confirmAction({
+                        title: t("electrical.archiveScheduledTitle"), message: t("electrical.archiveScheduledMessage"),
+                        confirmLabel: t("electrical.archive"),
+                      }))) return;
+                      archivar.mutate({ id: i.id, archivar: !i.archived_at });
+                    }}>
                     {i.archived_at ? t("electrical.unarchive") : t("electrical.archive")}</button>
                 )}
               </div>

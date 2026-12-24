@@ -278,6 +278,8 @@
     "archivedPlural": "Archivadas",
     "archivedToast": "Inspección archivada: ya no sale en la lista. La encuentras en «Archivadas».",
     "unarchivedToast": "Inspección de vuelta en la lista.",
+    "archiveScheduledTitle": "¿Archivar esta inspección agendada?",
+    "archiveScheduledMessage": "Todavía está agendada: el técnico dejará de verla en su lista y no podrá registrarle el resultado hasta que la desarchives.",
     "callCustomer": "Llamar al {{phone}}"
   },
   "detail": {

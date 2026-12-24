@@ -163,8 +163,13 @@ async def schedule(db: AsyncSession, *, organization_id, user, case_id, technici
         raise ConflictError("La inspección eléctrica va antes de la instalación; este expediente ya pasó esa etapa.",
                             code="electrical_inspection_too_late")
     await _require_installer(db, organization_id=organization_id, technician_id=technician_id)
-    abierta = (await db.execute(select(ElectricalInspection.id).where(
+    abierta = (await db.execute(select(ElectricalInspection.id, ElectricalInspection.archived_at).where(
         ElectricalInspection.case_id == case.id, ElectricalInspection.status == "scheduled"))).first()
+    if abierta and abierta.archived_at is not None:
+        # Archivada no sale en la lista: decir dónde está para que no parezca un error.
+        raise ConflictError("El expediente ya tiene una inspección eléctrica agendada, pero está archivada: "
+                            "búscala en «Archivadas», desarchívala y cancélala o regístrale el resultado.",
+                            code="electrical_inspection_open")
     if abierta:
         raise ConflictError("El expediente ya tiene una inspección eléctrica agendada: cancélala o regístrale el "
                             "resultado antes de agendar otra.", code="electrical_inspection_open")

@@ -362,6 +362,7 @@
   "El expediente pasa a «Pagado» cuando todos sus cobros de programa están pagados.": "The project moves to \"Paid\" when all of its program claims are paid.",
   "El expediente todavía no se ha enviado a revisión.": "The project hasn't been sent for review yet.",
   "El expediente ya terminó: sus programas no cambian.": "The project is finished: its programs can no longer change.",
+  "El expediente ya tiene una inspección eléctrica agendada, pero está archivada: búscala en «Archivadas», desarchívala y cancélala o regístrale el resultado.": "The project already has a scheduled electrical inspection, but it's archived: find it under \"Archived\", unarchive it and cancel it or record its result.",
   "El expediente ya tiene una inspección eléctrica agendada: cancélala o regístrale el resultado antes de agendar otra.": "The project already has a scheduled electrical inspection: cancel it or record its result before scheduling another.",
   "El expediente {case_number} no tiene cliente, así que no se puede crear el proyecto de instalación.": "Project {case_number} has no customer, so the installation job can't be created.",
   "El expediente {case_number} no tiene proyecto de instalación.": "Project {case_number} has no installation job.",

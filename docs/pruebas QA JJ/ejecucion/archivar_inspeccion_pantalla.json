@@ -3,7 +3,7 @@
   {
    "check": "Se crea una inspección hecha y no viable",
    "ok": true,
-   "dato": "{\"id\":\"f70ebc4c-e9de-4b67-a292-2c4a31301e1e\",\"case_id\":null,\"independent_label\":\"QA Archiva 45139\",\"independent_address\":\"45139 Balboa Blvd Van Nuys\",\"case_number\":null,\"address\":\"45139 Balboa Blvd Van Nuys\",\"customer_name\":null,\"customer_phone\":null,\"can_edit\":false,\"archived_at\":null,\"technician_u"
+   "dato": "{\"id\":\"19b79b57-d26e-466b-a261-47a69d01730a\",\"case_id\":null,\"independent_label\":\"QA Archiva 51885\",\"independent_address\":\"51885 Balboa Blvd Van Nuys\",\"case_number\":null,\"address\":\"51885 Balboa Blvd Van Nuys\",\"customer_name\":null,\"customer_phone\":null,\"can_edit\":false,\"archived_at\":null,\"technician_u"
   },
   {
    "check": "La no viable sale en «Hechas» con «Archivar»",
@@ -43,7 +43,7 @@
   {
    "check": "El buscador general no la muestra",
    "ok": true,
-   "dato": "{\"q\":\"QA Archiva 45139\",\"groups\":[]}"
+   "dato": "{\"q\":\"QA Archiva 51885\",\"groups\":[]}"
   },
   {
    "check": "Sale el aviso de vuelta en la lista",
@@ -62,6 +62,36 @@
   },
   {
    "check": "Sin errores de la página (Administración)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "Archivar una agendada pide confirmar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El diálogo cabe en la pantalla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Con «Cancelar» sigue en la lista",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Confirmada, sale de la lista",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sigue «Agendada» (archivar no cambia el estado)",
+   "ok": true,
+   "dato": "{\"id\":\"8ad4abec-70ab-4a8b-ba92-f29c76754b91\",\"case_id\":null,\"independent_label\":\"QA Archiva Agendada 51885\",\"independent_address\":\"51885 Sepulveda Blvd\",\"case_number\":null,\"address\":\"51885 Sepulveda B"
+  },
+  {
+   "check": "Sin errores de la página (agendada)",
    "ok": true,
    "dato": "[]"
   },
@@ -95,7 +125,7 @@
   {
    "check": "Se crea una inspección hecha y no viable",
    "ok": true,
-   "dato": "{\"id\":\"e23d83db-8c3f-4834-b756-134ac96926d6\",\"case_id\":null,\"independent_label\":\"QA Archiva 45186\",\"independent_address\":\"45186 Balboa Blvd Van Nuys\",\"case_number\":null,\"address\":\"45186 Balboa Blvd Van Nuys\",\"customer_name\":null,\"customer_phone\":null,\"can_edit\":false,\"archived_at\":null,\"technician_u"
+   "dato": "{\"id\":\"9390857b-dd4a-4d84-869e-3eeb327a5e18\",\"case_id\":null,\"independent_label\":\"QA Archiva 51973\",\"independent_address\":\"51973 Balboa Blvd Van Nuys\",\"case_number\":null,\"address\":\"51973 Balboa Blvd Van Nuys\",\"customer_name\":null,\"customer_phone\":null,\"can_edit\":false,\"archived_at\":null,\"technician_u"
   },
   {
    "check": "La no viable sale en «Hechas» con «Archivar»",
@@ -135,7 +165,7 @@
   {
    "check": "El buscador general no la muestra",
    "ok": true,
-   "dato": "{\"q\":\"QA Archiva 45186\",\"groups\":[]}"
+   "dato": "{\"q\":\"QA Archiva 51973\",\"groups\":[]}"
   },
   {
    "check": "Sale el aviso de vuelta en la lista",
@@ -154,6 +184,36 @@
   },
   {
    "check": "Sin errores de la página (Administración)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "Archivar una agendada pide confirmar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El diálogo cabe en la pantalla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Con «Cancelar» sigue en la lista",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Confirmada, sale de la lista",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sigue «Agendada» (archivar no cambia el estado)",
+   "ok": true,
+   "dato": "{\"id\":\"93a3e278-78bc-4779-a04a-e3c71d11d8dc\",\"case_id\":null,\"independent_label\":\"QA Archiva Agendada 51973\",\"independent_address\":\"51973 Sepulveda Blvd\",\"case_number\":null,\"address\":\"51973 Sepulveda B"
+  },
+  {
+   "check": "Sin errores de la página (agendada)",
    "ok": true,
    "dato": "[]"
   },
