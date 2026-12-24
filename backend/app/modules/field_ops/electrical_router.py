@@ -12,12 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_organization_id, require_any_permission, require_permission
 from app.db.session import get_db
 from app.modules.field_ops import electrical as svc
+from app.modules.users.models import User
 from app.shared.errors import InvalidInputError
 from app.shared.files.display_name import DisplayNameIn
 from app.shared.files.storage import absolute_path
-from app.modules.users.models import User
-from app.shared.pagination import paginate, paginate_list, pagination_params
 from app.shared.i18n import t
+from app.shared.pagination import paginate, paginate_list, pagination_params
 
 router = APIRouter()
 

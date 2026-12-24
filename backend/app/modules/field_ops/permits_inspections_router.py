@@ -163,12 +163,21 @@ async def delete_project_equipment(
 @router.get("/projects/{project_id}/services", response_model=list[ServiceResponse])
 async def list_project_services(
     project_id: uuid.UUID,
+    response: Response,
+    pagination: tuple[int, int] = Depends(pagination_params),
     db: AsyncSession = Depends(get_db),
     organization_id: uuid.UUID = Depends(get_organization_id),
     current_user: User = Depends(require_any_permission("projects.read_all", "projects.read_assigned")),
 ):
-    return await installation_service.list_services(
-        db, organization_id=organization_id, user=current_user, project_id=project_id
+    # Paginada como el equipo de la obra (test_pagination_everywhere, 23 dic 2026).
+    limit, offset = pagination
+    return paginate_list(
+        await installation_service.list_services(
+            db, organization_id=organization_id, user=current_user, project_id=project_id
+        ),
+        limit=limit,
+        offset=offset,
+        response=response,
     )
 
 

@@ -25,9 +25,9 @@ from app.modules.users.selectors import (
     roles_for_organization,
     user_counts_by_role,
 )
+from app.shared.i18n import t
 from app.shared.pagination import paginate_list, pagination_params
 from app.shared.permissions import PERMISSION_CATALOG
-from app.shared.i18n import t
 
 router = APIRouter(tags=["roles"])
 
