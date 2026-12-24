@@ -273,6 +273,11 @@
     "editSave": "Guardar cambios",
     "editSaving": "Guardando…",
     "editCancel": "Cancelar",
+    "archive": "Archivar",
+    "unarchive": "Desarchivar",
+    "archivedPlural": "Archivadas",
+    "archivedToast": "Inspección archivada: ya no sale en la lista. La encuentras en «Archivadas».",
+    "unarchivedToast": "Inspección de vuelta en la lista.",
     "callCustomer": "Llamar al {{phone}}"
   },
   "detail": {

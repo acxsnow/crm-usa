@@ -273,6 +273,11 @@
     "editSave": "Save changes",
     "editSaving": "Saving…",
     "editCancel": "Cancel",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "archivedPlural": "Archived",
+    "archivedToast": "Inspection archived: it no longer shows in the list. Find it under «Archived».",
+    "unarchivedToast": "Inspection back in the list.",
     "callCustomer": "Call {{phone}}"
   },
   "detail": {

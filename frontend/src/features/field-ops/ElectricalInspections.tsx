@@ -141,6 +141,7 @@ export interface ElectricalInspection {
   customer_name: string | null;
   customer_phone?: string | null;
   can_edit?: boolean;
+  archived_at?: string | null;
   technician_user_id: string | null;
   technician_name: string | null;
   scheduled_date: string;
@@ -462,6 +463,16 @@ export function ElectricalInspectionsPage() {
     mutationFn: (id: string) => apiClient.post(`/electrical-inspections/${id}/not-required`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["electrical-inspections"] }),
   });
+  const archivar = useMutation({
+    mutationFn: (v: { id: string; archivar: boolean }) =>
+      apiClient.post(`/electrical-inspections/${v.id}/${v.archivar ? "archive" : "unarchive"}`, {}),
+    meta: { silent: true },
+    onSuccess: (_r, v) => {
+      toast(t(v.archivar ? "electrical.archivedToast" : "electrical.unarchivedToast"));
+      void qc.invalidateQueries({ queryKey: ["electrical-inspections"] });
+    },
+    onError: (e) => toast(apiErrorMessage(e)),
+  });
   // El buscador general llega con ?q= y ?status=all (22 dic 2026).
   const [params] = useSearchParams();
   const [estado, setEstado] = useState(() => {
@@ -494,7 +505,8 @@ export function ElectricalInspectionsPage() {
     queryKey: ["electrical-inspections", "list", estado, buscar, pagina],
     queryFn: async () => {
       const r = await apiClient.get<ElectricalInspection[]>("/electrical-inspections",
-        { params: { status: estado || undefined, q: buscar || undefined, limit: INSPECTIONS_PAGE_SIZE,
+        { params: { status: estado && estado !== "archived" ? estado : undefined,
+                    archived: estado === "archived" || undefined, q: buscar || undefined, limit: INSPECTIONS_PAGE_SIZE,
                     offset: (pagina - 1) * INSPECTIONS_PAGE_SIZE } });
       return { items: r.data, total: Number(r.headers["x-total-count"] ?? r.data.length) };
     },
@@ -513,6 +525,7 @@ export function ElectricalInspectionsPage() {
           onChange={(e) => { setEstado(e.target.value); setPagina(1); }}>
           <option value="scheduled">{t("electrical.toDo")}</option><option value="done">{t("electrical.donePlural")}</option>
           <option value="cancelled">{t("electrical.canceledPlural")}</option><option value="not_required">{t("electrical.notRequiredPlural")}</option><option value="">{t("electrical.allPlural")}</option>
+          {puedeDespachar && <option value="archived">{t("electrical.archivedPlural")}</option>}
         </select>
         {puedeAgendarIndep && !nuevaIndep && (
           <button type="button" className="acta-btn is-quiet" onClick={() => setNuevaIndep(true)}>
@@ -545,6 +558,12 @@ export function ElectricalInspectionsPage() {
                 {i.can_edit && editando !== i.id && (
                   <button type="button" className="acta-btn is-quiet electrical-edit-btn" onClick={() => setEditando(i.id)}
                     aria-label={t("electrical.editAria", { name: i.independent_label })}>{t("electrical.edit")}</button>
+                )}
+                {/* Archivar: solo limpia la lista, en cualquier estado (24 dic 2026). */}
+                {puedeDespachar && (
+                  <button type="button" className="acta-btn is-quiet electrical-edit-btn" disabled={archivar.isPending}
+                    onClick={() => archivar.mutate({ id: i.id, archivar: !i.archived_at })}>
+                    {i.archived_at ? t("electrical.unarchive") : t("electrical.archive")}</button>
                 )}
               </div>
             </header>

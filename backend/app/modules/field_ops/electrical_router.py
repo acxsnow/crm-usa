@@ -87,6 +87,7 @@ class ElectricalInspectionResponse(BaseModel):
     # 22 dic 2026: se ve por qué salió al buscar por teléfono y el técnico llama.
     customer_phone: str | None = None
     can_edit: bool = False  # corregir nombre y dirección (independiente; quien la creó o Administración)
+    archived_at: datetime | None = None
     technician_user_id: uuid.UUID | None = None
     technician_name: str | None = None
     scheduled_date: date
@@ -128,7 +129,7 @@ async def _out(db, filas, user=None) -> list[ElectricalInspectionResponse]:
             viability_label=t(svc.VIABILITY[i.viability]) if i.viability in svc.VIABILITY else None, tons=i.tons,
             water_heater_eligible=i.water_heater_eligible, induction_eligible=i.induction_eligible,
             result_notes=i.result_notes, completed_at=i.completed_at, cancel_reason=i.cancel_reason,
-            can_edit=bool(user and svc.can_edit_independent(i, user))))
+            can_edit=bool(user and svc.can_edit_independent(i, user)), archived_at=i.archived_at))
     return salida
 
 
@@ -172,6 +173,7 @@ async def list_electrical_inspections(
     response: Response,
     status: str | None = None,
     q: str | None = Query(None, max_length=100),
+    archived: bool = False,
     pagination: tuple[int, int] = Depends(pagination_params),
     db: AsyncSession = Depends(get_db),
     organization_id: uuid.UUID = Depends(get_organization_id),
@@ -180,7 +182,8 @@ async def list_electrical_inspections(
     """`q`: busca por cliente, dirección, número del expediente, nombre de la
     independiente, notas o técnico (22 dic 2026)."""
     limit, offset = pagination
-    stmt = svc.inspections_stmt(organization_id=organization_id, user=current_user, status=status, q=q)
+    stmt = svc.inspections_stmt(organization_id=organization_id, user=current_user, status=status, q=q,
+                                archived=archived)
     return await _out(db, await paginate(db, stmt, limit=limit, offset=offset, response=response, scalars=False), current_user)
 
 
@@ -281,6 +284,33 @@ async def edit_independent_electrical_inspection(
     auditoría guarda el antes y el después."""
     ins = await svc.edit_independent(db, organization_id=organization_id, user=current_user,
                                      inspection_id=inspection_id, label=payload.label, address=payload.address)
+    return await _one(db, organization_id, ins, current_user)
+
+
+@router.post("/electrical-inspections/{inspection_id}/archive", response_model=ElectricalInspectionResponse)
+async def archive_electrical_inspection(
+    inspection_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("dispatch.manage")),
+):
+    """Sale de la lista y del buscador, en cualquier estado (pedido de Mariana, 24 dic 2026).
+    Solo Administración; no cambia el estado ni el expediente."""
+    ins = await svc.set_archived(db, organization_id=organization_id, user=current_user,
+                                 inspection_id=inspection_id, archived=True)
+    return await _one(db, organization_id, ins, current_user)
+
+
+@router.post("/electrical-inspections/{inspection_id}/unarchive", response_model=ElectricalInspectionResponse)
+async def unarchive_electrical_inspection(
+    inspection_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("dispatch.manage")),
+):
+    """Vuelve a la lista (por si se archivó por error)."""
+    ins = await svc.set_archived(db, organization_id=organization_id, user=current_user,
+                                 inspection_id=inspection_id, archived=False)
     return await _one(db, organization_id, ins, current_user)
 
 

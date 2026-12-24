@@ -606,6 +606,9 @@ class ElectricalInspection(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     completed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("users.id"))
     cancel_reason: Mapped[str | None] = mapped_column(Text)
+    # Archivada (24 dic 2026): sale de la lista y del buscador, sin cambiar el estado.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_by_user_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("users.id"))
 
 
 class ElectricalInspectionFile(UUIDPKMixin, TimestampMixin, OrgScopedMixin, Base):

@@ -1,0 +1,186 @@
+{
+ "ARCHIVAR-INSPECCION-COMPUTADOR": [
+  {
+   "check": "Se crea una inspección hecha y no viable",
+   "ok": true,
+   "dato": "{\"id\":\"f70ebc4c-e9de-4b67-a292-2c4a31301e1e\",\"case_id\":null,\"independent_label\":\"QA Archiva 45139\",\"independent_address\":\"45139 Balboa Blvd Van Nuys\",\"case_number\":null,\"address\":\"45139 Balboa Blvd Van Nuys\",\"customer_name\":null,\"customer_phone\":null,\"can_edit\":false,\"archived_at\":null,\"technician_u"
+  },
+  {
+   "check": "La no viable sale en «Hechas» con «Archivar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sale el aviso de archivada y dónde encontrarla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Un solo aviso (sin «Cambios guardados.» repetido)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Desaparece de «Hechas»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Tampoco sale en «Todas»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Aparece en «Archivadas» y sigue «Hecha»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Nada se desborda en «Archivadas»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El buscador general no la muestra",
+   "ok": true,
+   "dato": "{\"q\":\"QA Archiva 45139\",\"groups\":[]}"
+  },
+  {
+   "check": "Sale el aviso de vuelta en la lista",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sale de «Archivadas»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Vuelve a «Hechas»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin errores de la página (Administración)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "El técnico ve la inspección",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El técnico no ve «Archivar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El técnico no tiene el filtro «Archivadas»",
+   "ok": true,
+   "dato": "['Por hacer', 'Hechas', 'Canceladas', 'No requieren inspección', 'Todas']"
+  },
+  {
+   "check": "Nada se desborda (técnico)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin errores de la página (técnico)",
+   "ok": true,
+   "dato": "[]"
+  }
+ ],
+ "ARCHIVAR-INSPECCION-CELULAR": [
+  {
+   "check": "Se crea una inspección hecha y no viable",
+   "ok": true,
+   "dato": "{\"id\":\"e23d83db-8c3f-4834-b756-134ac96926d6\",\"case_id\":null,\"independent_label\":\"QA Archiva 45186\",\"independent_address\":\"45186 Balboa Blvd Van Nuys\",\"case_number\":null,\"address\":\"45186 Balboa Blvd Van Nuys\",\"customer_name\":null,\"customer_phone\":null,\"can_edit\":false,\"archived_at\":null,\"technician_u"
+  },
+  {
+   "check": "La no viable sale en «Hechas» con «Archivar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sale el aviso de archivada y dónde encontrarla",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Un solo aviso (sin «Cambios guardados.» repetido)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Desaparece de «Hechas»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Tampoco sale en «Todas»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Aparece en «Archivadas» y sigue «Hecha»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Nada se desborda en «Archivadas»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El buscador general no la muestra",
+   "ok": true,
+   "dato": "{\"q\":\"QA Archiva 45186\",\"groups\":[]}"
+  },
+  {
+   "check": "Sale el aviso de vuelta en la lista",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sale de «Archivadas»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Vuelve a «Hechas»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin errores de la página (Administración)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "El técnico ve la inspección",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El técnico no ve «Archivar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El técnico no tiene el filtro «Archivadas»",
+   "ok": true,
+   "dato": "['Por hacer', 'Hechas', 'Canceladas', 'No requieren inspección', 'Todas']"
+  },
+  {
+   "check": "Nada se desborda (técnico)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin errores de la página (técnico)",
+   "ok": true,
+   "dato": "[]"
+  }
+ ]
+}

@@ -133,10 +133,15 @@ def _search_clause(organization_id, q: str):
     return condiciones
 
 
-def inspections_stmt(*, organization_id, user, status: str | None = None, q: str | None = None):
-    """El técnico ve las suyas; quien despacha, todas. Con el expediente para la dirección."""
+def inspections_stmt(*, organization_id, user, status: str | None = None, q: str | None = None,
+                     archived: bool = False):
+    """El técnico ve las suyas; quien despacha, todas. Con el expediente para la dirección.
+    Sin `archived`, las archivadas no salen (ni en la lista ni en el buscador general);
+    con `archived`, solo ellas (24 dic 2026)."""
     stmt = (select(ElectricalInspection, Case).outerjoin(Case, Case.id == ElectricalInspection.case_id)
-            .where(ElectricalInspection.organization_id == organization_id))
+            .where(ElectricalInspection.organization_id == organization_id,
+                   ElectricalInspection.archived_at.is_not(None) if archived
+                   else ElectricalInspection.archived_at.is_(None)))
     if not _dispatches(user):
         stmt = stmt.where(or_(ElectricalInspection.technician_user_id == user.id,
                               ElectricalInspection.scheduled_by_user_id == user.id))
@@ -295,6 +300,26 @@ async def edit_independent(db: AsyncSession, *, organization_id, user, inspectio
     await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
                              action="electrical_inspections.edited", entity_type="ElectricalInspection",
                              entity_id=str(ins.id), before_data=antes, after_data=despues)
+    await db.commit()
+    await db.refresh(ins)
+    return ins
+
+
+async def set_archived(db: AsyncSession, *, organization_id, user, inspection_id,
+                       archived: bool) -> ElectricalInspection:
+    """Archivar o desarchivar (pedido de Mariana, 24 dic 2026: «es solo limpiar la
+    lista»). Cualquier inspección, en cualquier estado; solo Administración (la ruta
+    pide `dispatch.manage`). No cambia el estado ni toca el expediente."""
+    ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
+    if archived == (ins.archived_at is not None):
+        return ins
+    ins.archived_at = datetime.now(timezone.utc) if archived else None
+    ins.archived_by_user_id = user.id if archived else None
+    await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
+                             action="electrical_inspections.archived" if archived
+                             else "electrical_inspections.unarchived",
+                             entity_type="ElectricalInspection", entity_id=str(ins.id),
+                             after_data={"status": ins.status})
     await db.commit()
     await db.refresh(ins)
     return ins
