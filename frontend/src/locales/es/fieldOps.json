@@ -267,6 +267,12 @@
     "notRequiredPlural": "No requieren inspección",
     "notRequiredConfirm": "¿Marcar esta inspección como no requerida? Sale de «Por hacer».",
     "searchHint": "Busca por dirección, nombre del cliente, teléfono, número del expediente, técnico o notas. No importan las tildes ni las mayúsculas, y el teléfono va como quieras: 818 403 3776 o (818) 403-3776.",
+    "edit": "Editar",
+    "editAria": "Corregir el nombre y la dirección de {{name}}",
+    "editHint": "Corrige el nombre o la dirección si quedaron mal escritos. El cambio queda en Auditoría con lo que había antes.",
+    "editSave": "Guardar cambios",
+    "editSaving": "Guardando…",
+    "editCancel": "Cancelar",
     "callCustomer": "Llamar al {{phone}}"
   },
   "detail": {

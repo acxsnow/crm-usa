@@ -262,6 +262,44 @@ async def record_result(db: AsyncSession, *, organization_id, user, inspection_i
     return ins
 
 
+def can_edit_independent(ins: ElectricalInspection, user) -> bool:
+    """Corregir nombre y dirección de una independiente: quien la creó, o
+    Administración y Administrador (`dispatch.manage`). Pedido de Mariana, 24 dic 2026."""
+    return ins.case_id is None and (ins.scheduled_by_user_id == user.id or _dispatches(user))
+
+
+async def edit_independent(db: AsyncSession, *, organization_id, user, inspection_id,
+                           label: str, address: str) -> ElectricalInspection:
+    """Corrige el nombre y la dirección de una inspección independiente, en
+    cualquier estado. La auditoría guarda el antes y el después. Las que vienen de
+    un expediente toman el cliente y la dirección del expediente: allá se corrigen."""
+    ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
+    if ins.case_id is not None:
+        raise ConflictError("Esta inspección es de un expediente: corrige el nombre y la dirección en el expediente.",
+                            code="electrical_inspection_has_case")
+    if not can_edit_independent(ins, user):
+        raise ForbiddenError("Solo quien creó la inspección o Administración pueden corregirla.",
+                             code="electrical_inspection_edit_forbidden")
+    nombre = (label or "").strip()
+    direccion = (address or "").strip()
+    if not nombre:
+        raise InvalidInputError("Escribe el nombre de la inspección.", code="independent_label_required")
+    if not direccion:
+        raise InvalidInputError("Escribe la dirección de la inspección.", code="independent_address_required")
+    antes = {"independent_label": ins.independent_label, "independent_address": ins.independent_address}
+    despues = {"independent_label": nombre, "independent_address": direccion}
+    if antes == despues:
+        return ins
+    ins.independent_label = nombre
+    ins.independent_address = direccion
+    await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
+                             action="electrical_inspections.edited", entity_type="ElectricalInspection",
+                             entity_id=str(ins.id), before_data=antes, after_data=despues)
+    await db.commit()
+    await db.refresh(ins)
+    return ins
+
+
 async def cancel(db: AsyncSession, *, organization_id, user, inspection_id, reason: str) -> ElectricalInspection:
     ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
     if ins.status != "scheduled":

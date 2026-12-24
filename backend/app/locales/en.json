@@ -1635,6 +1635,8 @@
   "La foto no es una imagen válida.": "The photo is not a valid image.",
   "El artículo no tiene foto.": "The item has no photo.",
   "Escribe el nombre de la inspección.": "Enter the inspection name.",
+  "Esta inspección es de un expediente: corrige el nombre y la dirección en el expediente.": "This inspection belongs to a project: fix the name and address in the project.",
+  "Solo quien creó la inspección o Administración pueden corregirla.": "Only the person who created the inspection or the office can fix it.",
   "Escribe la dirección de la inspección.": "Enter the inspection address.",
   "Este campo admite como máximo {max} archivos.": "This field accepts at most {max} files.",
   "El archivo no es de este expediente.": "The file does not belong to this case.",

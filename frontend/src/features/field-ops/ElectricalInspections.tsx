@@ -140,6 +140,7 @@ export interface ElectricalInspection {
   address: string | null;
   customer_name: string | null;
   customer_phone?: string | null;
+  can_edit?: boolean;
   technician_user_id: string | null;
   technician_name: string | null;
   scheduled_date: string;
@@ -383,6 +384,41 @@ function ResultForm({ ins, onDone }: { ins: ElectricalInspection; onDone: () => 
 }
 
 /** Despacho asigna el técnico a una inspección que el vendedor dejó sin asignar. */
+/** Corregir nombre y dirección de una independiente (pedido de Mariana, 24 dic
+ *  2026): quien la creó o Administración, en cualquier estado. Queda en Auditoría. */
+function EditIndependent({ ins, onDone }: { ins: ElectricalInspection; onDone: () => void }) {
+  const { t } = useTranslation("fieldOps");
+  const qc = useQueryClient();
+  const [nombre, setNombre] = useState(ins.independent_label ?? "");
+  const [direccion, setDireccion] = useState(ins.independent_address ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const guardar = useMutation({
+    mutationFn: async () => (await apiClient.patch(`/electrical-inspections/${ins.id}`,
+      { label: nombre, address: direccion })).data,
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["electrical-inspections"] }); onDone(); },
+    onError: (e) => setError(apiErrorMessage(e)),
+  });
+  return (
+    <form className="acta review-form electrical-edit" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
+      <div className="form-field">
+        <label className="form-label" htmlFor={`eie-nombre-${ins.id}`}>{t("electrical.independentName")}</label>
+        <input id={`eie-nombre-${ins.id}`} required maxLength={200} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      </div>
+      <div className="form-field">
+        <label className="form-label" htmlFor={`eie-direccion-${ins.id}`}>{t("electrical.independentAddress")}</label>
+        <input id={`eie-direccion-${ins.id}`} required maxLength={2000} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+      </div>
+      <p className="review-hint">{t("electrical.editHint")}</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
+        <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || !nombre.trim() || !direccion.trim()}>
+          {guardar.isPending ? t("electrical.editSaving") : t("electrical.editSave")}</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onDone}>{t("electrical.editCancel")}</button>
+      </div>
+    </form>
+  );
+}
+
 function AssignTechnician({ inspectionId }: { inspectionId: string }) {
   const { t } = useTranslation("fieldOps");
   const qc = useQueryClient();
@@ -437,6 +473,7 @@ export function ElectricalInspectionsPage() {
   const [pagina, setPagina] = useState(1);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [nuevaIndep, setNuevaIndep] = useState(false);
+  const [editando, setEditando] = useState<string | null>(null);
   // Si el buscador general vuelve a abrir esta pantalla con otra búsqueda.
   const qUrl = params.get("q");
   const statusUrl = params.get("status");
@@ -503,8 +540,15 @@ export function ElectricalInspectionsPage() {
                 )}
                 <span>{dia(i.scheduled_date)} · {i.technician_name ?? t("electrical.unassigned")} · {i.case_number ?? t("electrical.independentTag")}</span>
               </div>
-              <span className={`electrical-chip is-${i.status}`}>{i.status_label}</span>
+              <div className="electrical-head-side">
+                <span className={`electrical-chip is-${i.status}`}>{i.status_label}</span>
+                {i.can_edit && editando !== i.id && (
+                  <button type="button" className="acta-btn is-quiet electrical-edit-btn" onClick={() => setEditando(i.id)}
+                    aria-label={t("electrical.editAria", { name: i.independent_label })}>{t("electrical.edit")}</button>
+                )}
+              </div>
             </header>
+            {editando === i.id && <EditIndependent ins={i} onDone={() => setEditando(null)} />}
             {i.notes && <p className="review-hint">{i.notes}</p>}
             {i.status === "done" && <Resultado ins={i} />}
             {i.status === "cancelled" && <p className="review-hint">{t("electrical.canceledReason", { reason: i.cancel_reason })}</p>}
