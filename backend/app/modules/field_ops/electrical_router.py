@@ -86,6 +86,8 @@ class ElectricalInspectionResponse(BaseModel):
     customer_name: str | None = None
     # 22 dic 2026: se ve por qué salió al buscar por teléfono y el técnico llama.
     customer_phone: str | None = None
+    can_edit: bool = False  # corregir nombre y dirección (independiente; quien la creó o Administración)
+    archived_at: datetime | None = None
     technician_user_id: uuid.UUID | None = None
     technician_name: str | None = None
     scheduled_date: date
@@ -103,7 +105,7 @@ class ElectricalInspectionResponse(BaseModel):
     cancel_reason: str | None
 
 
-async def _out(db, filas) -> list[ElectricalInspectionResponse]:
+async def _out(db, filas, user=None) -> list[ElectricalInspectionResponse]:
     """`filas`: (inspección, expediente o None)."""
     from app.modules.crm.models import Customer
 
@@ -126,13 +128,14 @@ async def _out(db, filas) -> list[ElectricalInspectionResponse]:
             notes=i.notes, panel_amperage=i.panel_amperage, viability=i.viability,
             viability_label=t(svc.VIABILITY[i.viability]) if i.viability in svc.VIABILITY else None, tons=i.tons,
             water_heater_eligible=i.water_heater_eligible, induction_eligible=i.induction_eligible,
-            result_notes=i.result_notes, completed_at=i.completed_at, cancel_reason=i.cancel_reason))
+            result_notes=i.result_notes, completed_at=i.completed_at, cancel_reason=i.cancel_reason,
+            can_edit=bool(user and svc.can_edit_independent(i, user)), archived_at=i.archived_at))
     return salida
 
 
-async def _one(db, organization_id, ins) -> ElectricalInspectionResponse:
+async def _one(db, organization_id, ins, user=None) -> ElectricalInspectionResponse:
     case = await svc._case(db, organization_id, ins.case_id) if ins.case_id else None
-    return (await _out(db, [(ins, case)]))[0]
+    return (await _out(db, [(ins, case)], user))[0]
 
 
 @router.get("/cases/{case_id}/electrical-inspections", response_model=list[ElectricalInspectionResponse])
@@ -147,7 +150,7 @@ async def list_case_electrical_inspections(
     case = await svc._case(db, organization_id, case_id)
     filas = await svc.list_for_case(db, organization_id=organization_id, case_id=case_id)
     limit, offset = pagination
-    return await _out(db, [(i, case) for i in paginate_list(filas, limit=limit, offset=offset, response=response)])
+    return await _out(db, [(i, case) for i in paginate_list(filas, limit=limit, offset=offset, response=response)], current_user)
 
 
 @router.post("/cases/{case_id}/electrical-inspections", response_model=ElectricalInspectionResponse,
@@ -162,7 +165,7 @@ async def schedule_electrical_inspection(
     ins = await svc.schedule(db, organization_id=organization_id, user=current_user, case_id=case_id,
                              technician_id=payload.technician_user_id, scheduled_date=payload.scheduled_date,
                              notes=payload.notes)
-    return await _one(db, organization_id, ins)
+    return await _one(db, organization_id, ins, current_user)
 
 
 @router.get("/electrical-inspections", response_model=list[ElectricalInspectionResponse])
@@ -170,6 +173,7 @@ async def list_electrical_inspections(
     response: Response,
     status: str | None = None,
     q: str | None = Query(None, max_length=100),
+    archived: bool = False,
     pagination: tuple[int, int] = Depends(pagination_params),
     db: AsyncSession = Depends(get_db),
     organization_id: uuid.UUID = Depends(get_organization_id),
@@ -178,8 +182,9 @@ async def list_electrical_inspections(
     """`q`: busca por cliente, dirección, número del expediente, nombre de la
     independiente, notas o técnico (22 dic 2026)."""
     limit, offset = pagination
-    stmt = svc.inspections_stmt(organization_id=organization_id, user=current_user, status=status, q=q)
-    return await _out(db, await paginate(db, stmt, limit=limit, offset=offset, response=response, scalars=False))
+    stmt = svc.inspections_stmt(organization_id=organization_id, user=current_user, status=status, q=q,
+                                archived=archived)
+    return await _out(db, await paginate(db, stmt, limit=limit, offset=offset, response=response, scalars=False), current_user)
 
 
 @router.get("/electrical-inspections/{inspection_id}", response_model=ElectricalInspectionResponse)
@@ -191,7 +196,7 @@ async def get_electrical_inspection(
 ):
     ins = await svc.get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
     svc.ensure_can_see(ins, current_user)
-    return await _one(db, organization_id, ins)
+    return await _one(db, organization_id, ins, current_user)
 
 
 @router.post("/electrical-inspections/{inspection_id}/result", response_model=ElectricalInspectionResponse)
@@ -204,7 +209,7 @@ async def record_electrical_inspection_result(
 ):
     ins = await svc.record_result(db, organization_id=organization_id, user=current_user,
                                   inspection_id=inspection_id, data=payload.model_dump())
-    return await _one(db, organization_id, ins)
+    return await _one(db, organization_id, ins, current_user)
 
 
 @router.post("/electrical-inspections/{inspection_id}/cancel", response_model=ElectricalInspectionResponse)
@@ -217,7 +222,7 @@ async def cancel_electrical_inspection(
 ):
     ins = await svc.cancel(db, organization_id=organization_id, user=current_user, inspection_id=inspection_id,
                            reason=payload.reason)
-    return await _one(db, organization_id, ins)
+    return await _one(db, organization_id, ins, current_user)
 
 
 @router.post("/electrical-inspections/{inspection_id}/not-required", response_model=ElectricalInspectionResponse)
@@ -231,7 +236,7 @@ async def electrical_inspection_not_required(
     """La casa no necesita la inspección eléctrica: sale de «Por hacer»."""
     ins = await svc.mark_not_required(db, organization_id=organization_id, user=current_user,
                                       inspection_id=inspection_id, reason=payload.reason)
-    return await _one(db, organization_id, ins)
+    return await _one(db, organization_id, ins, current_user)
 
 
 @router.post("/electrical-inspections", response_model=ElectricalInspectionResponse, status_code=201)
@@ -258,7 +263,55 @@ async def schedule_independent_electrical_inspection(
     ins = await svc.schedule_independent(
         db, organization_id=organization_id, user=current_user, technician_id=technician_id,
         scheduled_date=payload.scheduled_date, label=payload.label, address=payload.address, notes=payload.notes)
-    return await _one(db, organization_id, ins)
+    return await _one(db, organization_id, ins, current_user)
+
+
+class ElectricalInspectionEdit(BaseModel):
+    label: str = Field(..., max_length=200)
+    address: str = Field(..., max_length=2000)
+
+
+@router.patch("/electrical-inspections/{inspection_id}", response_model=ElectricalInspectionResponse)
+async def edit_independent_electrical_inspection(
+    inspection_id: uuid.UUID,
+    payload: ElectricalInspectionEdit,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_any_permission("dispatch.manage", "electrical_inspections.schedule")),
+):
+    """Corrige el nombre y la dirección de una inspección independiente, en cualquier
+    estado (pedido de Mariana, 24 dic 2026). Quien la creó o Administración; la
+    auditoría guarda el antes y el después."""
+    ins = await svc.edit_independent(db, organization_id=organization_id, user=current_user,
+                                     inspection_id=inspection_id, label=payload.label, address=payload.address)
+    return await _one(db, organization_id, ins, current_user)
+
+
+@router.post("/electrical-inspections/{inspection_id}/archive", response_model=ElectricalInspectionResponse)
+async def archive_electrical_inspection(
+    inspection_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("dispatch.manage")),
+):
+    """Sale de la lista y del buscador, en cualquier estado (pedido de Mariana, 24 dic 2026).
+    Solo Administración; no cambia el estado ni el expediente."""
+    ins = await svc.set_archived(db, organization_id=organization_id, user=current_user,
+                                 inspection_id=inspection_id, archived=True)
+    return await _one(db, organization_id, ins, current_user)
+
+
+@router.post("/electrical-inspections/{inspection_id}/unarchive", response_model=ElectricalInspectionResponse)
+async def unarchive_electrical_inspection(
+    inspection_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    organization_id: uuid.UUID = Depends(get_organization_id),
+    current_user: User = Depends(require_permission("dispatch.manage")),
+):
+    """Vuelve a la lista (por si se archivó por error)."""
+    ins = await svc.set_archived(db, organization_id=organization_id, user=current_user,
+                                 inspection_id=inspection_id, archived=False)
+    return await _one(db, organization_id, ins, current_user)
 
 
 class ElectricalInspectionAssign(BaseModel):
@@ -276,7 +329,7 @@ async def assign_electrical_inspection_technician(
     """Despacho asigna el técnico a una inspección que el vendedor dejó sin asignar."""
     ins = await svc.assign_technician(db, organization_id=organization_id, user=current_user,
                                       inspection_id=inspection_id, technician_id=payload.technician_user_id)
-    return await _one(db, organization_id, ins)
+    return await _one(db, organization_id, ins, current_user)
 
 
 # --- Adjuntos de la inspección: fotos (cualquier formato) y PDF ---

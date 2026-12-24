@@ -1,0 +1,236 @@
+{
+ "EDITAR-INSPECCION-COMPUTADOR": [
+  {
+   "check": "Se crea la inspección con errores de digitación",
+   "ok": true,
+   "dato": "{'id': '35e18b64-6d7f-4f3b-a8a7-54b529534ad9', 'case_id': None, 'independent_label': 'QA Edita Pérz 44029', 'independent_address': '44029 Bothwel Rd Resda', 'case_number': None, 'address': '44029 Bothwel Rd Resda', 'customer_name': None, 'customer_phone': None, 'can_edit': True, 'technician_user_id'"
+  },
+  {
+   "check": "Administración ve «Editar» en la tarjeta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El formulario trae lo que estaba escrito",
+   "ok": true,
+   "dato": "('QA Edita Pérz 44029', '44029 Bothwel Rd Resda')"
+  },
+  {
+   "check": "Explica que el cambio queda en Auditoría",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Nada se desborda con el formulario abierto",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin nombre no deja guardar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "La tarjeta muestra el nombre corregido",
+   "ok": true,
+   "dato": "QA Edita Pérez 44029"
+  },
+  {
+   "check": "La tarjeta muestra la dirección corregida",
+   "ok": true,
+   "dato": "QA Edita Pérez 44029\n44029 Bothwell Rd, Reseda\nvie, 25 de dic · Tito Técnico · Independiente\nAgendada\nEditar"
+  },
+  {
+   "check": "El formulario se cierra al guardar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sale un solo aviso «Cambios guardados.»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El técnico registra el resultado",
+   "ok": true,
+   "dato": "{\"id\":\"35e18b64-6d7f-4f3b-a8a7-54b529534ad9\",\"case_id\":null,\"independent_label\":\"QA Edita Pérez 44029\",\"independent_address\":\"44029 Bothwell Rd, Reseda\",\"case_number\":null,\"address\":\"44029 Bothwell Rd, Reseda\",\"customer_name\":null,\"customer_phone\":null,\"can_edit\":false,\"technician_user_id\":\"91e4c66e"
+  },
+  {
+   "check": "Hecha: sigue con «Editar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Hecha: guarda el nombre nuevo y sigue «Hecha»",
+   "ok": true,
+   "dato": "QA Edita Pérez Gómez 44029\n44029 Bothwell Rd, Reseda\nvie, 25 de dic · Tito Técnico · Independiente\nHecha\nEditar"
+  },
+  {
+   "check": "Sin errores de la página (Administración)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "El técnico ve la inspección",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El técnico que no la creó no ve «Editar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Nada se desborda (técnico)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin errores de la página (técnico)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "Auditoría guarda las dos correcciones",
+   "ok": true,
+   "dato": "[{'id': 'c1a29c87-a55e-4454-b827-40648f76ebfb', 'actor_user_id': '7e6e6a5c-8f73-4a37-adbe-6d1eb647a187', 'action': 'electrical_inspections.edited', 'entity_type': 'ElectricalInspection', 'entity_id': '35e18b64-6d7f-4f3b-a8a7-54b529534ad9', 'created_at': '2026-12-24T17:41:01.010017+00:00', 'before_da"
+  },
+  {
+   "check": "Auditoría guarda lo que había antes y lo nuevo",
+   "ok": true,
+   "dato": "{'id': '51a40617-57b9-4fd1-9d6b-ce4e00f11c45', 'actor_user_id': '7e6e6a5c-8f73-4a37-adbe-6d1eb647a187', 'action': 'electrical_inspections.edited', 'entity_type': 'ElectricalInspection', 'entity_id': '35e18b64-6d7f-4f3b-a8a7-54b529534ad9', 'created_at': '2026-12-24T17:40:48.803425+00:00', 'before_dat"
+  },
+  {
+   "check": "La pantalla de Auditoría muestra la corrección",
+   "ok": true,
+   "dato": "P\nPAP.CRM\nInicio\nOPERACIÓN COMERCIAL\nClientes\nMi día\nCampañas\nExpedientes\nPor revisar\nOPERACIÓN DE CAMPO\nObras\nMonitor de técnicos\nAgenda\nDespacho\nϟ\nInspecciones eléctricas\nCalendario de obras\nChecklists de instalación\nPermisos e inspecciones\nTURNOS Y ASISTENCIA\nMi turno\nMalla de turnos\nPanel de asi"
+  },
+  {
+   "check": "La de un expediente no trae «Editar»",
+   "ok": true,
+   "dato": "{'id': 'a702e174-9ffc-4960-9cf7-647e6f0e0a81', 'case_id': '349f0dff-48fa-4b84-a488-1554caac5f66', 'independent_label': None, 'independent_address': None, 'case_number': 'CASE-2026-0023', 'address': '561 QA 1105232930 Mobile Park Dr, Spc 461, San Fernando', 'customer_name': 'QA 1105232930 Cliente 461"
+  },
+  {
+   "check": "La de un expediente no se deja editar",
+   "ok": true,
+   "dato": "{\"detail\":\"This inspection belongs to a project: fix the name and address in the project.\",\"code\":\"electrical_inspection_has_case\",\"request_id\":\"4e05b3a2-4aae-4e49-ab33-5c4c3cb09032\"}"
+  }
+ ],
+ "EDITAR-INSPECCION-CELULAR": [
+  {
+   "check": "Se crea la inspección con errores de digitación",
+   "ok": true,
+   "dato": "{'id': '9793300c-c5bc-46a1-adcf-4c7b3151e0d2', 'case_id': None, 'independent_label': 'QA Edita Pérz 44091', 'independent_address': '44091 Bothwel Rd Resda', 'case_number': None, 'address': '44091 Bothwel Rd Resda', 'customer_name': None, 'customer_phone': None, 'can_edit': True, 'technician_user_id'"
+  },
+  {
+   "check": "Administración ve «Editar» en la tarjeta",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El formulario trae lo que estaba escrito",
+   "ok": true,
+   "dato": "('QA Edita Pérz 44091', '44091 Bothwel Rd Resda')"
+  },
+  {
+   "check": "Explica que el cambio queda en Auditoría",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Nada se desborda con el formulario abierto",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin nombre no deja guardar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "La tarjeta muestra el nombre corregido",
+   "ok": true,
+   "dato": "QA Edita Pérez 44091"
+  },
+  {
+   "check": "La tarjeta muestra la dirección corregida",
+   "ok": true,
+   "dato": "QA Edita Pérez 44091\n44091 Bothwell Rd, Reseda\nvie, 25 de dic · Tito Técnico · Independiente\nAgendada\nEditar"
+  },
+  {
+   "check": "El formulario se cierra al guardar",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sale un solo aviso «Cambios guardados.»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El técnico registra el resultado",
+   "ok": true,
+   "dato": "{\"id\":\"9793300c-c5bc-46a1-adcf-4c7b3151e0d2\",\"case_id\":null,\"independent_label\":\"QA Edita Pérez 44091\",\"independent_address\":\"44091 Bothwell Rd, Reseda\",\"case_number\":null,\"address\":\"44091 Bothwell Rd, Reseda\",\"customer_name\":null,\"customer_phone\":null,\"can_edit\":false,\"technician_user_id\":\"91e4c66e"
+  },
+  {
+   "check": "Hecha: sigue con «Editar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Hecha: guarda el nombre nuevo y sigue «Hecha»",
+   "ok": true,
+   "dato": "QA Edita Pérez Gómez 44091\n44091 Bothwell Rd, Reseda\nvie, 25 de dic · Tito Técnico · Independiente\nHecha\nEditar"
+  },
+  {
+   "check": "Sin errores de la página (Administración)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "El técnico ve la inspección",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "El técnico que no la creó no ve «Editar»",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Nada se desborda (técnico)",
+   "ok": true,
+   "dato": ""
+  },
+  {
+   "check": "Sin errores de la página (técnico)",
+   "ok": true,
+   "dato": "[]"
+  },
+  {
+   "check": "Auditoría guarda las dos correcciones",
+   "ok": true,
+   "dato": "[{'id': '1a82315d-797a-4c45-9c8c-7b2734a94b2a', 'actor_user_id': '7e6e6a5c-8f73-4a37-adbe-6d1eb647a187', 'action': 'electrical_inspections.edited', 'entity_type': 'ElectricalInspection', 'entity_id': '9793300c-c5bc-46a1-adcf-4c7b3151e0d2', 'created_at': '2026-12-24T17:41:55.914456+00:00', 'before_da"
+  },
+  {
+   "check": "Auditoría guarda lo que había antes y lo nuevo",
+   "ok": true,
+   "dato": "{'id': '9343d825-ca19-4fcd-a42e-915527285e3b', 'actor_user_id': '7e6e6a5c-8f73-4a37-adbe-6d1eb647a187', 'action': 'electrical_inspections.edited', 'entity_type': 'ElectricalInspection', 'entity_id': '9793300c-c5bc-46a1-adcf-4c7b3151e0d2', 'created_at': '2026-12-24T17:41:46.071009+00:00', 'before_dat"
+  },
+  {
+   "check": "La pantalla de Auditoría muestra la corrección",
+   "ok": true,
+   "dato": "☰\nMenú\n57\nA\nRegistro de auditoría\n\nHistorial de acciones relevantes: inicios de sesión, cambios de contraseña, invitaciones, activaciones y cambios de configuración.\n\n▾ FILTROS\nAcción\nActor\nTodos\nAdmin Demo\nAldo Efren Martinez\nAlonso Copado\nAndrés Administración\nAndrés Morales\nCarlos Ramírez\nClara C"
+  },
+  {
+   "check": "La de un expediente no trae «Editar»",
+   "ok": true,
+   "dato": "{'id': 'a702e174-9ffc-4960-9cf7-647e6f0e0a81', 'case_id': '349f0dff-48fa-4b84-a488-1554caac5f66', 'independent_label': None, 'independent_address': None, 'case_number': 'CASE-2026-0023', 'address': '561 QA 1105232930 Mobile Park Dr, Spc 461, San Fernando', 'customer_name': 'QA 1105232930 Cliente 461"
+  },
+  {
+   "check": "La de un expediente no se deja editar",
+   "ok": true,
+   "dato": "{\"detail\":\"This inspection belongs to a project: fix the name and address in the project.\",\"code\":\"electrical_inspection_has_case\",\"request_id\":\"a31854d9-5cbb-4dc0-bcb7-4c33120fca2e\"}"
+  }
+ ]
+}

@@ -9,6 +9,7 @@ import { FileDrop, HEIC_ACCEPT } from "@/components/FileDrop";
 import { useAuth } from "@/features/auth/AuthContext";
 import { apiClient } from "@/lib/apiClient";
 import { toast } from "@/lib/toast";
+import { confirmAction } from "@/components/ui/ConfirmDialog";
 import { formatDateWith } from "@/lib/format";
 import {
   INSPECTION_FILE_ACCEPT, assignInspectionTechnician, deleteInspectionFile, fetchInspectionFileObjectUrl,
@@ -140,6 +141,8 @@ export interface ElectricalInspection {
   address: string | null;
   customer_name: string | null;
   customer_phone?: string | null;
+  can_edit?: boolean;
+  archived_at?: string | null;
   technician_user_id: string | null;
   technician_name: string | null;
   scheduled_date: string;
@@ -383,6 +386,41 @@ function ResultForm({ ins, onDone }: { ins: ElectricalInspection; onDone: () => 
 }
 
 /** Despacho asigna el técnico a una inspección que el vendedor dejó sin asignar. */
+/** Corregir nombre y dirección de una independiente (pedido de Mariana, 24 dic
+ *  2026): quien la creó o Administración, en cualquier estado. Queda en Auditoría. */
+function EditIndependent({ ins, onDone }: { ins: ElectricalInspection; onDone: () => void }) {
+  const { t } = useTranslation("fieldOps");
+  const qc = useQueryClient();
+  const [nombre, setNombre] = useState(ins.independent_label ?? "");
+  const [direccion, setDireccion] = useState(ins.independent_address ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const guardar = useMutation({
+    mutationFn: async () => (await apiClient.patch(`/electrical-inspections/${ins.id}`,
+      { label: nombre, address: direccion })).data,
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["electrical-inspections"] }); onDone(); },
+    onError: (e) => setError(apiErrorMessage(e)),
+  });
+  return (
+    <form className="acta review-form electrical-edit" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
+      <div className="form-field">
+        <label className="form-label" htmlFor={`eie-nombre-${ins.id}`}>{t("electrical.independentName")}</label>
+        <input id={`eie-nombre-${ins.id}`} required maxLength={200} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      </div>
+      <div className="form-field">
+        <label className="form-label" htmlFor={`eie-direccion-${ins.id}`}>{t("electrical.independentAddress")}</label>
+        <input id={`eie-direccion-${ins.id}`} required maxLength={2000} value={direccion} onChange={(e) => setDireccion(e.target.value)} />
+      </div>
+      <p className="review-hint">{t("electrical.editHint")}</p>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="acta-actions" style={{ justifyContent: "flex-start" }}>
+        <button type="submit" className="acta-btn is-primary" disabled={guardar.isPending || !nombre.trim() || !direccion.trim()}>
+          {guardar.isPending ? t("electrical.editSaving") : t("electrical.editSave")}</button>
+        <button type="button" className="acta-btn is-quiet" onClick={onDone}>{t("electrical.editCancel")}</button>
+      </div>
+    </form>
+  );
+}
+
 function AssignTechnician({ inspectionId }: { inspectionId: string }) {
   const { t } = useTranslation("fieldOps");
   const qc = useQueryClient();
@@ -426,6 +464,16 @@ export function ElectricalInspectionsPage() {
     mutationFn: (id: string) => apiClient.post(`/electrical-inspections/${id}/not-required`, {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["electrical-inspections"] }),
   });
+  const archivar = useMutation({
+    mutationFn: (v: { id: string; archivar: boolean }) =>
+      apiClient.post(`/electrical-inspections/${v.id}/${v.archivar ? "archive" : "unarchive"}`, {}),
+    meta: { silent: true },
+    onSuccess: (_r, v) => {
+      toast(t(v.archivar ? "electrical.archivedToast" : "electrical.unarchivedToast"));
+      void qc.invalidateQueries({ queryKey: ["electrical-inspections"] });
+    },
+    onError: (e) => toast(apiErrorMessage(e)),
+  });
   // El buscador general llega con ?q= y ?status=all (22 dic 2026).
   const [params] = useSearchParams();
   const [estado, setEstado] = useState(() => {
@@ -437,6 +485,7 @@ export function ElectricalInspectionsPage() {
   const [pagina, setPagina] = useState(1);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [nuevaIndep, setNuevaIndep] = useState(false);
+  const [editando, setEditando] = useState<string | null>(null);
   // Si el buscador general vuelve a abrir esta pantalla con otra búsqueda.
   const qUrl = params.get("q");
   const statusUrl = params.get("status");
@@ -457,7 +506,8 @@ export function ElectricalInspectionsPage() {
     queryKey: ["electrical-inspections", "list", estado, buscar, pagina],
     queryFn: async () => {
       const r = await apiClient.get<ElectricalInspection[]>("/electrical-inspections",
-        { params: { status: estado || undefined, q: buscar || undefined, limit: INSPECTIONS_PAGE_SIZE,
+        { params: { status: estado && estado !== "archived" ? estado : undefined,
+                    archived: estado === "archived" || undefined, q: buscar || undefined, limit: INSPECTIONS_PAGE_SIZE,
                     offset: (pagina - 1) * INSPECTIONS_PAGE_SIZE } });
       return { items: r.data, total: Number(r.headers["x-total-count"] ?? r.data.length) };
     },
@@ -476,6 +526,7 @@ export function ElectricalInspectionsPage() {
           onChange={(e) => { setEstado(e.target.value); setPagina(1); }}>
           <option value="scheduled">{t("electrical.toDo")}</option><option value="done">{t("electrical.donePlural")}</option>
           <option value="cancelled">{t("electrical.canceledPlural")}</option><option value="not_required">{t("electrical.notRequiredPlural")}</option><option value="">{t("electrical.allPlural")}</option>
+          {puedeDespachar && <option value="archived">{t("electrical.archivedPlural")}</option>}
         </select>
         {puedeAgendarIndep && !nuevaIndep && (
           <button type="button" className="acta-btn is-quiet" onClick={() => setNuevaIndep(true)}>
@@ -503,8 +554,28 @@ export function ElectricalInspectionsPage() {
                 )}
                 <span>{dia(i.scheduled_date)} · {i.technician_name ?? t("electrical.unassigned")} · {i.case_number ?? t("electrical.independentTag")}</span>
               </div>
-              <span className={`electrical-chip is-${i.status}`}>{i.status_label}</span>
+              <div className="electrical-head-side">
+                <span className={`electrical-chip is-${i.status}`}>{i.status_label}</span>
+                {i.can_edit && editando !== i.id && (
+                  <button type="button" className="acta-btn is-quiet electrical-edit-btn" onClick={() => setEditando(i.id)}
+                    aria-label={t("electrical.editAria", { name: i.independent_label })}>{t("electrical.edit")}</button>
+                )}
+                {/* Archivar: solo limpia la lista, en cualquier estado (24 dic 2026). */}
+                {puedeDespachar && (
+                  <button type="button" className="acta-btn is-quiet electrical-edit-btn" disabled={archivar.isPending}
+                    onClick={async () => {
+                      // Agendada: el técnico deja de verla en su lista; se confirma antes.
+                      if (!i.archived_at && i.status === "scheduled" && !(await confirmAction({
+                        title: t("electrical.archiveScheduledTitle"), message: t("electrical.archiveScheduledMessage"),
+                        confirmLabel: t("electrical.archive"),
+                      }))) return;
+                      archivar.mutate({ id: i.id, archivar: !i.archived_at });
+                    }}>
+                    {i.archived_at ? t("electrical.unarchive") : t("electrical.archive")}</button>
+                )}
+              </div>
             </header>
+            {editando === i.id && <EditIndependent ins={i} onDone={() => setEditando(null)} />}
             {i.notes && <p className="review-hint">{i.notes}</p>}
             {i.status === "done" && <Resultado ins={i} />}
             {i.status === "cancelled" && <p className="review-hint">{t("electrical.canceledReason", { reason: i.cancel_reason })}</p>}

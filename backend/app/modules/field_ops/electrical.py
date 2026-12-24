@@ -133,10 +133,15 @@ def _search_clause(organization_id, q: str):
     return condiciones
 
 
-def inspections_stmt(*, organization_id, user, status: str | None = None, q: str | None = None):
-    """El técnico ve las suyas; quien despacha, todas. Con el expediente para la dirección."""
+def inspections_stmt(*, organization_id, user, status: str | None = None, q: str | None = None,
+                     archived: bool = False):
+    """El técnico ve las suyas; quien despacha, todas. Con el expediente para la dirección.
+    Sin `archived`, las archivadas no salen (ni en la lista ni en el buscador general);
+    con `archived`, solo ellas (24 dic 2026)."""
     stmt = (select(ElectricalInspection, Case).outerjoin(Case, Case.id == ElectricalInspection.case_id)
-            .where(ElectricalInspection.organization_id == organization_id))
+            .where(ElectricalInspection.organization_id == organization_id,
+                   ElectricalInspection.archived_at.is_not(None) if archived
+                   else ElectricalInspection.archived_at.is_(None)))
     if not _dispatches(user):
         stmt = stmt.where(or_(ElectricalInspection.technician_user_id == user.id,
                               ElectricalInspection.scheduled_by_user_id == user.id))
@@ -158,8 +163,13 @@ async def schedule(db: AsyncSession, *, organization_id, user, case_id, technici
         raise ConflictError("La inspección eléctrica va antes de la instalación; este expediente ya pasó esa etapa.",
                             code="electrical_inspection_too_late")
     await _require_installer(db, organization_id=organization_id, technician_id=technician_id)
-    abierta = (await db.execute(select(ElectricalInspection.id).where(
+    abierta = (await db.execute(select(ElectricalInspection.id, ElectricalInspection.archived_at).where(
         ElectricalInspection.case_id == case.id, ElectricalInspection.status == "scheduled"))).first()
+    if abierta and abierta.archived_at is not None:
+        # Archivada no sale en la lista: decir dónde está para que no parezca un error.
+        raise ConflictError("El expediente ya tiene una inspección eléctrica agendada, pero está archivada: "
+                            "búscala en «Archivadas», desarchívala y cancélala o regístrale el resultado.",
+                            code="electrical_inspection_open")
     if abierta:
         raise ConflictError("El expediente ya tiene una inspección eléctrica agendada: cancélala o regístrale el "
                             "resultado antes de agendar otra.", code="electrical_inspection_open")
@@ -257,6 +267,64 @@ async def record_result(db: AsyncSession, *, organization_id, user, inspection_i
                              entity_id=str(ins.id), before_data=antes,
                              after_data={"status": "done", "viability": ins.viability,
                                          "tons": str(ins.tons) if ins.tons is not None else None})
+    await db.commit()
+    await db.refresh(ins)
+    return ins
+
+
+def can_edit_independent(ins: ElectricalInspection, user) -> bool:
+    """Corregir nombre y dirección de una independiente: quien la creó, o
+    Administración y Administrador (`dispatch.manage`). Pedido de Mariana, 24 dic 2026."""
+    return ins.case_id is None and (ins.scheduled_by_user_id == user.id or _dispatches(user))
+
+
+async def edit_independent(db: AsyncSession, *, organization_id, user, inspection_id,
+                           label: str, address: str) -> ElectricalInspection:
+    """Corrige el nombre y la dirección de una inspección independiente, en
+    cualquier estado. La auditoría guarda el antes y el después. Las que vienen de
+    un expediente toman el cliente y la dirección del expediente: allá se corrigen."""
+    ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
+    if ins.case_id is not None:
+        raise ConflictError("Esta inspección es de un expediente: corrige el nombre y la dirección en el expediente.",
+                            code="electrical_inspection_has_case")
+    if not can_edit_independent(ins, user):
+        raise ForbiddenError("Solo quien creó la inspección o Administración pueden corregirla.",
+                             code="electrical_inspection_edit_forbidden")
+    nombre = (label or "").strip()
+    direccion = (address or "").strip()
+    if not nombre:
+        raise InvalidInputError("Escribe el nombre de la inspección.", code="independent_label_required")
+    if not direccion:
+        raise InvalidInputError("Escribe la dirección de la inspección.", code="independent_address_required")
+    antes = {"independent_label": ins.independent_label, "independent_address": ins.independent_address}
+    despues = {"independent_label": nombre, "independent_address": direccion}
+    if antes == despues:
+        return ins
+    ins.independent_label = nombre
+    ins.independent_address = direccion
+    await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
+                             action="electrical_inspections.edited", entity_type="ElectricalInspection",
+                             entity_id=str(ins.id), before_data=antes, after_data=despues)
+    await db.commit()
+    await db.refresh(ins)
+    return ins
+
+
+async def set_archived(db: AsyncSession, *, organization_id, user, inspection_id,
+                       archived: bool) -> ElectricalInspection:
+    """Archivar o desarchivar (pedido de Mariana, 24 dic 2026: «es solo limpiar la
+    lista»). Cualquier inspección, en cualquier estado; solo Administración (la ruta
+    pide `dispatch.manage`). No cambia el estado ni toca el expediente."""
+    ins = await get_inspection(db, organization_id=organization_id, inspection_id=inspection_id)
+    if archived == (ins.archived_at is not None):
+        return ins
+    ins.archived_at = datetime.now(timezone.utc) if archived else None
+    ins.archived_by_user_id = user.id if archived else None
+    await record_audit_event(db, organization_id=organization_id, actor_user_id=user.id,
+                             action="electrical_inspections.archived" if archived
+                             else "electrical_inspections.unarchived",
+                             entity_type="ElectricalInspection", entity_id=str(ins.id),
+                             after_data={"status": ins.status})
     await db.commit()
     await db.refresh(ins)
     return ins
